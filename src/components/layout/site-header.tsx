@@ -9,10 +9,12 @@ import {
   LogOut,
   Shield,
   ShoppingBag,
+  ShoppingCart,
 } from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { useAuthSession, type AppUserRole } from "@/hooks/use-auth-session";
+import { useCart } from "@/components/cart/cart-provider";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -72,6 +74,7 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const { user, isPending, isAuthenticated } = useAuthSession();
+  const { count: cartCount } = useCart();
 
   const closeMobile = () => setOpen(false);
 
@@ -130,6 +133,18 @@ export function SiteHeader() {
           </div>
 
           <div className="hidden items-center gap-3 md:flex">
+            <Link
+              href="/cart"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+              aria-label={cartCount > 0 ? `Cart, ${cartCount} items` : "Cart"}
+            >
+              <ShoppingCart className="h-5 w-5" aria-hidden="true" />
+              {cartCount > 0 ? (
+                <span className="absolute -right-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white shadow-xs">
+                  {cartCount > 99 ? "99+" : cartCount}
+                </span>
+              ) : null}
+            </Link>
             {isPending ? (
               <div className="flex items-center gap-2" aria-label="Loading session" aria-live="polite">
                 <Skeleton className="h-9 w-9 rounded-full" />
@@ -247,6 +262,21 @@ export function SiteHeader() {
                 {link.label}
               </Link>
             ))}
+            <Link
+              href="/cart"
+              className="flex items-center justify-between rounded-md px-3 py-2.5 text-sm font-medium text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+              onClick={closeMobile}
+            >
+              <span className="inline-flex items-center gap-2">
+                <ShoppingCart className="h-4 w-4" aria-hidden="true" />
+                Cart
+              </span>
+              {cartCount > 0 ? (
+                <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+                  {cartCount > 99 ? "99+" : cartCount}
+                </span>
+              ) : null}
+            </Link>
 
             <div className="mt-3 border-t border-border pt-4">
               {isPending ? (

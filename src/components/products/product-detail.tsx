@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   BadgeCheck,
@@ -12,7 +11,7 @@ import {
   Loader2,
   Package,
   ShieldCheck,
-  ShoppingBag,
+  ShoppingCart,
   Star,
   Tag,
 } from "lucide-react";
@@ -24,6 +23,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProductCard } from "@/components/products/product-card";
 import { useAuthSession } from "@/hooks/use-auth-session";
+import { useCart } from "@/components/cart/cart-provider";
 import {
   ApiError,
   formatDate,
@@ -127,8 +127,8 @@ function NotFoundState() {
 type GalleryImage = { src: string; alt: string; label: string };
 
 export function ProductDetailView({ productId }: { productId: string }) {
-  const router = useRouter();
   const { user, isAuthenticated, isPending: authPending } = useAuthSession();
+  const { addItem, items: cartItems } = useCart();
 
   const [product, setProduct] = useState<PublicProductDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -231,28 +231,48 @@ export function ProductDetailView({ productId }: { productId: string }) {
 
   const activeImage = gallery[selectedImage] && !brokenImages[selectedImage] ? gallery[selectedImage] : null;
 
-  const handleBuyNow = () => {
+  const isInCart = product ? cartItems.some((i) => i.productId === product.id) : false;
+  const isOwnProduct = Boolean(isAuthenticated && user?.id && product?.seller?.id && user.id === product.seller.id);
+  const isBlockedRole = user?.role === "ADMIN" || user?.role === "SELLER";
+
+  const handleAddToCart = () => {
     if (!product) return;
-    const returnPath = `/products/${product.id}`;
 
-    if (!isAuthenticated) {
-      router.push(`/login?next=${encodeURIComponent(returnPath)}`);
+    if (isBlockedRole) {
+      toast.info("Cart purchasing is available for buyer accounts only.");
+      return;
+    }
+    if (isOwnProduct) {
+      toast.info("You cannot add your own product to the cart.");
+      return;
+    }
+    if (isInCart) {
+      toast.info("This product is already in your cart.");
       return;
     }
 
-    if (user?.role === "ADMIN" || user?.role === "SELLER") {
-      toast.info("Purchasing is available for buyer accounts only.");
+    const result = addItem({
+      productId: product.id,
+      name: product.name,
+      shortDescription: product.shortDescription,
+      categoryName: product.category?.name ?? null,
+      sellerName: product.seller?.name ?? null,
+      regularPrice: product.regularPrice,
+      discountPrice: product.discountPrice,
+      effectivePrice: product.effectivePrice,
+      thumbnailAvailable: product.thumbnailAvailable,
+      fileType: product.fileType,
+    });
+
+    if (result.added) {
+      toast.success("Added to cart.");
       return;
     }
-
-    if (user?.role === "BUYER") {
-      // Real backend checkout exists, but frontend checkout flow is not integrated yet.
-      // Do not create Stripe sessions or fake a successful purchase.
-      toast.info("Secure checkout is not available in this interface yet. Please use the official checkout flow when it is enabled.");
+    if (result.reason === "duplicate") {
+      toast.info("This product is already in your cart.");
       return;
     }
-
-    toast.info("Please sign in with a buyer account to continue.");
+    toast.error("Your cart is full. Please remove an item before adding another.");
   };
 
   if (loading) return <ProductDetailSkeleton />;
@@ -287,7 +307,6 @@ export function ProductDetailView({ productId }: { productId: string }) {
   }
 
   const hasDiscount = typeof product.discountPrice === "number" && product.discountPrice < product.regularPrice;
-  const isOwnBlockedRole = user?.role === "ADMIN" || user?.role === "SELLER";
 
   return (
     <div className="bg-background">
@@ -434,23 +453,30 @@ export function ProductDetailView({ productId }: { productId: string }) {
               </p>
 
               <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-                <Button size="lg" className="sm:min-w-44" onClick={handleBuyNow} disabled={authPending}>
-                  {authPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ShoppingBag className="h-4 w-4" aria-hidden="true" />}
-                  Buy now
+                <Button
+                  size="lg"
+                  className="sm:min-w-44"
+                  onClick={handleAddToCart}
+                  disabled={authPending || isBlockedRole || isOwnProduct}
+                >
+                  {authPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ShoppingCart className="h-4 w-4" aria-hidden="true" />}
+                  {isInCart ? "Added to cart" : "Add to cart"}
                 </Button>
                 <Button asChild variant="outline" size="lg">
-                  <Link href="#product-details">View details</Link>
+                  <Link href="/cart">View cart</Link>
                 </Button>
               </div>
 
-              {!isAuthenticated ? (
-                <p className="mt-3 text-xs text-muted-2">You’ll be asked to sign in before checkout.</p>
-              ) : isOwnBlockedRole ? (
-                <p className="mt-3 text-xs text-muted-2">Purchasing is available for buyer accounts. Admin and seller accounts cannot buy products.</p>
-              ) : user?.role === "BUYER" ? (
-                <p className="mt-3 text-xs text-muted-2">Secure checkout integration is not available in this interface yet.</p>
+              {isInCart ? (
+                <p className="mt-3 text-xs text-muted-2">This product is already in your cart. Digital products are limited to one per product.</p>
+              ) : !isAuthenticated ? (
+                <p className="mt-3 text-xs text-muted-2">You can add items as a guest. You’ll sign in before checkout when checkout is available.</p>
+              ) : isBlockedRole ? (
+                <p className="mt-3 text-xs text-muted-2">Admin and seller accounts cannot purchase products.</p>
+              ) : isOwnProduct ? (
+                <p className="mt-3 text-xs text-muted-2">You cannot purchase your own product.</p>
               ) : (
-                <p className="mt-3 text-xs text-muted-2">A buyer account is required to purchase.</p>
+                <p className="mt-3 text-xs text-muted-2">Digital products are limited to one per product.</p>
               )}
             </div>
 
