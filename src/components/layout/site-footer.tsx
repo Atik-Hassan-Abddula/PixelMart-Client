@@ -1,0 +1,93 @@
+import Link from "next/link";
+
+const footerGroups = [
+  {
+    title: "Marketplace",
+    links: [
+      { label: "Explore products", href: "/#featured" },
+      { label: "Categories", href: "/#categories" },
+      { label: "How it works", href: "/#how-it-works" },
+      { label: "Sell on PixelMart", href: "/#sell" },
+    ],
+  },
+  {
+    title: "Account",
+    links: [
+      { label: "Sign in", href: "/login" },
+      { label: "Create account", href: "/register" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { label: "About PixelMart", href: "/#about" },
+      { label: "Contact", href: "mailto:support@pixelmart.local" },
+    ],
+  },
+];
+
+export function SiteFooter() {
+  const year = 2026;
+
+  return (
+    <footer className="border-t border-[#1e293b] bg-surface-inverse text-on-inverse">
+      <div className="container-shell py-14 sm:py-16">
+        <div className="grid gap-10 lg:grid-cols-12 lg:gap-8">
+          <div className="lg:col-span-4">
+            <Link href="/" className="inline-flex items-center gap-2.5">
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-sm font-bold tracking-tight text-white">
+                PM
+              </span>
+              <span className="text-lg font-semibold tracking-tight text-white">
+                PixelMart
+              </span>
+            </Link>
+            <p className="mt-4 max-w-sm text-sm leading-6 text-on-inverse-muted">
+              A professional digital marketplace for creators and buyers.
+              Discover quality digital products, sell with confidence, and grow
+              in a trusted environment.
+            </p>
+            <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-[#334155] bg-[#111b2e] px-3 py-1.5 text-xs font-medium text-on-inverse-muted">
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-emerald-400"
+                aria-hidden="true"
+              />
+              Built for digital creators
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-8">
+            {footerGroups.map((group) => (
+              <div key={group.title}>
+                <h3 className="text-sm font-semibold text-white">
+                  {group.title}
+                </h3>
+                <ul className="mt-4 space-y-3">
+                  {group.links.map((link) => (
+                    <li key={link.label}>
+                      <Link
+                        href={link.href}
+                        className="text-sm text-on-inverse-muted transition-colors hover:text-white"
+                      >
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-12 flex flex-col gap-4 border-t border-[#1e293b] pt-8 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-on-inverse-muted">
+            &copy; {year} PixelMart. All rights reserved.
+          </p>
+          <p className="text-sm text-[#94a3b8]">
+            Secure marketplace for digital products.
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+}
