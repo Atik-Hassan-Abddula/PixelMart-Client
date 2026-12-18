@@ -108,7 +108,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
             By <span className="font-medium text-foreground/80">{product.seller?.name ?? "PixelMart seller"}</span>
           </p>
           <Link
-            href={`/products?search=${encodeURIComponent(product.name)}`}
+            href={`/products/${product.id}`}
             className="shrink-0 text-sm font-medium text-brand transition-colors hover:text-brand-hover"
             aria-label={`View details for ${product.name}`}
           >

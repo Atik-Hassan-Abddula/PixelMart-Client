@@ -34,6 +34,31 @@ export type PublicProduct = {
   updatedAt: string | null;
 };
 
+export type PublicProductDetail = PublicProduct & {
+  fullDescription: string;
+};
+
+export type ProductReview = {
+  id: string;
+  productId: string;
+  buyerId: string;
+  orderId: string;
+  rating: number;
+  comment: string | null;
+  visibilityStatus: "VISIBLE" | "HIDDEN";
+  reviewer: { id: string; name: string } | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+};
+
+export type PaginatedProductReviews = {
+  reviews: ProductReview[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+  pageSize: number;
+};
+
 export type PaginatedProducts = {
   products: PublicProduct[];
   total: number;
@@ -113,6 +138,27 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
 
 export function getProductThumbnailUrl(productId: string): string {
   return `${API_BASE_URL}/api/products/${encodeURIComponent(productId)}/thumbnail`;
+}
+
+export function getProductPreviewUrl(productId: string, index: number): string {
+  return `${API_BASE_URL}/api/products/${encodeURIComponent(productId)}/previews/${index}`;
+}
+
+export async function getPublicProductById(productId: string): Promise<PublicProductDetail> {
+  return fetchJson<PublicProductDetail>(`/api/products/${encodeURIComponent(productId)}`);
+}
+
+export async function getProductReviews(
+  productId: string,
+  params: { page?: number; limit?: number } = {},
+): Promise<PaginatedProductReviews> {
+  const sp = new URLSearchParams();
+  if (params.page) sp.set("page", String(params.page));
+  if (params.limit) sp.set("limit", String(params.limit));
+  const qs = sp.toString();
+  return fetchJson<PaginatedProductReviews>(
+    `/api/reviews/product/${encodeURIComponent(productId)}${qs ? `?${qs}` : ""}`,
+  );
 }
 
 export async function getPublicCategories(): Promise<PublicCategory[]> {

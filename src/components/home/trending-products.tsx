@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -44,7 +45,7 @@ export function TrendingProducts() {
         eyebrow="Trending products"
         title="Popular picks from real sales activity"
         description="Ranked by verified paid order sales. Ratings and sales counts come directly from marketplace data."
-        actions={<a href="/products?sort=best_selling" className="text-sm font-medium text-brand hover:text-brand-hover">See best sellers</a>}
+        actions={<Link href="/products?sort=best_selling" className="text-sm font-medium text-brand hover:text-brand-hover">See best sellers</Link>}
       />
       <div className="mt-10">
         {loading ? (

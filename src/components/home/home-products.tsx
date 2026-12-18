@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -66,7 +67,7 @@ export function FeaturedAndRecentProducts() {
           eyebrow="Featured products"
           title="Fresh digital products from the marketplace"
           description="Real approved listings from PixelMart creators. This section highlights the newest approved products (no manual curation field exists yet)."
-          actions={<a href="/products?sort=newest" className="text-sm font-medium text-brand hover:text-brand-hover">View all products</a>}
+          actions={<Link href="/products?sort=newest" className="text-sm font-medium text-brand hover:text-brand-hover">View all products</Link>}
         />
         <div className="mt-10">
           {loading ? <ProductGridSkeleton count={6} /> : error ? (
