@@ -1,0 +1,114 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { Star } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { formatPrice, getProductThumbnailUrl, type PublicProduct } from "@/lib/public-api";
+import { cn } from "@/lib/utils";
+
+type ProductCardProps = {
+  product: PublicProduct;
+  className?: string;
+};
+
+function Rating({ value, count }: { value: number | null; count: number }) {
+  if (value === null || count === 0) {
+    return <span className="text-xs text-muted-2">No reviews yet</span>;
+  }
+  return (
+    <span className="inline-flex items-center gap-1 text-xs text-muted">
+      <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
+      <span className="font-medium text-foreground">{value.toFixed(1)}</span>
+      <span className="text-muted-2">({count})</span>
+    </span>
+  );
+}
+
+export function ProductCard({ product, className }: ProductCardProps) {
+  const [imgError, setImgError] = useState(false);
+  const showImage = product.thumbnailAvailable && !imgError;
+  const hasDiscount = typeof product.discountPrice === "number" && product.discountPrice < product.regularPrice;
+
+  return (
+    <article
+      className={cn(
+        "group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-sm",
+        className,
+      )}
+    >
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-muted">
+        {showImage ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={getProductThumbnailUrl(product.id)}
+            alt={`${product.name} thumbnail`}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+            onError={() => setImgError(true)}
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-soft via-surface to-surface-muted">
+            <div className="text-center">
+              <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-white/80 text-brand shadow-xs">
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M20 7.5 12 3 4 7.5 12 12l8-4.5ZM4 7.5V16.5L12 21l8-4.5V7.5" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 12v9" />
+                </svg>
+              </div>
+              <p className="px-4 text-xs font-medium text-muted-2">Digital product</p>
+            </div>
+          </div>
+        )}
+        {hasDiscount ? (
+          <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-brand shadow-xs">
+            Sale
+          </span>
+        ) : null}
+      </div>
+
+      <div className="flex flex-1 flex-col p-5">
+        <div className="mb-3 flex items-start justify-between gap-3">
+          <Badge tone="neutral" className="max-w-[70%] truncate">
+            {product.category?.name ?? "Digital product"}
+          </Badge>
+          <Rating value={product.averageRating} count={product.reviewCount} />
+        </div>
+
+        <h3 className="line-clamp-2 text-base font-semibold tracking-tight text-foreground">
+          {product.name}
+        </h3>
+        <p className="mt-2 line-clamp-2 text-sm leading-6 text-muted">
+          {product.shortDescription}
+        </p>
+
+        <div className="mt-4 flex items-end justify-between gap-3">
+          <div>
+            <p className="text-base font-semibold text-foreground">{formatPrice(product.effectivePrice)}</p>
+            {hasDiscount ? (
+              <p className="text-xs text-muted-2 line-through">{formatPrice(product.regularPrice)}</p>
+            ) : (
+              <p className="text-xs text-muted-2">{product.fileType.split("/").pop()?.toUpperCase() || "Digital"}</p>
+            )}
+          </div>
+          {product.salesCount > 0 ? (
+            <span className="text-xs text-muted-2">{product.salesCount} sold</span>
+          ) : null}
+        </div>
+
+        <div className="mt-5 flex items-center justify-between gap-3 border-t border-border pt-4">
+          <p className="truncate text-xs text-muted">
+            By <span className="font-medium text-foreground/80">{product.seller?.name ?? "PixelMart seller"}</span>
+          </p>
+          <Link
+            href={`/products?search=${encodeURIComponent(product.name)}`}
+            className="shrink-0 text-sm font-medium text-brand transition-colors hover:text-brand-hover"
+            aria-label={`View details for ${product.name}`}
+          >
+            View details
+          </Link>
+        </div>
+      </div>
+    </article>
+  );
+}

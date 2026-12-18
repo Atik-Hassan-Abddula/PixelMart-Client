@@ -26,8 +26,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 
 const navLinks = [
+  { href: "/products", label: "Explore products" },
   { href: "/#categories", label: "Categories" },
-  { href: "/#featured", label: "Explore" },
   { href: "/#how-it-works", label: "How it works" },
   { href: "/#sell", label: "Sell on PixelMart" },
 ];

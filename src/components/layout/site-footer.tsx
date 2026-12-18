@@ -4,7 +4,7 @@ const footerGroups = [
   {
     title: "Marketplace",
     links: [
-      { label: "Explore products", href: "/#featured" },
+      { label: "Explore products", href: "/products" },
       { label: "Categories", href: "/#categories" },
       { label: "How it works", href: "/#how-it-works" },
       { label: "Sell on PixelMart", href: "/#sell" },

@@ -1,0 +1,175 @@
+export const API_BASE_URL =
+  (process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_BETTER_AUTH_URL || "http://localhost:5000").replace(/\/$/, "");
+
+type ApiEnvelope<T> = {
+  success: boolean;
+  message?: string;
+  data: T;
+};
+
+export type PublicCategory = {
+  id: string;
+  name: string;
+  slug: string;
+};
+
+export type PublicProduct = {
+  id: string;
+  name: string;
+  shortDescription: string;
+  regularPrice: number;
+  discountPrice: number | null;
+  effectivePrice: number;
+  tags: string[];
+  fileType: string;
+  fileSize: number;
+  thumbnailAvailable: boolean;
+  previewImageCount: number;
+  seller: { id: string; name: string } | null;
+  category: { id: string; name: string; slug: string } | null;
+  averageRating: number | null;
+  reviewCount: number;
+  salesCount: number;
+  createdAt: string | null;
+  updatedAt: string | null;
+};
+
+export type PaginatedProducts = {
+  products: PublicProduct[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+  pageSize: number;
+};
+
+export type PublicCreator = {
+  id: string;
+  name: string;
+  profileImage: string | null;
+  publishedProductCount: number;
+};
+
+export type PublicReview = {
+  id: string;
+  rating: number;
+  comment: string | null;
+  createdAt: string | null;
+  reviewer: {
+    id: string | null;
+    displayName: string;
+    profileImage: string | null;
+  };
+  product: {
+    id: string | null;
+    name: string | null;
+    thumbnailAvailable: boolean;
+  };
+};
+
+export type PaginatedReviews = {
+  reviews: PublicReview[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+  pageSize: number;
+};
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
+    headers: {
+      Accept: "application/json",
+      ...(init?.headers || {}),
+    },
+    cache: "no-store",
+  });
+
+  let payload: unknown = null;
+  try {
+    payload = await res.json();
+  } catch {
+    // ignore parse error
+  }
+
+  if (!res.ok) {
+    const message =
+      typeof payload === "object" && payload !== null && "message" in payload && typeof (payload as { message?: unknown }).message === "string"
+        ? ((payload as { message: string }).message)
+        : `Request failed (${res.status}).`;
+    throw new ApiError(message, res.status);
+  }
+
+  return (payload as ApiEnvelope<T>).data;
+}
+
+export function getProductThumbnailUrl(productId: string): string {
+  return `${API_BASE_URL}/api/products/${encodeURIComponent(productId)}/thumbnail`;
+}
+
+export async function getPublicCategories(): Promise<PublicCategory[]> {
+  return fetchJson<PublicCategory[]>("/api/public/categories");
+}
+
+export type ProductListParams = {
+  page?: number;
+  limit?: number;
+  search?: string;
+  category?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  minRating?: number;
+  fileType?: string;
+  sort?: "newest" | "price_asc" | "price_desc" | "best_selling";
+};
+
+export async function getPublicProducts(params: ProductListParams = {}): Promise<PaginatedProducts> {
+  const sp = new URLSearchParams();
+  if (params.page) sp.set("page", String(params.page));
+  if (params.limit) sp.set("limit", String(params.limit));
+  if (params.search) sp.set("search", params.search);
+  if (params.category) sp.set("category", params.category);
+  if (params.minPrice !== undefined) sp.set("minPrice", String(params.minPrice));
+  if (params.maxPrice !== undefined) sp.set("maxPrice", String(params.maxPrice));
+  if (params.minRating !== undefined) sp.set("minRating", String(params.minRating));
+  if (params.fileType) sp.set("fileType", params.fileType);
+  if (params.sort) sp.set("sort", params.sort);
+  const qs = sp.toString();
+  return fetchJson<PaginatedProducts>(`/api/products${qs ? `?${qs}` : ""}`);
+}
+
+export async function getFeaturedCreators(limit = 4): Promise<PublicCreator[]> {
+  const sp = new URLSearchParams({ limit: String(limit) });
+  return fetchJson<PublicCreator[]>(`/api/public/creators?${sp.toString()}`);
+}
+
+export async function getHomepageReviews(params: { page?: number; limit?: number } = {}): Promise<PaginatedReviews> {
+  const sp = new URLSearchParams();
+  if (params.page) sp.set("page", String(params.page));
+  if (params.limit) sp.set("limit", String(params.limit));
+  const qs = sp.toString();
+  return fetchJson<PaginatedReviews>(`/api/public/reviews${qs ? `?${qs}` : ""}`);
+}
+
+export function formatPrice(amount: number): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
+export function formatDate(value: string | null): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(date);
+}

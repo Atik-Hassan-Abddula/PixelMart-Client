@@ -162,6 +162,25 @@ svg {
   padding-right: 1rem;
 }
 
+/* Subtle reveal animation (used by Reveal component) */
+.reveal {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 420ms ease, transform 420ms ease;
+  will-change: opacity, transform;
+}
+.reveal[data-visible="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
 @media (min-width: 640px) {
   .container-shell {
     padding-left: 1.5rem;
