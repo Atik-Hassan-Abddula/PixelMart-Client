@@ -1,0 +1,226 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Eye, EyeOff, Loader2, LogIn } from "lucide-react";
+import { toast } from "sonner";
+import { authClient } from "@/lib/auth-client";
+import { useAuthSession } from "@/hooks/use-auth-session";
+import { getDashboardPathForRole } from "@/lib/auth-routes";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+function getSafeNextPath(value: string | null): string | null {
+  if (!value) return null;
+  if (!value.startsWith("/") || value.startsWith("//")) return null;
+  return value;
+}
+
+export function LoginForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = getSafeNextPath(searchParams.get("next"));
+  const { isAuthenticated, isPending: sessionPending, user } = useAuthSession();
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
+
+  useEffect(() => {
+    if (!sessionPending && isAuthenticated) {
+      const destination = nextPath ?? getDashboardPathForRole(user?.role);
+      router.replace(destination);
+    }
+  }, [isAuthenticated, sessionPending, router, nextPath, user?.role]);
+
+  const validate = () => {
+    const errors: { email?: string; password?: string } = {};
+    const trimmedEmail = email.trim();
+
+    if (!trimmedEmail) {
+      errors.email = "Email is required.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      errors.email = "Please enter a valid email address.";
+    }
+
+    if (!password) {
+      errors.password = "Password is required.";
+    }
+
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setFormError(null);
+
+    if (!validate()) {
+      toast.error("Please fix the highlighted fields.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const { error } = await authClient.signIn.email({
+        email: email.trim().toLowerCase(),
+        password,
+        callbackURL: nextPath ?? "/",
+      });
+
+      if (error) {
+        const message = error.message || "Unable to sign in. Please check your details.";
+        setFormError(message);
+        toast.error(message);
+        return;
+      }
+
+      // Verify actual role from backend session before role-based redirect.
+      const sessionResult = await authClient.getSession();
+      const role = (sessionResult.data?.user as { role?: unknown } | undefined)?.role;
+      const destination = nextPath ?? getDashboardPathForRole(role);
+
+      toast.success("Signed in successfully.");
+      router.push(destination);
+      router.refresh();
+    } catch {
+      const message = "We couldn't connect to the server. Please try again.";
+      setFormError(message);
+      toast.error(message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <Card className="border-border/80 shadow-md">
+      <CardHeader className="space-y-2 p-6 sm:p-8 sm:pb-4">
+        <p className="text-sm font-medium text-brand">Welcome back</p>
+        <h1 className="text-2xl font-semibold leading-none tracking-tight text-foreground">Sign in to PixelMart</h1>
+        <CardDescription className="text-sm leading-6">
+          Access your account to explore products and manage your marketplace experience.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="p-6 pt-0 sm:p-8 sm:pt-0">
+        {sessionPending ? (
+          <div className="mb-4 flex items-center gap-2 rounded-md border border-border bg-surface-muted px-3 py-2 text-sm text-muted">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            Checking your session...
+          </div>
+        ) : null}
+
+        {formError ? (
+          <Alert variant="destructive" className="mb-4">
+            <AlertDescription>{formError}</AlertDescription>
+          </Alert>
+        ) : null}
+
+        <form className="space-y-4" onSubmit={onSubmit} noValidate>
+          <div className="space-y-2">
+            <Label htmlFor="email">Email address</Label>
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: undefined }));
+              }}
+              aria-invalid={!!fieldErrors.email}
+              aria-describedby={fieldErrors.email ? "email-error" : undefined}
+              disabled={isSubmitting}
+              required
+            />
+            {fieldErrors.email ? (
+              <p id="email-error" className="text-sm text-danger" role="status">
+                {fieldErrors.email}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-3">
+              <Label htmlFor="password">Password</Label>
+            </div>
+            <div className="relative">
+              <Input
+                id="password"
+                name="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: undefined }));
+                }}
+                aria-invalid={!!fieldErrors.password}
+                aria-describedby={fieldErrors.password ? "password-error" : undefined}
+                disabled={isSubmitting}
+                required
+                className="pr-10"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                className="absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center rounded-r-md text-muted-2 transition-colors hover:text-foreground"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
+                disabled={isSubmitting}
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+              </button>
+            </div>
+            {fieldErrors.password ? (
+              <p id="password-error" className="text-sm text-danger" role="status">
+                {fieldErrors.password}
+              </p>
+            ) : null}
+          </div>
+
+          <Button type="submit" className="w-full" size="lg" disabled={isSubmitting || sessionPending}>
+            {isSubmitting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                Signing in...
+              </>
+            ) : (
+              <>
+                <LogIn className="h-4 w-4" aria-hidden="true" />
+                Sign in
+              </>
+            )}
+          </Button>
+        </form>
+      </CardContent>
+      <CardFooter className="flex flex-col items-start gap-3 border-t border-border p-6 sm:px-8">
+        <p className="text-sm text-muted">
+          Don&apos;t have an account?{" "}
+          <Link href="/register" className="font-medium text-brand hover:text-brand-hover hover:underline">
+            Create one
+          </Link>
+        </p>
+        <p className="text-xs leading-5 text-muted-2">
+          By signing in, you agree to use PixelMart responsibly and in accordance with marketplace policies.
+        </p>
+      </CardFooter>
+    </Card>
+  );
+}

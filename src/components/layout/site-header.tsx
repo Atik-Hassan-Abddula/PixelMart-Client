@@ -1,7 +1,29 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import {
+  ChevronDown,
+  LayoutDashboard,
+  LogOut,
+  Shield,
+  ShoppingBag,
+} from "lucide-react";
+import { toast } from "sonner";
+import { authClient } from "@/lib/auth-client";
+import { useAuthSession, type AppUserRole } from "@/hooks/use-auth-session";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const navLinks = [
   { href: "/#categories", label: "Categories" },
@@ -10,8 +32,70 @@ const navLinks = [
   { href: "/#sell", label: "Sell on PixelMart" },
 ];
 
+type RoleNavItem = {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+};
+
+function getRoleNavItems(role: AppUserRole | null): RoleNavItem[] {
+  if (role === "ADMIN") {
+    return [{ href: "/dashboard/admin", label: "Admin dashboard", icon: Shield }];
+  }
+  if (role === "SELLER") {
+    return [{ href: "/dashboard/seller", label: "Seller dashboard", icon: LayoutDashboard }];
+  }
+  if (role === "BUYER") {
+    return [{ href: "/dashboard/buyer", label: "My dashboard", icon: ShoppingBag }];
+  }
+  // Unknown/invalid role: no dashboard access link.
+  return [];
+}
+
+function getInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "U";
+  const first = parts[0]?.[0] ?? "";
+  const second = parts.length > 1 ? parts[parts.length - 1]?.[0] ?? "" : "";
+  return (first + second).toUpperCase() || "U";
+}
+
+function roleLabel(role: AppUserRole | null) {
+  if (role === "ADMIN") return "Admin";
+  if (role === "SELLER") return "Seller";
+  if (role === "BUYER") return "Buyer";
+  return "Account";
+}
+
 export function SiteHeader() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const { user, isPending, isAuthenticated } = useAuthSession();
+
+  const closeMobile = () => setOpen(false);
+
+  const handleSignOut = async () => {
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+    try {
+      const { error } = await authClient.signOut();
+      if (error) {
+        toast.error(error.message || "Unable to sign out. Please try again.");
+        return;
+      }
+      toast.success("You have been signed out.");
+      closeMobile();
+      router.push("/");
+      router.refresh();
+    } catch {
+      toast.error("Unable to sign out. Please try again.");
+    } finally {
+      setIsSigningOut(false);
+    }
+  };
+
+  const roleItems = user ? getRoleNavItems(user.role) : [];
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/80 bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85">
@@ -22,7 +106,7 @@ export function SiteHeader() {
               href="/"
               className="inline-flex items-center gap-2.5 rounded-md text-foreground"
               aria-label="PixelMart home"
-              onClick={() => setOpen(false)}
+              onClick={closeMobile}
             >
               <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-sm font-bold tracking-tight text-white shadow-xs">
                 PM
@@ -32,10 +116,7 @@ export function SiteHeader() {
               </span>
             </Link>
 
-            <nav
-              className="hidden items-center gap-1 md:flex"
-              aria-label="Primary"
-            >
+            <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
               {navLinks.map((link) => (
                 <Link
                   key={link.href}
@@ -49,18 +130,74 @@ export function SiteHeader() {
           </div>
 
           <div className="hidden items-center gap-3 md:flex">
-            <Link
-              href="/login"
-              className="rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-muted"
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/register"
-              className="inline-flex h-10 items-center justify-center rounded-md bg-brand px-4 text-sm font-medium text-white shadow-xs transition-colors hover:bg-brand-hover"
-            >
-              Get started
-            </Link>
+            {isPending ? (
+              <div className="flex items-center gap-2" aria-label="Loading session" aria-live="polite">
+                <Skeleton className="h-9 w-9 rounded-full" />
+                <Skeleton className="h-4 w-20" />
+              </div>
+            ) : isAuthenticated && user ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="h-10 gap-2 px-2 hover:bg-surface-muted">
+                    <Avatar className="h-8 w-8">
+                      <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+                    </Avatar>
+                    <span className="max-w-[140px] truncate text-sm font-medium text-foreground">
+                      {user.name}
+                    </span>
+                    <ChevronDown className="h-4 w-4 text-muted-2" aria-hidden="true" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-60">
+                  <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col gap-1">
+                      <p className="text-sm font-medium text-foreground">{user.name}</p>
+                      <p className="truncate text-xs text-muted-2">{user.email}</p>
+                      <p className="text-xs text-brand">{user.role ? `${roleLabel(user.role)} account` : "Account"}</p>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {roleItems.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <DropdownMenuItem key={item.href} asChild>
+                        <Link href={item.href} className="cursor-pointer">
+                          <Icon className="h-4 w-4" />
+                          <span>{item.label}</span>
+                        </Link>
+                      </DropdownMenuItem>
+                    );
+                  })}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onSelect={(e) => {
+                      e.preventDefault();
+                      void handleSignOut();
+                    }}
+                    disabled={isSigningOut}
+                    className="text-danger focus:text-danger"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    <span>{isSigningOut ? "Signing out..." : "Sign out"}</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-muted"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  href="/register"
+                  className="inline-flex h-10 items-center justify-center rounded-md bg-brand px-4 text-sm font-medium text-white shadow-xs transition-colors hover:bg-brand-hover"
+                >
+                  Get started
+                </Link>
+              </>
+            )}
           </div>
 
           <button
@@ -98,39 +235,85 @@ export function SiteHeader() {
       </div>
 
       {open && (
-        <div
-          id="mobile-nav"
-          className="border-t border-border bg-surface md:hidden"
-        >
-          <nav
-            className="container-shell flex flex-col gap-1 py-4"
-            aria-label="Mobile"
-          >
+        <div id="mobile-nav" className="border-t border-border bg-surface md:hidden">
+          <nav className="container-shell flex flex-col gap-1 py-4" aria-label="Mobile">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 className="rounded-md px-3 py-2.5 text-sm font-medium text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
-                onClick={() => setOpen(false)}
+                onClick={closeMobile}
               >
                 {link.label}
               </Link>
             ))}
-            <div className="mt-3 flex flex-col gap-2 border-t border-border pt-4">
-              <Link
-                href="/login"
-                className="inline-flex h-10 items-center justify-center rounded-md border border-border px-4 text-sm font-medium text-foreground transition-colors hover:bg-surface-muted"
-                onClick={() => setOpen(false)}
-              >
-                Sign in
-              </Link>
-              <Link
-                href="/register"
-                className="inline-flex h-10 items-center justify-center rounded-md bg-brand px-4 text-sm font-medium text-white transition-colors hover:bg-brand-hover"
-                onClick={() => setOpen(false)}
-              >
-                Get started
-              </Link>
+
+            <div className="mt-3 border-t border-border pt-4">
+              {isPending ? (
+                <div className="flex items-center gap-3 px-3 py-2" aria-label="Loading session" aria-live="polite">
+                  <Skeleton className="h-9 w-9 rounded-full" />
+                  <div className="space-y-2">
+                    <Skeleton className="h-3 w-24" />
+                    <Skeleton className="h-3 w-32" />
+                  </div>
+                </div>
+              ) : isAuthenticated && user ? (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-3 rounded-md px-3 py-2">
+                    <Avatar className="h-9 w-9">
+                      <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-foreground">{user.name}</p>
+                      <p className="truncate text-xs text-muted-2">
+                        {user.email} · {roleLabel(user.role)}
+                      </p>
+                    </div>
+                  </div>
+
+                  {roleItems.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className="flex items-center gap-2 rounded-md px-3 py-2.5 text-sm font-medium text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+                        onClick={closeMobile}
+                      >
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                        {item.label}
+                      </Link>
+                    );
+                  })}
+
+                  <button
+                    type="button"
+                    onClick={() => void handleSignOut()}
+                    disabled={isSigningOut}
+                    className="flex w-full items-center gap-2 rounded-md px-3 py-2.5 text-left text-sm font-medium text-danger transition-colors hover:bg-danger-soft disabled:opacity-60"
+                  >
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
+                    {isSigningOut ? "Signing out..." : "Sign out"}
+                  </button>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <Link
+                    href="/login"
+                    className="inline-flex h-10 items-center justify-center rounded-md border border-border px-4 text-sm font-medium text-foreground transition-colors hover:bg-surface-muted"
+                    onClick={closeMobile}
+                  >
+                    Sign in
+                  </Link>
+                  <Link
+                    href="/register"
+                    className="inline-flex h-10 items-center justify-center rounded-md bg-brand px-4 text-sm font-medium text-white transition-colors hover:bg-brand-hover"
+                    onClick={closeMobile}
+                  >
+                    Get started
+                  </Link>
+                </div>
+              )}
             </div>
           </nav>
         </div>
