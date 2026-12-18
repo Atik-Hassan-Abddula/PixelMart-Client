@@ -45,6 +45,13 @@ export function ProductCard({ product, className }: ProductCardProps) {
             alt={`${product.name} thumbnail`}
             loading="lazy"
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+            onLoad={(e) => {
+              const img = e.currentTarget;
+              // Guard against placeholder/invalid tiny images that would render as a blank area.
+              if (img.naturalWidth <= 2 || img.naturalHeight <= 2) {
+                setImgError(true);
+              }
+            }}
             onError={() => setImgError(true)}
           />
         ) : (
