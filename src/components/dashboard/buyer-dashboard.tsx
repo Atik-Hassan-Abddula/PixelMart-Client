@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { authClient } from "@/lib/auth-client";
 import {
   Alert,
   AlertDescription,
@@ -24,13 +25,23 @@ import { useAuthSession } from "@/hooks/use-auth-session";
 import { getDashboardPathForRole } from "@/lib/auth-routes";
 import { API_BASE_URL } from "@/lib/public-api";
 import {
+  Download,
   LayoutDashboard,
   ShoppingBag,
   Store,
   UserCircle,
 } from "lucide-react";
 
-type Tab = "overview" | "orders" | "become-seller" | "account";
+type Tab = "overview" | "orders" | "downloads" | "become-seller" | "account";
+
+type MeProfile = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  status: string;
+  createdAt?: string | null;
+};
 
 type BuyerOverview = {
   totals?: {
@@ -142,6 +153,11 @@ function fmtDate(v: unknown) {
   return Number.isNaN(d.getTime()) ? "-" : d.toLocaleString();
 }
 
+function shortId(id: string) {
+  if (!id) return "-";
+  return id.length > 12 ? `${id.slice(0, 8)}…${id.slice(-4)}` : id;
+}
+
 function statusTone(status: string): "neutral" | "brand" | "success" | "warning" | "danger" {
   switch (status) {
     case "APPROVED":
@@ -175,12 +191,24 @@ export function BuyerDashboard() {
   const [orders, setOrders] = useState<OrdersResponse | null>(null);
   const [ordersPage, setOrdersPage] = useState(1);
   const [orderStatus, setOrderStatus] = useState("");
+  const [selectedOrder, setSelectedOrder] = useState<BuyerOrder | null>(null);
+
+  const [downloadOrders, setDownloadOrders] = useState<BuyerOrder[] | null>(null);
+  const [downloadLoadingKey, setDownloadLoadingKey] = useState<string | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   const [application, setApplication] = useState<SellerApplication | null | undefined>(undefined); // undefined = not loaded
   const [storeName, setStoreName] = useState("");
   const [storeDescription, setStoreDescription] = useState("");
   const [appSubmitting, setAppSubmitting] = useState(false);
   const [appErrors, setAppErrors] = useState<{ storeName?: string; storeDescription?: string }>({});
+
+  const [meProfile, setMeProfile] = useState<MeProfile | null>(null);
+  const [profileName, setProfileName] = useState("");
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [passwordForm, setPasswordForm] = useState({ currentPassword: "", newPassword: "", confirmPassword: "", revokeOtherSessions: true });
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordErrors, setPasswordErrors] = useState<{ currentPassword?: string; newPassword?: string; confirmPassword?: string }>({});
 
   const isActiveBuyer = isAuthenticated && user?.role === "BUYER" && user?.status === "ACTIVE";
 
@@ -213,8 +241,25 @@ export function BuyerDashboard() {
         if (status) params.set("paymentStatus", status);
         setOrders(await api<OrdersResponse>(`/api/buyer/orders?${params.toString()}`));
       }
+      if (current === "downloads") {
+        setDownloadError(null);
+        const params = new URLSearchParams();
+        params.set("page", "1");
+        params.set("limit", "100");
+        params.set("paymentStatus", "PAID"); // eligible downloads are PAID only (backend enforces final authorization)
+        const res = await api<OrdersResponse>(`/api/buyer/orders?${params.toString()}`);
+        setDownloadOrders(res.orders ?? []);
+      }
       if (current === "become-seller" || current === "account") {
-        setApplication(await getMySellerApplication());
+        const [app, me] = await Promise.all([
+          getMySellerApplication(),
+          api<MeProfile>("/api/users/me").catch(() => null),
+        ]);
+        setApplication(app);
+        if (me) {
+          setMeProfile(me);
+          setProfileName((prev) => prev || me.name || "");
+        }
       }
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Failed to load data.");
@@ -234,6 +279,7 @@ export function BuyerDashboard() {
   function goTab(next: Tab) {
     setNotice(null);
     setError(null);
+    setDownloadError(null);
     setTab(next);
   }
 
@@ -298,9 +344,175 @@ export function BuyerDashboard() {
     }
   }
 
+  function getFilenameFromDisposition(header: string | null, fallback: string): string {
+    if (!header) return fallback;
+    // Prefer RFC 5987 filename*=UTF-8''...
+    const starMatch = header.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
+    if (starMatch?.[1]) {
+      try {
+        const decoded = decodeURIComponent(starMatch[1].replace(/["']/g, "").trim());
+        if (decoded) return decoded;
+      } catch {
+        // fall through
+      }
+    }
+    const plainMatch = header.match(/filename\s*=\s*"?([^";]+)"?/i);
+    if (plainMatch?.[1]?.trim()) return plainMatch[1].trim();
+    return fallback;
+  }
+
+  async function saveProfileName(e: React.FormEvent) {
+    e.preventDefault();
+    setNotice(null);
+    setError(null);
+    const name = (profileName || meProfile?.name || user?.name || "").trim();
+    const validationError = (() => {
+      if (!name) return "Name is required.";
+      if (name.length < 2) return "Name must be at least 2 characters long.";
+      if (name.length > 50) return "Name cannot exceed 50 characters.";
+      return null;
+    })();
+    if (validationError) {
+      setError(validationError);
+      toast.error(validationError);
+      return;
+    }
+    setProfileSaving(true);
+    try {
+      const { error: updateError } = await authClient.updateUser({ name });
+      if (updateError) {
+        const msg = updateError.message || "Unable to update profile.";
+        setError(msg);
+        toast.error(msg);
+        return;
+      }
+      const me = await api<MeProfile>("/api/users/me").catch(() => null);
+      if (me) {
+        setMeProfile(me);
+        setProfileName(me.name || name);
+      }
+      toast.success("Profile updated successfully.");
+      setNotice("Profile updated successfully.");
+      router.refresh();
+    } catch {
+      const msg = "Unable to update profile. Please try again.";
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setProfileSaving(false);
+    }
+  }
+
+  function validatePasswordForm() {
+    const errs: { currentPassword?: string; newPassword?: string; confirmPassword?: string } = {};
+    if (!passwordForm.currentPassword) errs.currentPassword = "Current password is required.";
+    const p = passwordForm.newPassword;
+    if (!p) errs.newPassword = "New password is required.";
+    else if (p.length < 6) errs.newPassword = "Password must be at least 6 characters long.";
+    else if (p.length > 128) errs.newPassword = "Password cannot exceed 128 characters.";
+    else if (!/[A-Z]/.test(p)) errs.newPassword = "Password must include at least one uppercase letter.";
+    else if (!/[a-z]/.test(p)) errs.newPassword = "Password must include at least one lowercase letter.";
+    else if (!/[0-9]/.test(p)) errs.newPassword = "Password must include at least one number.";
+    if (!passwordForm.confirmPassword) errs.confirmPassword = "Please confirm your new password.";
+    else if (passwordForm.newPassword !== passwordForm.confirmPassword) errs.confirmPassword = "Passwords do not match.";
+    setPasswordErrors(errs);
+    return Object.keys(errs).length === 0;
+  }
+
+  async function submitPasswordChange(e: React.FormEvent) {
+    e.preventDefault();
+    setNotice(null);
+    setError(null);
+    if (!validatePasswordForm()) {
+      toast.error("Please fix the password fields.");
+      return;
+    }
+    setPasswordSaving(true);
+    try {
+      const { error: pwError } = await authClient.changePassword({
+        currentPassword: passwordForm.currentPassword,
+        newPassword: passwordForm.newPassword,
+        revokeOtherSessions: passwordForm.revokeOtherSessions,
+      });
+      if (pwError) {
+        const msg = pwError.message || "Unable to change password.";
+        setError(msg);
+        toast.error(msg);
+        return;
+      }
+      setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "", revokeOtherSessions: true });
+      setPasswordErrors({});
+      toast.success("Password changed successfully.");
+      setNotice("Password changed successfully.");
+    } catch {
+      const msg = "Unable to change password. Please try again.";
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setPasswordSaving(false);
+    }
+  }
+
+  async function downloadPurchase(orderId: string, productId: string, productName: string) {
+    const key = `${orderId}:${productId}`;
+    if (downloadLoadingKey) return; // prevent duplicate clicks while a download is in progress
+    setDownloadError(null);
+    setDownloadLoadingKey(key);
+    try {
+      const res = await fetch(
+        `${API_BASE_URL}/api/buyer/orders/${encodeURIComponent(orderId)}/products/${encodeURIComponent(productId)}/download`,
+        {
+          method: "GET",
+          credentials: "include",
+          headers: { Accept: "*/*" },
+          cache: "no-store",
+        },
+      );
+
+      if (!res.ok) {
+        let message = "Download failed.";
+        try {
+          const json = (await res.json()) as { message?: unknown };
+          if (typeof json?.message === "string" && json.message) message = json.message;
+        } catch {
+          // non-JSON error body
+        }
+        if (res.status === 401) message = message || "Please sign in again to download this file.";
+        if (res.status === 403) message = message || "This download is not available for your account or order status.";
+        if (res.status === 404) message = message || "Download not found.";
+        throw new Error(message);
+      }
+
+      const blob = await res.blob();
+      const fallbackName = `${productName || "digital-product"}`;
+      const filename = getFilenameFromDisposition(res.headers.get("content-disposition"), fallbackName);
+      const objectUrl = window.URL.createObjectURL(blob);
+      try {
+        const a = document.createElement("a");
+        a.href = objectUrl;
+        a.download = filename;
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      } finally {
+        window.URL.revokeObjectURL(objectUrl);
+      }
+
+      toast.success(`Download started: ${filename}`);
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : "Unable to download file.";
+      setDownloadError(msg);
+      toast.error(msg);
+    } finally {
+      setDownloadLoadingKey(null);
+    }
+  }
+
   const navItems: { id: Tab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "orders", label: "My Orders", icon: ShoppingBag },
+    { id: "downloads", label: "My Downloads", icon: Download },
     { id: "become-seller", label: "Become a Seller", icon: Store },
     { id: "account", label: "Account", icon: UserCircle },
   ];
@@ -478,53 +690,211 @@ export function BuyerDashboard() {
             </div>
           )}
           {!loading && tab === "orders" && (
+            <div className="space-y-4">
+              <Card>
+                <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
+                  <div>
+                    <CardTitle>My orders</CardTitle>
+                    <CardDescription>Your order history and purchase details.</CardDescription>
+                  </div>
+                  <Button size="sm" variant="outline" onClick={() => void load("orders", { ordersPage })} disabled={loading}>Refresh</Button>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                    <select className="flex h-10 w-full rounded-md border border-input-border bg-surface px-3 py-2 text-sm" value={orderStatus} onChange={(e) => { setOrderStatus(e.target.value); setOrdersPage(1); }}>
+                      <option value="">All statuses</option>
+                      {["PENDING_PAYMENT","PAID","FAILED","CANCELLED","REFUNDED"].map((s) => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                    <Button variant="outline" onClick={() => { setOrdersPage(1); void load("orders", { ordersPage: 1 }); }}>Apply filter</Button>
+                    <Button variant="ghost" onClick={() => { setOrderStatus(""); setOrdersPage(1); void load("orders", { ordersPage: 1, orderStatus: "" }); }}>Clear</Button>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Date</th><th className="py-2 pr-3">Items</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Total</th><th className="py-2">Action</th></tr></thead>
+                      <tbody>
+                        {(orders?.orders ?? []).map((o) => (
+                          <tr key={o.id} className="border-b align-top last:border-0">
+                            <td className="py-2 pr-3">
+                              <div className="font-mono text-xs text-foreground" title={o.id}>{shortId(o.id)}</div>
+                            </td>
+                            <td className="py-2 pr-3 whitespace-nowrap">{fmtDate(o.paidAt ?? o.createdAt)}</td>
+                            <td className="py-2 pr-3">
+                              <div className="space-y-1">
+                                {o.items.slice(0, 2).map((it, idx) => (
+                                  <div key={`${o.id}-${it.productId}-${idx}`} className="text-xs">
+                                    <span className="font-medium text-foreground">{it.productNameSnapshot}</span>
+                                    <span className="text-muted-2"> × {it.quantity}</span>
+                                  </div>
+                                ))}
+                                {o.items.length > 2 ? <div className="text-xs text-muted-2">+{o.items.length - 2} more</div> : null}
+                              </div>
+                            </td>
+                            <td className="py-2 pr-3"><Badge tone={statusTone(o.paymentStatus)}>{o.paymentStatus}</Badge></td>
+                            <td className="py-2 pr-3 font-medium">{fmtMoney(o.total, o.currency)}</td>
+                            <td className="py-2">
+                              <Button size="sm" variant="outline" onClick={() => setSelectedOrder(o)}>View details</Button>
+                            </td>
+                          </tr>
+                        ))}
+                        {(orders?.orders ?? []).length === 0 && <tr><td className="py-4 text-muted" colSpan={6}>No orders found for the selected filter.</td></tr>}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 text-sm">
+                    <p className="text-muted">Total: {orders?.total ?? 0} · Page {orders?.currentPage ?? 1} of {Math.max(1, orders?.totalPages ?? 1)}</p>
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="outline" disabled={(orders?.currentPage ?? 1) <= 1} onClick={() => { const p = Math.max(1, (orders?.currentPage ?? 1) - 1); setOrdersPage(p); void load("orders", { ordersPage: p }); }}>Previous</Button>
+                      <Button size="sm" variant="outline" disabled={(orders?.currentPage ?? 1) >= (orders?.totalPages ?? 1)} onClick={() => { const p = (orders?.currentPage ?? 1) + 1; setOrdersPage(p); void load("orders", { ordersPage: p }); }}>Next</Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {selectedOrder ? (
+                <Card>
+                  <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
+                    <div>
+                      <CardTitle>Purchase details</CardTitle>
+                      <CardDescription>
+                        Order <span className="font-mono text-xs">{selectedOrder.id}</span>
+                      </CardDescription>
+                    </div>
+                    <Button size="sm" variant="outline" onClick={() => setSelectedOrder(null)}>Close</Button>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+                      <div><p className="text-muted">Purchase date</p><p className="font-medium text-foreground">{fmtDate(selectedOrder.createdAt)}</p></div>
+                      <div><p className="text-muted">Paid date</p><p className="font-medium text-foreground">{selectedOrder.paidAt ? fmtDate(selectedOrder.paidAt) : "Not paid"}</p></div>
+                      <div><p className="text-muted">Payment status</p><div className="mt-1"><Badge tone={statusTone(selectedOrder.paymentStatus)}>{selectedOrder.paymentStatus}</Badge></div></div>
+                      <div><p className="text-muted">Currency</p><p className="font-medium text-foreground">{selectedOrder.currency}</p></div>
+                    </div>
+
+                    <div className="overflow-x-auto rounded-md border border-border">
+                      <table className="w-full text-sm">
+                        <thead className="bg-surface-muted/40">
+                          <tr className="border-b text-left text-muted">
+                            <th className="px-3 py-2 pr-3">Product</th>
+                            <th className="px-3 py-2 pr-3">Qty</th>
+                            <th className="px-3 py-2 pr-3">Unit price</th>
+                            <th className="px-3 py-2 pr-3">Discount</th>
+                            <th className="px-3 py-2 pr-3">Effective</th>
+                            <th className="px-3 py-2">Line total</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {selectedOrder.items.map((it, idx) => (
+                            <tr key={`${selectedOrder.id}-${it.productId}-${idx}`} className="border-b last:border-0">
+                              <td className="px-3 py-2 pr-3 font-medium text-foreground">{it.productNameSnapshot}</td>
+                              <td className="px-3 py-2 pr-3">{it.quantity}</td>
+                              <td className="px-3 py-2 pr-3">{fmtMoney(it.unitPrice, selectedOrder.currency)}</td>
+                              <td className="px-3 py-2 pr-3">{it.discountPrice == null ? "-" : fmtMoney(it.discountPrice, selectedOrder.currency)}</td>
+                              <td className="px-3 py-2 pr-3">{fmtMoney(it.effectivePrice, selectedOrder.currency)}</td>
+                              <td className="px-3 py-2">{fmtMoney(it.lineTotal, selectedOrder.currency)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="ml-auto max-w-sm space-y-2 rounded-md border border-border bg-surface-muted/30 p-4 text-sm">
+                      <div className="flex justify-between gap-4"><span className="text-muted">Subtotal</span><span className="font-medium text-foreground">{fmtMoney(selectedOrder.subtotal, selectedOrder.currency)}</span></div>
+                      <div className="flex justify-between gap-4 border-t border-border pt-2"><span className="text-muted">Final total</span><span className="font-semibold text-foreground">{fmtMoney(selectedOrder.total, selectedOrder.currency)}</span></div>
+                    </div>
+                    <p className="text-xs text-muted-2">Prices shown are the immutable order snapshot captured at purchase time.</p>
+                  </CardContent>
+                </Card>
+              ) : null}
+            </div>
+          )}
+
+          {!loading && tab === "downloads" && (
             <Card>
-              <CardHeader>
-                <CardTitle>My orders</CardTitle>
-                <CardDescription>Your order history and payment status.</CardDescription>
+              <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
+                <div>
+                  <CardTitle>My downloads</CardTitle>
+                  <CardDescription>Download digital products from your paid purchases. Download access is authorized by the server for paid, eligible orders only.</CardDescription>
+                </div>
+                <Button size="sm" variant="outline" onClick={() => void load("downloads")} disabled={loading || downloadLoadingKey !== null}>Refresh</Button>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                  <select className="flex h-10 w-full rounded-md border border-input-border bg-surface px-3 py-2 text-sm" value={orderStatus} onChange={(e) => { setOrderStatus(e.target.value); setOrdersPage(1); }}>
-                    <option value="">All statuses</option>
-                    {["PENDING_PAYMENT","PAID","FAILED","CANCELLED","REFUNDED"].map((s) => <option key={s} value={s}>{s}</option>)}
-                  </select>
-                  <Button variant="outline" onClick={() => { setOrdersPage(1); void load("orders", { ordersPage: 1 }); }}>Apply filter</Button>
-                  <Button variant="ghost" onClick={() => { setOrderStatus(""); setOrdersPage(1); void load("orders", { ordersPage: 1, orderStatus: "" }); }}>Clear</Button>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Items</th><th className="py-2 pr-3">Total</th><th className="py-2">Date</th></tr></thead>
-                    <tbody>
-                      {(orders?.orders ?? []).map((o) => (
-                        <tr key={o.id} className="border-b align-top last:border-0">
-                          <td className="py-2 pr-3 font-mono text-xs">{o.id}</td>
-                          <td className="py-2 pr-3"><Badge tone={statusTone(o.paymentStatus)}>{o.paymentStatus}</Badge></td>
-                          <td className="py-2 pr-3">
-                            <ul className="space-y-1">
-                              {o.items.map((it, idx) => (
-                                <li key={`${o.id}-${it.productId}-${idx}`} className="text-xs">
-                                  <span className="font-medium text-foreground">{it.productNameSnapshot}</span>
-                                  <span className="text-muted-2"> × {it.quantity} ({fmtMoney(it.lineTotal, o.currency)})</span>
-                                </li>
-                              ))}
-                            </ul>
-                          </td>
-                          <td className="py-2 pr-3">{fmtMoney(o.total, o.currency)}</td>
-                          <td className="py-2">{fmtDate(o.paidAt ?? o.createdAt)}</td>
-                        </tr>
-                      ))}
-                      {(orders?.orders ?? []).length === 0 && <tr><td className="py-4 text-muted" colSpan={5}>No orders found.</td></tr>}
-                    </tbody>
-                  </table>
-                </div>
-                <div className="flex items-center justify-between gap-3 text-sm">
-                  <p className="text-muted">Total: {orders?.total ?? 0} · Page {orders?.currentPage ?? 1} of {Math.max(1, orders?.totalPages ?? 1)}</p>
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="outline" disabled={(orders?.currentPage ?? 1) <= 1} onClick={() => { const p = Math.max(1, (orders?.currentPage ?? 1) - 1); setOrdersPage(p); void load("orders", { ordersPage: p }); }}>Previous</Button>
-                    <Button size="sm" variant="outline" disabled={(orders?.currentPage ?? 1) >= (orders?.totalPages ?? 1)} onClick={() => { const p = (orders?.currentPage ?? 1) + 1; setOrdersPage(p); void load("orders", { ordersPage: p }); }}>Next</Button>
-                  </div>
-                </div>
+                {downloadError ? (
+                  <Alert variant="destructive">
+                    <AlertTitle>Download error</AlertTitle>
+                    <AlertDescription>{downloadError}</AlertDescription>
+                  </Alert>
+                ) : null}
+
+                {(() => {
+                  const eligible = (downloadOrders ?? []).flatMap((o) =>
+                    o.paymentStatus === "PAID"
+                      ? o.items.map((it, idx) => ({
+                          key: `${o.id}:${it.productId}:${idx}`,
+                          orderId: o.id,
+                          productId: it.productId,
+                          productName: it.productNameSnapshot,
+                          quantity: it.quantity,
+                          paymentStatus: o.paymentStatus,
+                          purchaseDate: o.paidAt ?? o.createdAt,
+                        }))
+                      : [],
+                  );
+
+                  if (eligible.length === 0) {
+                    return (
+                      <div className="rounded-md border border-border bg-surface-muted/30 p-6 text-sm text-muted">
+                        <p className="font-medium text-foreground">No downloadable products yet</p>
+                        <p className="mt-1">When you complete a paid purchase, your eligible digital products will appear here.</p>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="border-b text-left text-muted">
+                            <th className="py-2 pr-3">Product</th>
+                            <th className="py-2 pr-3">Order</th>
+                            <th className="py-2 pr-3">Purchase date</th>
+                            <th className="py-2 pr-3">Qty</th>
+                            <th className="py-2 pr-3">Status</th>
+                            <th className="py-2">Download</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {eligible.map((item) => {
+                            const loadingThis = downloadLoadingKey === `${item.orderId}:${item.productId}`;
+                            return (
+                              <tr key={item.key} className="border-b align-top last:border-0">
+                                <td className="py-2 pr-3 font-medium text-foreground">{item.productName}</td>
+                                <td className="py-2 pr-3 font-mono text-xs" title={item.orderId}>{shortId(item.orderId)}</td>
+                                <td className="py-2 pr-3 whitespace-nowrap">{fmtDate(item.purchaseDate)}</td>
+                                <td className="py-2 pr-3">{item.quantity}</td>
+                                <td className="py-2 pr-3"><Badge tone={statusTone(item.paymentStatus)}>{item.paymentStatus}</Badge></td>
+                                <td className="py-2">
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={downloadLoadingKey !== null}
+                                    aria-label={`Download ${item.productName}`}
+                                    onClick={() => void downloadPurchase(item.orderId, item.productId, item.productName)}
+                                  >
+                                    <Download className="h-4 w-4" aria-hidden="true" />
+                                    {loadingThis ? "Downloading..." : "Download"}
+                                  </Button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  );
+                })()}
+
+                <p className="text-xs text-muted-2">Downloads are available only for paid purchases. Refunded, cancelled, failed, or pending orders are not eligible.</p>
               </CardContent>
             </Card>
           )}
@@ -630,14 +1000,62 @@ export function BuyerDashboard() {
             <div className="space-y-4">
               <Card>
                 <CardHeader>
-                  <CardTitle>Account</CardTitle>
-                  <CardDescription>Your account information (read-only).</CardDescription>
+                  <CardTitle>Profile</CardTitle>
+                  <CardDescription>Your account information. Role and account status are managed by the platform and cannot be changed here.</CardDescription>
                 </CardHeader>
-                <CardContent className="grid gap-3 text-sm sm:grid-cols-2">
-                  <div><p className="text-muted">Name</p><p className="font-medium text-foreground">{user.name}</p></div>
-                  <div><p className="text-muted">Email</p><p className="font-medium text-foreground">{user.email}</p></div>
-                  <div><p className="text-muted">Role</p><p className="font-medium text-foreground">{user.role}</p></div>
-                  <div><p className="text-muted">Status</p><p className="font-medium text-foreground">{user.status}</p></div>
+                <CardContent className="space-y-4">
+                  <div className="grid gap-3 text-sm sm:grid-cols-2">
+                    <div><p className="text-muted">Name</p><p className="font-medium text-foreground">{meProfile?.name ?? user.name}</p></div>
+                    <div><p className="text-muted">Email</p><p className="font-medium text-foreground">{meProfile?.email ?? user.email}</p></div>
+                    <div><p className="text-muted">Account role</p><p className="font-medium text-foreground">{meProfile?.role ?? user.role}</p></div>
+                    <div><p className="text-muted">Account status</p><p className="font-medium text-foreground">{meProfile?.status ?? user.status}</p></div>
+                    <div><p className="text-muted">Account created</p><p className="font-medium text-foreground">{fmtDate(meProfile?.createdAt ?? null)}</p></div>
+                  </div>
+
+                  <div className="border-t border-border pt-4">
+                    <p className="text-sm font-medium text-foreground">Update profile name</p>
+                    <p className="mt-1 text-xs text-muted-2">Uses the existing Better Auth account update mechanism. Email, role, and status are not editable here.</p>
+                    <form className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={saveProfileName}>
+                      <div className="flex-1 space-y-2">
+                        <Label htmlFor="profileName">Name</Label>
+                        <Input id="profileName" value={profileName || (meProfile?.name ?? user.name ?? "")} onChange={(e) => setProfileName(e.target.value)} maxLength={50} disabled={profileSaving} />
+                      </div>
+                      <Button type="submit" disabled={profileSaving}>{profileSaving ? "Saving..." : "Save name"}</Button>
+                    </form>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Password &amp; security</CardTitle>
+                  <CardDescription>Change your password using your current password. This uses the existing Better Auth password change flow.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <form className="space-y-4 max-w-xl" onSubmit={submitPasswordChange} noValidate>
+                    <div className="space-y-2">
+                      <Label htmlFor="currentPassword">Current password</Label>
+                      <Input id="currentPassword" type="password" autoComplete="current-password" value={passwordForm.currentPassword} onChange={(e) => { setPasswordForm((p) => ({ ...p, currentPassword: e.target.value })); if (passwordErrors.currentPassword) setPasswordErrors((p) => ({ ...p, currentPassword: undefined })); }} disabled={passwordSaving} aria-invalid={!!passwordErrors.currentPassword} />
+                      {passwordErrors.currentPassword ? <p className="text-sm text-danger" role="status">{passwordErrors.currentPassword}</p> : null}
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="newPassword">New password</Label>
+                      <Input id="newPassword" type="password" autoComplete="new-password" value={passwordForm.newPassword} onChange={(e) => { setPasswordForm((p) => ({ ...p, newPassword: e.target.value })); if (passwordErrors.newPassword) setPasswordErrors((p) => ({ ...p, newPassword: undefined })); }} disabled={passwordSaving} aria-invalid={!!passwordErrors.newPassword} />
+                      <p className="text-xs text-muted-2">At least 6 characters, with one uppercase letter, one lowercase letter, and one number.</p>
+                      {passwordErrors.newPassword ? <p className="text-sm text-danger" role="status">{passwordErrors.newPassword}</p> : null}
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="confirmPassword">Confirm new password</Label>
+                      <Input id="confirmPassword" type="password" autoComplete="new-password" value={passwordForm.confirmPassword} onChange={(e) => { setPasswordForm((p) => ({ ...p, confirmPassword: e.target.value })); if (passwordErrors.confirmPassword) setPasswordErrors((p) => ({ ...p, confirmPassword: undefined })); }} disabled={passwordSaving} aria-invalid={!!passwordErrors.confirmPassword} />
+                      {passwordErrors.confirmPassword ? <p className="text-sm text-danger" role="status">{passwordErrors.confirmPassword}</p> : null}
+                    </div>
+                    <label className="flex items-center gap-2 text-sm text-muted">
+                      <input type="checkbox" checked={passwordForm.revokeOtherSessions} onChange={(e) => setPasswordForm((p) => ({ ...p, revokeOtherSessions: e.target.checked }))} disabled={passwordSaving} />
+                      Sign out other sessions after password change
+                    </label>
+                    <Button type="submit" disabled={passwordSaving}>{passwordSaving ? "Changing password..." : "Change password"}</Button>
+                    <p className="text-xs text-muted-2">If you signed in with Google only and do not have a password, password change may not be available.</p>
+                  </form>
                 </CardContent>
               </Card>
 
