@@ -71,7 +71,6 @@ type BuyerOrder = {
   buyerId: string;
   items: Array<{
     productId: string;
-    sellerId: string;
     productNameSnapshot: string;
     categoryId: string | null;
     unitPrice: number;
@@ -155,7 +154,7 @@ function fmtDate(v: unknown) {
 
 function shortId(id: string) {
   if (!id) return "-";
-  return id.length > 12 ? `${id.slice(0, 8)}…${id.slice(-4)}` : id;
+  return id.length > 12 ? `${id.slice(0, 8)}...${id.slice(-4)}` : id;
 }
 
 function statusTone(status: string): "neutral" | "brand" | "success" | "warning" | "danger" {
@@ -181,7 +180,7 @@ function statusTone(status: string): "neutral" | "brand" | "success" | "warning"
 
 export function BuyerDashboard() {
   const router = useRouter();
-  const { user, isPending, isAuthenticated } = useAuthSession();
+  const { user, isPending, isAuthenticated, refetch: refetchSession } = useAuthSession();
   const [tab, setTab] = useState<Tab>("overview");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -193,7 +192,10 @@ export function BuyerDashboard() {
   const [orderStatus, setOrderStatus] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<BuyerOrder | null>(null);
 
-  const [downloadOrders, setDownloadOrders] = useState<BuyerOrder[] | null>(null);
+  const [downloadOrders, setDownloadOrders] = useState<BuyerOrder[]>([]);
+  const [downloadPage, setDownloadPage] = useState(1);
+  const [downloadHasMore, setDownloadHasMore] = useState(false);
+  const [downloadLoadingMore, setDownloadLoadingMore] = useState(false);
   const [downloadLoadingKey, setDownloadLoadingKey] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
@@ -206,6 +208,7 @@ export function BuyerDashboard() {
   const [meProfile, setMeProfile] = useState<MeProfile | null>(null);
   const [profileName, setProfileName] = useState("");
   const [profileSaving, setProfileSaving] = useState(false);
+  const [profileWarning, setProfileWarning] = useState<string | null>(null);
   const [passwordForm, setPasswordForm] = useState({ currentPassword: "", newPassword: "", confirmPassword: "", revokeOtherSessions: true });
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [passwordErrors, setPasswordErrors] = useState<{ currentPassword?: string; newPassword?: string; confirmPassword?: string }>({});
@@ -243,22 +246,37 @@ export function BuyerDashboard() {
       }
       if (current === "downloads") {
         setDownloadError(null);
+        const page = 1;
+        const limit = 20;
         const params = new URLSearchParams();
-        params.set("page", "1");
-        params.set("limit", "100");
+        params.set("page", String(page));
+        params.set("limit", String(limit));
         params.set("paymentStatus", "PAID"); // eligible downloads are PAID only (backend enforces final authorization)
         const res = await api<OrdersResponse>(`/api/buyer/orders?${params.toString()}`);
-        setDownloadOrders(res.orders ?? []);
+        const nextOrders = res.orders ?? [];
+        setDownloadOrders(nextOrders);
+        setDownloadPage(res.currentPage || page);
+        const totalPages = res.totalPages || 0;
+        setDownloadHasMore(totalPages > (res.currentPage || page));
       }
       if (current === "become-seller" || current === "account") {
-        const [app, me] = await Promise.all([
-          getMySellerApplication(),
-          api<MeProfile>("/api/users/me").catch(() => null),
-        ]);
-        setApplication(app);
-        if (me) {
-          setMeProfile(me);
-          setProfileName((prev) => prev || me.name || "");
+        setProfileWarning(null);
+        const appPromise = getMySellerApplication();
+        const mePromise = api<MeProfile>("/api/users/me");
+        const [appResult, meResult] = await Promise.allSettled([appPromise, mePromise]);
+
+        if (appResult.status === "fulfilled") {
+          setApplication(appResult.value);
+        } else {
+          throw appResult.reason;
+        }
+
+        if (meResult.status === "fulfilled") {
+          setMeProfile(meResult.value);
+          setProfileName((prev) => prev || meResult.value.name || "");
+        } else {
+          setMeProfile(null);
+          setProfileWarning("Could not load full profile details right now. Showing session account data.");
         }
       }
     } catch (e: unknown) {
@@ -391,9 +409,9 @@ export function BuyerDashboard() {
         setMeProfile(me);
         setProfileName(me.name || name);
       }
+      await refetchSession();
       toast.success("Profile updated successfully.");
       setNotice("Profile updated successfully.");
-      router.refresh();
     } catch {
       const msg = "Unable to update profile. Please try again.";
       setError(msg);
@@ -450,6 +468,34 @@ export function BuyerDashboard() {
       toast.error(msg);
     } finally {
       setPasswordSaving(false);
+    }
+  }
+
+  async function loadMoreDownloads() {
+    if (downloadLoadingMore || loading || !downloadHasMore) return;
+    setDownloadLoadingMore(true);
+    setDownloadError(null);
+    try {
+      const nextPage = downloadPage + 1;
+      const params = new URLSearchParams();
+      params.set("page", String(nextPage));
+      params.set("limit", "20");
+      params.set("paymentStatus", "PAID");
+      const res = await api<OrdersResponse>(`/api/buyer/orders?${params.toString()}`);
+      const nextOrders = res.orders ?? [];
+      setDownloadOrders((prev) => {
+        const seen = new Set(prev.map((o) => o.id));
+        return [...prev, ...nextOrders.filter((o) => !seen.has(o.id))];
+      });
+      setDownloadPage(res.currentPage || nextPage);
+      const totalPages = res.totalPages || 0;
+      setDownloadHasMore(totalPages > (res.currentPage || nextPage));
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : "Failed to load more downloads.";
+      setDownloadError(msg);
+      toast.error(msg);
+    } finally {
+      setDownloadLoadingMore(false);
     }
   }
 
@@ -841,7 +887,7 @@ export function BuyerDashboard() {
                       : [],
                   );
 
-                  if (eligible.length === 0) {
+                  if (eligible.length === 0 && !loading) {
                     return (
                       <div className="rounded-md border border-border bg-surface-muted/30 p-6 text-sm text-muted">
                         <p className="font-medium text-foreground">No downloadable products yet</p>
@@ -851,45 +897,55 @@ export function BuyerDashboard() {
                   }
 
                   return (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-sm">
-                        <thead>
-                          <tr className="border-b text-left text-muted">
-                            <th className="py-2 pr-3">Product</th>
-                            <th className="py-2 pr-3">Order</th>
-                            <th className="py-2 pr-3">Purchase date</th>
-                            <th className="py-2 pr-3">Qty</th>
-                            <th className="py-2 pr-3">Status</th>
-                            <th className="py-2">Download</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {eligible.map((item) => {
-                            const loadingThis = downloadLoadingKey === `${item.orderId}:${item.productId}`;
-                            return (
-                              <tr key={item.key} className="border-b align-top last:border-0">
-                                <td className="py-2 pr-3 font-medium text-foreground">{item.productName}</td>
-                                <td className="py-2 pr-3 font-mono text-xs" title={item.orderId}>{shortId(item.orderId)}</td>
-                                <td className="py-2 pr-3 whitespace-nowrap">{fmtDate(item.purchaseDate)}</td>
-                                <td className="py-2 pr-3">{item.quantity}</td>
-                                <td className="py-2 pr-3"><Badge tone={statusTone(item.paymentStatus)}>{item.paymentStatus}</Badge></td>
-                                <td className="py-2">
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    disabled={downloadLoadingKey !== null}
-                                    aria-label={`Download ${item.productName}`}
-                                    onClick={() => void downloadPurchase(item.orderId, item.productId, item.productName)}
-                                  >
-                                    <Download className="h-4 w-4" aria-hidden="true" />
-                                    {loadingThis ? "Downloading..." : "Download"}
-                                  </Button>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
+                    <div className="space-y-3">
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-sm">
+                          <thead>
+                            <tr className="border-b text-left text-muted">
+                              <th className="py-2 pr-3">Product</th>
+                              <th className="py-2 pr-3">Order</th>
+                              <th className="py-2 pr-3">Purchase date</th>
+                              <th className="py-2 pr-3">Qty</th>
+                              <th className="py-2 pr-3">Status</th>
+                              <th className="py-2">Download</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {eligible.map((item) => {
+                              const loadingThis = downloadLoadingKey === `${item.orderId}:${item.productId}`;
+                              return (
+                                <tr key={item.key} className="border-b align-top last:border-0">
+                                  <td className="py-2 pr-3 font-medium text-foreground">{item.productName}</td>
+                                  <td className="py-2 pr-3 font-mono text-xs" title={item.orderId}>{shortId(item.orderId)}</td>
+                                  <td className="py-2 pr-3 whitespace-nowrap">{fmtDate(item.purchaseDate)}</td>
+                                  <td className="py-2 pr-3">{item.quantity}</td>
+                                  <td className="py-2 pr-3"><Badge tone={statusTone(item.paymentStatus)}>{item.paymentStatus}</Badge></td>
+                                  <td className="py-2">
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      disabled={downloadLoadingKey !== null}
+                                      aria-label={`Download ${item.productName}`}
+                                      onClick={() => void downloadPurchase(item.orderId, item.productId, item.productName)}
+                                    >
+                                      <Download className="h-4 w-4" aria-hidden="true" />
+                                      {loadingThis ? "Downloading..." : "Download"}
+                                    </Button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-xs text-muted-2">Showing paid purchases loaded so far. {downloadHasMore ? "More paid orders may be available." : "No more paid orders to load."}</p>
+                        {downloadHasMore ? (
+                          <Button size="sm" variant="outline" onClick={() => void loadMoreDownloads()} disabled={downloadLoadingMore || loading || downloadLoadingKey !== null}>
+                            {downloadLoadingMore ? "Loading..." : "Load more"}
+                          </Button>
+                        ) : null}
+                      </div>
                     </div>
                   );
                 })()}
@@ -1004,6 +1060,12 @@ export function BuyerDashboard() {
                   <CardDescription>Your account information. Role and account status are managed by the platform and cannot be changed here.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
+                  {profileWarning ? (
+                    <Alert>
+                      <AlertTitle>Profile details unavailable</AlertTitle>
+                      <AlertDescription>{profileWarning}</AlertDescription>
+                    </Alert>
+                  ) : null}
                   <div className="grid gap-3 text-sm sm:grid-cols-2">
                     <div><p className="text-muted">Name</p><p className="font-medium text-foreground">{meProfile?.name ?? user.name}</p></div>
                     <div><p className="text-muted">Email</p><p className="font-medium text-foreground">{meProfile?.email ?? user.email}</p></div>
