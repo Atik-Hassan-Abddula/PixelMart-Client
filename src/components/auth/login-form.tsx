@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { useAuthSession } from "@/hooks/use-auth-session";
 import { getDashboardPathForRole } from "@/lib/auth-routes";
+import { GoogleAuthButton } from "@/components/auth/google-auth-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +20,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 
 function getSafeNextPath(value: string | null): string | null {
   if (!value) return null;
@@ -30,12 +32,14 @@ export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = getSafeNextPath(searchParams.get("next"));
+  const oauthError = searchParams.get("error");
   const { isAuthenticated, isPending: sessionPending, user } = useAuthSession();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGooglePending, setIsGooglePending] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
 
@@ -45,6 +49,13 @@ export function LoginForm() {
       router.replace(destination);
     }
   }, [isAuthenticated, sessionPending, router, nextPath, user?.role]);
+
+  const oauthErrorMessage =
+    oauthError === "google_oauth_failed"
+      ? "Google sign-in could not be completed. Please try again or use email and password."
+      : oauthError
+        ? "Sign-in could not be completed. Please try again."
+        : null;
 
   const validate = () => {
     const errors: { email?: string; password?: string } = {};
@@ -105,6 +116,10 @@ export function LoginForm() {
     }
   };
 
+  const oauthCallbackURL = nextPath
+    ? `/login?next=${encodeURIComponent(nextPath)}`
+    : "/login";
+
   return (
     <Card className="border-border/80 shadow-md">
       <CardHeader className="space-y-2 p-6 sm:p-8 sm:pb-4">
@@ -122,13 +137,30 @@ export function LoginForm() {
           </div>
         ) : null}
 
-        {formError ? (
+        {(formError ?? oauthErrorMessage) ? (
           <Alert variant="destructive" className="mb-4">
-            <AlertDescription>{formError}</AlertDescription>
+            <AlertDescription>{formError ?? oauthErrorMessage}</AlertDescription>
           </Alert>
         ) : null}
 
-        <form className="space-y-4" onSubmit={onSubmit} noValidate>
+        <div className="space-y-4">
+          <GoogleAuthButton
+            callbackURL={oauthCallbackURL}
+            errorCallbackURL="/login?error=google_oauth_failed"
+            disabled={isSubmitting || sessionPending}
+            onPendingChange={setIsGooglePending}
+          />
+
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <Separator className="w-full" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-surface px-2 text-muted-2">Or continue with email</span>
+            </div>
+          </div>
+
+          <form className="space-y-4" onSubmit={onSubmit} noValidate>
           <div className="space-y-2">
             <Label htmlFor="email">Email address</Label>
             <Input
@@ -145,7 +177,7 @@ export function LoginForm() {
               }}
               aria-invalid={!!fieldErrors.email}
               aria-describedby={fieldErrors.email ? "email-error" : undefined}
-              disabled={isSubmitting}
+              disabled={isSubmitting || isGooglePending}
               required
             />
             {fieldErrors.email ? (
@@ -173,7 +205,7 @@ export function LoginForm() {
                 }}
                 aria-invalid={!!fieldErrors.password}
                 aria-describedby={fieldErrors.password ? "password-error" : undefined}
-                disabled={isSubmitting}
+                disabled={isSubmitting || isGooglePending}
                 required
                 className="pr-10"
               />
@@ -183,7 +215,7 @@ export function LoginForm() {
                 className="absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center rounded-r-md text-muted-2 transition-colors hover:text-foreground"
                 aria-label={showPassword ? "Hide password" : "Show password"}
                 aria-pressed={showPassword}
-                disabled={isSubmitting}
+                disabled={isSubmitting || isGooglePending}
               >
                 {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
               </button>
@@ -195,7 +227,7 @@ export function LoginForm() {
             ) : null}
           </div>
 
-          <Button type="submit" className="w-full" size="lg" disabled={isSubmitting || sessionPending}>
+          <Button type="submit" className="w-full" size="lg" disabled={isSubmitting || isGooglePending || sessionPending}>
             {isSubmitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -209,6 +241,7 @@ export function LoginForm() {
             )}
           </Button>
         </form>
+        </div>
       </CardContent>
       <CardFooter className="flex flex-col items-start gap-3 border-t border-border p-6 sm:px-8">
         <p className="text-sm text-muted">

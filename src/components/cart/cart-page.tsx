@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Loader2, Package, ShieldCheck, ShoppingCart, Trash2, XCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -8,7 +9,10 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCart } from "@/components/cart/cart-provider";
+import { useAuthSession } from "@/hooks/use-auth-session";
 import {
+  ApiError,
+  createCheckoutSession,
   formatPrice,
   getProductThumbnailUrl,
   getPublicProductById,
@@ -25,9 +29,45 @@ function formatFileType(mime: string): string {
   return part.replace(/[^a-z0-9.+-]/gi, "").toUpperCase() || "FILE";
 }
 
+function isStripeCheckoutUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname === "checkout.stripe.com";
+  } catch {
+    return false;
+  }
+}
+
+function getCheckoutErrorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    switch (error.status) {
+      case 400:
+        return error.message || "Some items in your cart are unavailable or invalid. Please review your cart and try again.";
+      case 401:
+        return "Please sign in to continue to checkout.";
+      case 403:
+        return "Only buyer accounts can start checkout.";
+      case 409:
+        return "This checkout could not be completed because of a conflict. Please try again.";
+      case 503:
+        return "Checkout is temporarily unavailable. Please try again later.";
+      default:
+        if (error.status >= 500) {
+          return "Checkout is temporarily unavailable. Please try again in a moment.";
+        }
+        return "We couldn't start checkout. Please try again.";
+    }
+  }
+
+  return "We couldn't connect to the server. Please check your connection and try again.";
+}
+
 export function CartPage() {
+  const router = useRouter();
+  const { isAuthenticated, isPending: isAuthPending, user } = useAuthSession();
   const { items, count, removeItem, clearCart, isReady } = useCart();
   const [lines, setLines] = useState<Record<string, CartLineState>>({});
+  const [isCheckingOut, setIsCheckingOut] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -82,14 +122,49 @@ export function CartPage() {
   const total = availableLines.reduce((sum, l) => sum + l.product.effectivePrice, 0);
   const discount = Math.max(0, subtotal - total);
 
-  const handleCheckout = () => {
+  const handleCheckout = async () => {
+    if (isCheckingOut) return;
+
     if (availableLines.length === 0) {
       toast.error("Your cart has no available products to checkout.");
       return;
     }
-    // Real backend checkout exists, but frontend checkout integration is intentionally not connected.
-    // Do not create Stripe sessions or fake a successful purchase.
-    toast.info("Secure checkout is not connected in this interface yet. Product prices will be validated by the server before any real checkout.");
+
+    if (isAuthPending) {
+      toast.info("Please wait while we confirm your sign-in status.");
+      return;
+    }
+
+    if (!isAuthenticated) {
+      router.push(`/login?next=${encodeURIComponent("/cart")}`);
+      return;
+    }
+
+    if (user?.role && user.role !== "BUYER") {
+      toast.error("Only buyer accounts can start checkout.");
+      return;
+    }
+
+    const productIds = availableLines.map((line) => line.productId);
+    if (productIds.length === 0) {
+      toast.error("Your cart has no available products to checkout.");
+      return;
+    }
+
+    setIsCheckingOut(true);
+    try {
+      const result = await createCheckoutSession(productIds);
+
+      if (!isStripeCheckoutUrl(result.checkoutUrl)) {
+        throw new ApiError("Checkout session URL was invalid.", 500);
+      }
+
+      // Do not clear the cart here. It is cleared only after backend-verified payment.
+      window.location.assign(result.checkoutUrl);
+    } catch (error) {
+      toast.error(getCheckoutErrorMessage(error));
+      setIsCheckingOut(false);
+    }
   };
 
   return (
@@ -276,15 +351,20 @@ export function CartPage() {
               Totals are calculated from current product prices. Final checkout amounts are validated by the server.
             </p>
 
-            <Button className="mt-6 w-full" size="lg" onClick={handleCheckout} disabled={isValidating || availableLines.length === 0}>
-              {isValidating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-              Proceed to checkout
+            <Button
+              className="mt-6 w-full"
+              size="lg"
+              onClick={() => void handleCheckout()}
+              disabled={isValidating || isCheckingOut || availableLines.length === 0}
+            >
+              {isCheckingOut ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+              {isCheckingOut ? "Redirecting to checkout..." : "Proceed to checkout"}
             </Button>
 
             <div className="mt-4 rounded-lg bg-surface-muted px-3 py-3 text-xs leading-5 text-muted">
               <p className="flex items-start gap-2">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-                <span>Secure checkout is handled by the existing payment flow when enabled. This step does not create a payment session.</span>
+                <span>You&apos;ll be redirected to Stripe&apos;s secure checkout after the server validates your cart. Your cart is kept until payment is confirmed.</span>
               </p>
             </div>
           </aside>

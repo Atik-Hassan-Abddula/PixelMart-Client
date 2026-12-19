@@ -1,13 +1,14 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Eye, EyeOff, Loader2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { useAuthSession } from "@/hooks/use-auth-session";
 import { getDashboardPathForRole } from "@/lib/auth-routes";
+import { GoogleAuthButton } from "@/components/auth/google-auth-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +20,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 
 type FieldErrors = {
   name?: string;
@@ -54,6 +56,8 @@ function validateImageUrl(value: string): string | undefined {
 
 export function RegisterForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const oauthError = searchParams.get("error");
   const { isAuthenticated, isPending: sessionPending } = useAuthSession();
 
   const [name, setName] = useState("");
@@ -64,6 +68,7 @@ export function RegisterForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGooglePending, setIsGooglePending] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
@@ -77,6 +82,13 @@ export function RegisterForm() {
       })();
     }
   }, [isAuthenticated, sessionPending, router]);
+
+  const oauthErrorMessage =
+    oauthError === "google_oauth_failed"
+      ? "Google sign-up could not be completed. Please try again or use email and password."
+      : oauthError
+        ? "Sign-up could not be completed. Please try again."
+        : null;
 
   const validate = () => {
     const errors: FieldErrors = {};
@@ -108,6 +120,7 @@ export function RegisterForm() {
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setFormError(null);
+    if (isSubmitting || isGooglePending) return;
 
     if (!validate()) {
       toast.error("Please fix the highlighted fields.");
@@ -178,13 +191,31 @@ export function RegisterForm() {
           </div>
         ) : null}
 
-        {formError ? (
+        {(formError ?? oauthErrorMessage) ? (
           <Alert variant="destructive" className="mb-4">
-            <AlertDescription>{formError}</AlertDescription>
+            <AlertDescription>{formError ?? oauthErrorMessage}</AlertDescription>
           </Alert>
         ) : null}
 
-        <form className="space-y-4" onSubmit={onSubmit} noValidate>
+        <div className="space-y-4">
+          <GoogleAuthButton
+            callbackURL="/register"
+            errorCallbackURL="/register?error=google_oauth_failed"
+            disabled={isSubmitting || sessionPending}
+            label="Continue with Google"
+            onPendingChange={setIsGooglePending}
+          />
+
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <Separator className="w-full" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-surface px-2 text-muted-2">Or continue with email</span>
+            </div>
+          </div>
+
+          <form className="space-y-4" onSubmit={onSubmit} noValidate>
           <div className="space-y-2">
             <Label htmlFor="name">Full name</Label>
             <Input
@@ -197,7 +228,7 @@ export function RegisterForm() {
               onChange={(e) => setField("name", e.target.value)}
               aria-invalid={!!fieldErrors.name}
               aria-describedby={fieldErrors.name ? "name-error" : undefined}
-              disabled={isSubmitting}
+              disabled={isSubmitting || isGooglePending}
               required
               maxLength={50}
             />
@@ -219,7 +250,7 @@ export function RegisterForm() {
               onChange={(e) => setField("email", e.target.value)}
               aria-invalid={!!fieldErrors.email}
               aria-describedby={fieldErrors.email ? "email-error" : undefined}
-              disabled={isSubmitting}
+              disabled={isSubmitting || isGooglePending}
               required
             />
             {fieldErrors.email ? (
@@ -242,7 +273,7 @@ export function RegisterForm() {
               onChange={(e) => setField("image", e.target.value)}
               aria-invalid={!!fieldErrors.image}
               aria-describedby={fieldErrors.image ? "image-error" : "image-hint"}
-              disabled={isSubmitting}
+              disabled={isSubmitting || isGooglePending}
             />
             <p id="image-hint" className="text-xs leading-5 text-muted-2">
               Use a direct image URL (https://). You can leave this blank for now.
@@ -265,7 +296,7 @@ export function RegisterForm() {
                 onChange={(e) => setField("password", e.target.value)}
                 aria-invalid={!!fieldErrors.password}
                 aria-describedby="password-hint password-error"
-                disabled={isSubmitting}
+                disabled={isSubmitting || isGooglePending}
                 required
                 className="pr-10"
               />
@@ -275,7 +306,7 @@ export function RegisterForm() {
                 className="absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center rounded-r-md text-muted-2 transition-colors hover:text-foreground"
                 aria-label={showPassword ? "Hide password" : "Show password"}
                 aria-pressed={showPassword}
-                disabled={isSubmitting}
+                disabled={isSubmitting || isGooglePending}
               >
                 {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
               </button>
@@ -301,7 +332,7 @@ export function RegisterForm() {
                 onChange={(e) => setField("confirmPassword", e.target.value)}
                 aria-invalid={!!fieldErrors.confirmPassword}
                 aria-describedby={fieldErrors.confirmPassword ? "confirmPassword-error" : undefined}
-                disabled={isSubmitting}
+                disabled={isSubmitting || isGooglePending}
                 required
                 className="pr-10"
               />
@@ -311,7 +342,7 @@ export function RegisterForm() {
                 className="absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center rounded-r-md text-muted-2 transition-colors hover:text-foreground"
                 aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
                 aria-pressed={showConfirmPassword}
-                disabled={isSubmitting}
+                disabled={isSubmitting || isGooglePending}
               >
                 {showConfirmPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
               </button>
@@ -335,6 +366,7 @@ export function RegisterForm() {
             )}
           </Button>
         </form>
+        </div>
       </CardContent>
       <CardFooter className="flex flex-col items-start gap-3 border-t border-border p-6 sm:px-8">
         <p className="text-sm text-muted">
@@ -350,3 +382,5 @@ export function RegisterForm() {
     </Card>
   );
 }
+
+

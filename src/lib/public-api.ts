@@ -108,6 +108,83 @@ export class ApiError extends Error {
   }
 }
 
+export type CheckoutSessionRequest = {
+  items: Array<{ productId: string; quantity: 1 }>;
+  checkoutIdempotencyKey: string;
+};
+
+export type CheckoutSessionResponse = {
+  orderId: string;
+  paymentId: string;
+  checkoutSessionId: string;
+  checkoutUrl: string;
+  reused: boolean;
+};
+
+function createCheckoutIdempotencyKey(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  // Fallback for older browsers; still unique enough for client-side idempotency.
+  const random = Math.random().toString(16).slice(2);
+  return `pm_${Date.now()}_${random}`;
+}
+
+export async function createCheckoutSession(
+  productIds: string[],
+): Promise<CheckoutSessionResponse> {
+  const items = productIds.map((productId) => ({ productId, quantity: 1 as const }));
+  const payload: CheckoutSessionRequest = {
+    items,
+    checkoutIdempotencyKey: createCheckoutIdempotencyKey(),
+  };
+
+  const res = await fetch(`${API_BASE_URL}/api/payments/checkout`, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+    cache: "no-store",
+  });
+
+  let payloadJson: unknown = null;
+  try {
+    payloadJson = await res.json();
+  } catch {
+    payloadJson = null;
+  }
+
+  if (!res.ok) {
+    const message =
+      typeof payloadJson === "object" &&
+      payloadJson !== null &&
+      "message" in payloadJson &&
+      typeof (payloadJson as { message?: unknown }).message === "string"
+        ? (payloadJson as { message: string }).message
+        : "";
+    throw new ApiError(message || "Checkout request failed.", res.status);
+  }
+
+  const data =
+    typeof payloadJson === "object" && payloadJson !== null && "data" in payloadJson
+      ? (payloadJson as { data?: unknown }).data
+      : null;
+
+  if (
+    typeof data !== "object" ||
+    data === null ||
+    typeof (data as { checkoutUrl?: unknown }).checkoutUrl !== "string" ||
+    typeof (data as { checkoutSessionId?: unknown }).checkoutSessionId !== "string"
+  ) {
+    throw new ApiError("Checkout response was invalid.", 500);
+  }
+
+  return data as CheckoutSessionResponse;
+}
+
 async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
