@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import { Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProductCard } from "@/components/products/product-card";
+import { AiRecommendations } from "@/components/home/ai-recommendations";
 import {
   getPublicCategories,
   getPublicProducts,
@@ -44,6 +45,7 @@ export function ProductsExplorer() {
   const [data, setData] = useState<PaginatedProducts | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showAi, setShowAi] = useState(false);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sync controlled input when URL search param changes
     setSearchInput(search);
@@ -139,6 +141,28 @@ export function ProductsExplorer() {
           Browse approved products from PixelMart creators. Search by name, description, or tags.
         </p>
       </div>
+
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <Button type="button" variant={showAi ? "default" : "outline"} onClick={() => setShowAi((v) => !v)}>
+          <Sparkles className="h-4 w-4" aria-hidden="true" />
+          {showAi ? "Hide AI recommendations" : "Ask AI for recommendations"}
+        </Button>
+        {showAi ? (
+          <Button type="button" variant="ghost" onClick={() => setShowAi(false)}>
+            Back to normal browsing
+          </Button>
+        ) : null}
+      </div>
+
+      {showAi ? (
+        <div className="mt-6 rounded-xl border border-border bg-surface p-4 shadow-xs sm:p-6">
+          <AiRecommendations
+            title="Find Products with AI"
+            description="Describe what you need in plain language. AI will suggest matching products from PixelMart's approved catalog."
+            compact
+          />
+        </div>
+      ) : null}
 
       <div className="mt-8 rounded-xl border border-border bg-surface p-4 shadow-xs sm:p-5">
         <form onSubmit={onSearchSubmit} className="flex flex-col gap-3 lg:flex-row">

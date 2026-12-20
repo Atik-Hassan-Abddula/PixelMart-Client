@@ -350,3 +350,40 @@ export function formatDate(value: string | null): string {
   if (Number.isNaN(date.getTime())) return "";
   return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(date);
 }
+
+export type AiRecommendation = {
+  productId: string;
+  reason: string;
+  product: {
+    id: string;
+    name: string;
+    shortDescription: string;
+    price: number;
+    categoryName: string | null;
+  };
+};
+
+export type AiRecommendationsResponse = {
+  query: string;
+  recommendations: AiRecommendation[];
+  note: string | null;
+};
+
+export async function getAiRecommendations(query: string, limit = 4): Promise<AiRecommendationsResponse> {
+  const res = await fetch(`${API_BASE_URL}/api/ai/recommendations`, {
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    body: JSON.stringify({ query, limit }),
+    cache: "no-store",
+  });
+  let payload: unknown = null;
+  try { payload = await res.json(); } catch { payload = null; }
+  if (!res.ok) {
+    const message =
+      typeof payload === "object" && payload !== null && "message" in payload && typeof (payload as { message?: unknown }).message === "string"
+        ? ((payload as { message: string }).message)
+        : `Request failed (${res.status}).`;
+    throw new ApiError(message, res.status);
+  }
+  return (payload as ApiEnvelope<AiRecommendationsResponse>).data;
+}

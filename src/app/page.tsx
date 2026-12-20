@@ -8,6 +8,8 @@ import { FeaturedAndRecentProducts } from "@/components/home/home-products";
 import { TrendingProducts } from "@/components/home/trending-products";
 import { FeaturedCreators } from "@/components/home/featured-creators";
 import { HomeReviews } from "@/components/home/home-reviews";
+import { AiRecommendations } from "@/components/home/ai-recommendations";
+import { HomeFaq } from "@/components/home/home-faq";
 import { Reveal } from "@/components/ui/reveal";
 import { ShieldCheck, Download, Users, BadgeCheck } from "lucide-react";
 
@@ -195,6 +197,15 @@ export default function Home() {
         </div>
       </section>
 
+      {/* AI Recommendations */}
+      <section id="ai-picks" className="border-y border-border bg-background py-16 sm:py-20 scroll-mt-20" aria-label="AI product recommendations">
+        <div className="container-shell">
+          <Reveal>
+            <AiRecommendations />
+          </Reveal>
+        </div>
+      </section>
+
       {/* Featured + Recently Added */}
       <section className="border-y border-border bg-background py-16 sm:py-20">
         <div className="container-shell">
@@ -248,6 +259,15 @@ export default function Home() {
         <div className="container-shell">
           <Reveal>
             <HomeReviews />
+          </Reveal>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section id="faq" className="bg-surface py-16 sm:py-20 scroll-mt-20" aria-label="Frequently asked questions">
+        <div className="container-shell">
+          <Reveal>
+            <HomeFaq />
           </Reveal>
         </div>
       </section>
