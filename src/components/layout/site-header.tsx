@@ -31,7 +31,7 @@ const navLinks = [
   { href: "/products", label: "Explore products" },
   { href: "/#categories", label: "Categories" },
   { href: "/#how-it-works", label: "How it works" },
-  { href: "/#sell", label: "Sell on PixelMart" },
+  { href: "/become-a-seller", label: "Become a seller" },
 ];
 
 type RoleNavItem = {

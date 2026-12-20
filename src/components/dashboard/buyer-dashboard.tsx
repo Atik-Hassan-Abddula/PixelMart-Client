@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Star } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
@@ -179,10 +179,16 @@ function statusTone(status: string): "neutral" | "brand" | "success" | "warning"
   }
 }
 
+function pickTab(value: string | null): Tab {
+  if (value === "orders" || value === "downloads" || value === "reviews" || value === "become-seller" || value === "account" || value === "overview") return value;
+  return "overview";
+}
+
 export function BuyerDashboard() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user, isPending, isAuthenticated, refetch: refetchSession } = useAuthSession();
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<Tab>(() => pickTab(searchParams.get("tab")));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);

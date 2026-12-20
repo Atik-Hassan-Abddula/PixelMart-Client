@@ -7,21 +7,23 @@ const footerGroups = [
       { label: "Explore products", href: "/products" },
       { label: "Categories", href: "/#categories" },
       { label: "How it works", href: "/#how-it-works" },
-      { label: "Sell on PixelMart", href: "/#sell" },
-    ],
-  },
-  {
-    title: "Account",
-    links: [
-      { label: "Sign in", href: "/login" },
-      { label: "Create account", href: "/register" },
+      { label: "Become a seller", href: "/become-a-seller" },
     ],
   },
   {
     title: "Company",
     links: [
-      { label: "About PixelMart", href: "/#about" },
-      { label: "Contact", href: "mailto:support@pixelmart.local" },
+      { label: "About", href: "/about" },
+      { label: "Contact", href: "/contact" },
+      { label: "Sign in", href: "/login" },
+      { label: "Create account", href: "/register" },
+    ],
+  },
+  {
+    title: "Legal",
+    links: [
+      { label: "Privacy Policy", href: "/privacy" },
+      { label: "Terms & Conditions", href: "/terms" },
     ],
   },
 ];
