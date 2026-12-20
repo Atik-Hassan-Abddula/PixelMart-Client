@@ -99,9 +99,19 @@ export function LoginForm() {
         return;
       }
 
-      // Verify actual role from backend session before role-based redirect.
+      // Verify actual authenticated session before redirecting (prevents false-success
+      // when cross-site cookies are blocked/misconfigured).
       const sessionResult = await authClient.getSession();
-      const role = (sessionResult.data?.user as { role?: unknown } | undefined)?.role;
+      const sessionUser = sessionResult.data?.user;
+      const session = sessionResult.data?.session;
+      if (sessionResult.error || !session || !sessionUser) {
+        const message = "Sign-in succeeded, but your session could not be established. Please try again.";
+        setFormError(message);
+        toast.error(message);
+        return;
+      }
+
+      const role = (sessionUser as { role?: unknown }).role;
       const destination = nextPath ?? getDashboardPathForRole(role);
 
       toast.success("Signed in successfully.");

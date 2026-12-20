@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,7 @@ type AdminProduct = { id: string; name: string; status: string; regularPrice?: n
 type Category = { id?: string; _id?: string; name: string; slug: string; isActive: boolean };
 type AdminOrder = { id: string; buyerId: string; total: number; currency: string; paymentStatus: string; paymentId?: string | null; createdAt?: string | null; paidAt?: string | null; itemCount?: number };
 type AdminPayment = { id: string; orderId: string; buyerId?: string; amount: number; currency: string; status: string; provider?: string; createdAt?: string | null; verifiedAt?: string | null; paidAt?: string | null };
-type AdminReview = { id: string; productId: string; buyerId: string; rating: number; comment: string | null; visibilityStatus: "VISIBLE" | "HIDDEN"; createdAt?: string | null; reviewer?: { id: string; name: string } | null };
+type AdminReview = { id: string; productId: string; buyerId: string; rating: number; comment: string | null; visibilityStatus: "VISIBLE" | "HIDDEN"; createdAt?: string | null; reviewer?: { id: string; name: string } | null; product?: { id: string; name: string } | null };
 
 type Overview = {
   totals?: { totalUsers?: number; totalSellers?: number; totalBuyers?: number; totalProducts?: number; pendingProductApprovals?: number; totalOrders?: number; paidOrders?: number; verifiedGrossRevenue?: number; currency?: string; };
@@ -29,6 +29,15 @@ type Overview = {
 };
 
 type Paged<T> = { items: T[]; total: number; currentPage: number; totalPages: number; pageSize: number };
+
+class ApiRequestError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiRequestError";
+    this.status = status;
+  }
+}
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE_URL}${path}`, {
@@ -41,7 +50,7 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const obj = (json && typeof json === "object") ? (json as Record<string, unknown>) : null;
   if (!res.ok) {
     const msg = (obj && typeof obj.message === "string" && obj.message) || `Request failed (${res.status})`;
-    throw new Error(msg);
+    throw new ApiRequestError(msg, res.status);
   }
   return ((obj && "data" in obj ? obj.data : json) as T);
 }
@@ -68,12 +77,45 @@ function Pager({ page, totalPages, onPage, disabled }: { page: number; totalPage
 
 export function AdminDashboard() {
   const router = useRouter();
-  const { user, isPending, isAuthenticated } = useAuthSession();
+  const { user, isPending, isAuthenticated, refetch: refetchSession } = useAuthSession();
   const [tab, setTab] = useState<Tab>("overview");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [actionPending, setActionPending] = useState<string | null>(null);
+  const authRedirectingRef = useRef(false);
+
+  async function handleApiAuthError(err: unknown): Promise<boolean> {
+    const status = err instanceof ApiRequestError ? err.status : null;
+    if (status !== 401 && status !== 403) return false;
+    if (authRedirectingRef.current) return true;
+    try {
+      const result: unknown = await refetchSession();
+      const sessionUser = (result as { data?: { user?: { role?: string; status?: string } } } | null | undefined)?.data?.user;
+      const role = typeof sessionUser?.role === "string" ? sessionUser.role : (typeof user?.role === "string" ? user.role : null);
+      const statusValue = typeof sessionUser?.status === "string" ? sessionUser.status : (typeof user?.status === "string" ? user.status : null);
+      const isActiveAdmin = role === "ADMIN" && statusValue === "ACTIVE";
+      if (status === 401 || !isActiveAdmin) {
+        authRedirectingRef.current = true;
+        const next = encodeURIComponent("/dashboard/admin");
+        if (!sessionUser) {
+          router.replace(`/admin/login?next=${next}`);
+        } else if (role === "ADMIN") {
+          router.replace(`/admin/login?next=${next}`);
+        } else {
+          router.replace(getDashboardPathForRole(role));
+        }
+        return true;
+      }
+    } catch {
+      if (status === 401) {
+        authRedirectingRef.current = true;
+        router.replace("/admin/login?next=%2Fdashboard%2Fadmin");
+        return true;
+      }
+    }
+    return false;
+  }
 
   const [overview, setOverview] = useState<Overview | null>(null);
   const [users, setUsers] = useState<Paged<AdminUser>>({ items: [], total: 0, currentPage: 1, totalPages: 1, pageSize: 10 });
@@ -87,9 +129,11 @@ export function AdminDashboard() {
   // filters
   const [userSearch, setUserSearch] = useState(""); const [userRole, setUserRole] = useState(""); const [userStatus, setUserStatus] = useState(""); const [userPage, setUserPage] = useState(1);
   const [productSearch, setProductSearch] = useState(""); const [productStatus, setProductStatus] = useState(""); const [productPage, setProductPage] = useState(1);
-  const [orderStatus, setOrderStatus] = useState(""); const [orderPage, setOrderPage] = useState(1);
-  const [paymentStatus, setPaymentStatus] = useState(""); const [paymentPage, setPaymentPage] = useState(1);
+  const [orderSearch, setOrderSearch] = useState(""); const [orderStatus, setOrderStatus] = useState(""); const [orderFrom, setOrderFrom] = useState(""); const [orderTo, setOrderTo] = useState(""); const [orderPage, setOrderPage] = useState(1);
+  const [paymentStatus, setPaymentStatus] = useState(""); const [paymentFrom, setPaymentFrom] = useState(""); const [paymentTo, setPaymentTo] = useState(""); const [paymentPage, setPaymentPage] = useState(1);
   const [reviewVisibility, setReviewVisibility] = useState(""); const [reviewPage, setReviewPage] = useState(1);
+  const [showOrderTechIds, setShowOrderTechIds] = useState(false);
+  const [showPaymentTechIds, setShowPaymentTechIds] = useState(false);
 
   const [newCatName, setNewCatName] = useState(""); const [newCatSlug, setNewCatSlug] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
@@ -146,8 +190,14 @@ export function AdminDashboard() {
         const params = new URLSearchParams();
         params.set("page", String(overrides?.page ?? orderPage));
         params.set("limit", "10");
+        const search = String(overrides?.search ?? orderSearch).trim();
         const status = String(overrides?.status ?? orderStatus);
+        const from = String(overrides?.from ?? orderFrom).trim();
+        const to = String(overrides?.to ?? orderTo).trim();
+        if (search) params.set("search", search);
         if (status) params.set("paymentStatus", status);
+        if (from) params.set("from", from);
+        if (to) params.set("to", to);
         const d = await api<{ orders?: AdminOrder[]; total?: number; currentPage?: number; totalPages?: number; pageSize?: number }>(`/api/admin/orders?${params.toString()}`);
         setOrders({ items: d?.orders ?? [], total: d?.total ?? 0, currentPage: d?.currentPage ?? 1, totalPages: d?.totalPages ?? 1, pageSize: d?.pageSize ?? 10 });
       }
@@ -156,7 +206,11 @@ export function AdminDashboard() {
         params.set("page", String(overrides?.page ?? paymentPage));
         params.set("limit", "10");
         const status = String(overrides?.status ?? paymentStatus);
+        const from = String(overrides?.from ?? paymentFrom).trim();
+        const to = String(overrides?.to ?? paymentTo).trim();
         if (status) params.set("status", status);
+        if (from) params.set("from", from);
+        if (to) params.set("to", to);
         const d = await api<{ payments?: AdminPayment[]; total?: number; currentPage?: number; totalPages?: number; pageSize?: number }>(`/api/admin/payments?${params.toString()}`);
         setPayments({ items: d?.payments ?? [], total: d?.total ?? 0, currentPage: d?.currentPage ?? 1, totalPages: d?.totalPages ?? 1, pageSize: d?.pageSize ?? 10 });
       }
@@ -170,7 +224,8 @@ export function AdminDashboard() {
         setReviews({ items: d?.reviews ?? [], total: d?.total ?? 0, currentPage: d?.currentPage ?? 1, totalPages: d?.totalPages ?? 1, pageSize: d?.pageSize ?? 10 });
       }
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Failed to load data.");
+      const handled = await handleApiAuthError(e);
+      if (!handled) setError(e instanceof Error ? e.message : "Failed to load data.");
     } finally {
       setLoading(false);
     }
@@ -187,7 +242,12 @@ export function AdminDashboard() {
     if (actionPending) return;
     setError(null); setNotice(null); setActionPending(key);
     try { await fn(); setNotice(success); await load(tab); }
-    catch (e: unknown) { const msg = e instanceof Error ? e.message : "Action failed."; if (msg !== "Action cancelled.") setError(msg); }
+    catch (e: unknown) {
+      const handled = await handleApiAuthError(e);
+      if (handled) return;
+      const msg = e instanceof Error ? e.message : "Action failed.";
+      if (msg !== "Action cancelled.") setError(msg);
+    }
     finally { setActionPending(null); }
   }
 
@@ -309,14 +369,15 @@ export function AdminDashboard() {
               <Button variant="ghost" onClick={() => { setProductSearch(""); setProductStatus(""); setProductPage(1); void load("products", { page: 1, search: "", status: "" }); }}>Clear</Button>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Name</th><th className="py-2 pr-3">Seller</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Price</th><th className="py-2">Actions</th></tr></thead>
+              <table className="w-full text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Name</th><th className="py-2 pr-3">Category</th><th className="py-2 pr-3">Seller</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Price</th><th className="py-2">Actions</th></tr></thead>
                 <tbody>
                   {products.items.map((p) => {
                     const pending = actionPending === `product:${p.id}`;
                     return (
                       <tr key={p.id} className="border-b align-top last:border-0">
                         <td className="py-2 pr-3"><div className="font-medium text-foreground">{p.name}</div>{p.rejectionReason ? <div className="mt-1 text-xs text-muted">Reason: {p.rejectionReason}</div> : null}</td>
-                        <td className="py-2 pr-3">{p.seller?.email ?? p.seller?.name ?? p.sellerId ?? "-"}</td>
+                        <td className="py-2 pr-3">{p.category?.name ?? <span className="text-muted-2">-</span>}</td>
+                        <td className="py-2 pr-3">{p.seller?.email ?? p.seller?.name ?? <span className="text-muted-2">-</span>}</td>
                         <td className="py-2 pr-3">{p.status}</td>
                         <td className="py-2 pr-3">{fmtMoney(p.regularPrice, p.currency || "USD")}</td>
                         <td className="py-2"><div className="flex flex-wrap gap-2">
@@ -327,7 +388,7 @@ export function AdminDashboard() {
                       </tr>
                     );
                   })}
-                  {products.items.length === 0 && <tr><td className="py-3 text-muted" colSpan={5}>No products found.</td></tr>}
+                  {products.items.length === 0 && <tr><td className="py-3 text-muted" colSpan={6}>No products found.</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -364,18 +425,21 @@ export function AdminDashboard() {
 
       {!loading && tab === "orders" && (
         <Card>
-          <CardHeader><CardTitle>Order management</CardTitle><CardDescription>Read-only orders. Search by buyer email/date is not supported by the current backend API.</CardDescription></CardHeader>
+          <CardHeader><CardTitle>Order management</CardTitle><CardDescription>Read-only orders. Search by Order ID or buyer email, filter by status/date, and review safe order details.</CardDescription></CardHeader>
           <CardContent>
-            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end">
-              <select className="h-10 rounded-md border border-border bg-surface px-3 text-sm" value={orderStatus} onChange={(e) => setOrderStatus(e.target.value)}><option value="">All payment statuses</option><option value="PENDING_PAYMENT">PENDING_PAYMENT</option><option value="PAID">PAID</option><option value="FAILED">FAILED</option><option value="CANCELLED">CANCELLED</option><option value="REFUNDED">REFUNDED</option></select>
-              <Button variant="outline" onClick={() => { setOrderPage(1); void load("orders", { page: 1 }); }}>Apply</Button>
-              <Button variant="ghost" onClick={() => { setOrderStatus(""); setOrderPage(1); void load("orders", { page: 1, status: "" }); }}>Clear</Button>
+            <div className="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-[1fr_180px_180px_180px_auto_auto]">
+              <Input placeholder="Search Order ID or buyer email" value={orderSearch} onChange={(e) => setOrderSearch(e.target.value)} aria-label="Search orders by order ID or buyer email" />
+              <select className="h-10 rounded-md border border-border bg-surface px-3 text-sm" value={orderStatus} onChange={(e) => setOrderStatus(e.target.value)} aria-label="Order payment status filter"><option value="">All statuses</option><option value="PENDING_PAYMENT">PENDING_PAYMENT</option><option value="PAID">PAID</option><option value="FAILED">FAILED</option><option value="CANCELLED">CANCELLED</option><option value="REFUNDED">REFUNDED</option></select>
+              <Input type="date" value={orderFrom} onChange={(e) => setOrderFrom(e.target.value)} aria-label="Orders from date" />
+              <Input type="date" value={orderTo} onChange={(e) => setOrderTo(e.target.value)} aria-label="Orders to date" />
+              <Button variant="outline" onClick={() => { if (orderFrom && orderTo && orderFrom > orderTo) { setError("Orders date range is invalid: 'From' must be before or equal to 'To'."); return; } setError(null); setOrderPage(1); void load("orders", { page: 1 }); }}>Apply</Button>
+              <Button variant="ghost" onClick={() => { setOrderSearch(""); setOrderStatus(""); setOrderFrom(""); setOrderTo(""); setOrderPage(1); void load("orders", { page: 1, search: "", status: "", from: "", to: "" }); }}>Clear</Button>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Buyer</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Total</th><th className="py-2 pr-3">Created</th><th className="py-2">Details</th></tr></thead>
+              <table className="w-full text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Total</th><th className="py-2 pr-3">Items</th><th className="py-2 pr-3">Created</th><th className="py-2">Details</th></tr></thead>
                 <tbody>
                   {orders.items.map((o) => (
-                    <tr key={o.id} className="border-b last:border-0"><td className="py-2 pr-3 font-mono text-xs" title={o.id}>{shortId(o.id)}</td><td className="py-2 pr-3 font-mono text-xs" title={o.buyerId}>{shortId(o.buyerId)}</td><td className="py-2 pr-3">{o.paymentStatus}</td><td className="py-2 pr-3">{fmtMoney(o.total, o.currency || "USD")}</td><td className="py-2 pr-3">{fmtDate(o.createdAt)}</td><td className="py-2"><Button size="sm" variant="outline" onClick={() => setSelectedOrder(o)}>View</Button></td></tr>
+                    <tr key={o.id} className="border-b last:border-0"><td className="py-2 pr-3 font-mono text-xs" title={o.id}>{shortId(o.id)}</td><td className="py-2 pr-3">{o.paymentStatus}</td><td className="py-2 pr-3">{fmtMoney(o.total, o.currency || "USD")}</td><td className="py-2 pr-3">{o.itemCount ?? "-"}</td><td className="py-2 pr-3">{fmtDate(o.createdAt)}</td><td className="py-2"><Button size="sm" variant="outline" onClick={() => { setSelectedOrder(o); setShowOrderTechIds(false); }}>View</Button></td></tr>
                   ))}
                   {orders.items.length === 0 && <tr><td className="py-3 text-muted" colSpan={6}>No orders found.</td></tr>}
                 </tbody>
@@ -385,7 +449,17 @@ export function AdminDashboard() {
             {selectedOrder && (
               <div className="mt-4 rounded-md border border-border bg-surface-muted/30 p-4 text-sm">
                 <div className="mb-2 flex items-center justify-between gap-3"><p className="font-medium text-foreground">Order details</p><Button size="sm" variant="ghost" onClick={() => setSelectedOrder(null)}>Close</Button></div>
-                <div className="grid gap-2 sm:grid-cols-2"><p><span className="text-muted">Order ID:</span> <span className="font-mono text-xs">{selectedOrder.id}</span></p><p><span className="text-muted">Buyer ID:</span> <span className="font-mono text-xs">{selectedOrder.buyerId}</span></p><p><span className="text-muted">Status:</span> {selectedOrder.paymentStatus}</p><p><span className="text-muted">Total:</span> {fmtMoney(selectedOrder.total, selectedOrder.currency || "USD")}</p><p><span className="text-muted">Created:</span> {fmtDate(selectedOrder.createdAt)}</p><p><span className="text-muted">Paid at:</span> {fmtDate(selectedOrder.paidAt)}</p><p><span className="text-muted">Items:</span> {selectedOrder.itemCount ?? "-"}</p><p><span className="text-muted">Payment ref:</span> <span className="font-mono text-xs">{selectedOrder.paymentId ?? "-"}</span></p></div>
+                <div className="grid gap-2 sm:grid-cols-2"><p><span className="text-muted">Order:</span> <span className="font-mono text-xs">{shortId(selectedOrder.id)}</span></p><p><span className="text-muted">Status:</span> {selectedOrder.paymentStatus}</p><p><span className="text-muted">Total:</span> {fmtMoney(selectedOrder.total, selectedOrder.currency || "USD")}</p><p><span className="text-muted">Items:</span> {selectedOrder.itemCount ?? "-"}</p><p><span className="text-muted">Created:</span> {fmtDate(selectedOrder.createdAt)}</p><p><span className="text-muted">Paid at:</span> {fmtDate(selectedOrder.paidAt)}</p></div>
+                <div className="mt-3">
+                  <Button size="sm" variant="ghost" onClick={() => setShowOrderTechIds((v) => !v)}>{showOrderTechIds ? "Hide technical IDs" : "Show technical IDs"}</Button>
+                  {showOrderTechIds && (
+                    <div className="mt-2 grid gap-2 rounded-md border border-border bg-surface p-3 text-xs sm:grid-cols-2">
+                      <p><span className="text-muted">Order ID:</span> <span className="font-mono break-all">{selectedOrder.id}</span></p>
+                      <p><span className="text-muted">Buyer ID:</span> <span className="font-mono break-all">{selectedOrder.buyerId}</span></p>
+                      <p><span className="text-muted">Payment ID:</span> <span className="font-mono break-all">{selectedOrder.paymentId ?? "-"}</span></p>
+                    </div>
+                  )}
+                </div>
                 <p className="mt-2 text-xs text-muted-2">Read-only view. No order/payment status mutation actions are available.</p>
               </div>
             )}
@@ -397,18 +471,20 @@ export function AdminDashboard() {
         <Card>
           <CardHeader><CardTitle>Payment management</CardTitle><CardDescription>Read-only payments. Stripe identifiers are hidden. No manual payment verification/refund actions.</CardDescription></CardHeader>
           <CardContent>
-            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end">
-              <select className="h-10 rounded-md border border-border bg-surface px-3 text-sm" value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value)}><option value="">All statuses</option><option value="INITIATED">INITIATED</option><option value="PENDING">PENDING</option><option value="SUCCEEDED">SUCCEEDED</option><option value="FAILED">FAILED</option><option value="CANCELLED">CANCELLED</option><option value="EXPIRED">EXPIRED</option><option value="REFUNDED">REFUNDED</option></select>
-              <Button variant="outline" onClick={() => { setPaymentPage(1); void load("payments", { page: 1 }); }}>Apply</Button>
-              <Button variant="ghost" onClick={() => { setPaymentStatus(""); setPaymentPage(1); void load("payments", { page: 1, status: "" }); }}>Clear</Button>
+            <div className="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-[180px_180px_180px_auto_auto]">
+              <select className="h-10 rounded-md border border-border bg-surface px-3 text-sm" value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value)} aria-label="Payment status filter"><option value="">All statuses</option><option value="INITIATED">INITIATED</option><option value="PENDING">PENDING</option><option value="SUCCEEDED">SUCCEEDED</option><option value="FAILED">FAILED</option><option value="CANCELLED">CANCELLED</option><option value="EXPIRED">EXPIRED</option><option value="REFUNDED">REFUNDED</option></select>
+              <Input type="date" value={paymentFrom} onChange={(e) => setPaymentFrom(e.target.value)} aria-label="Payments from date" />
+              <Input type="date" value={paymentTo} onChange={(e) => setPaymentTo(e.target.value)} aria-label="Payments to date" />
+              <Button variant="outline" onClick={() => { if (paymentFrom && paymentTo && paymentFrom > paymentTo) { setError("Payments date range is invalid: 'From' must be before or equal to 'To'."); return; } setError(null); setPaymentPage(1); void load("payments", { page: 1 }); }}>Apply</Button>
+              <Button variant="ghost" onClick={() => { setPaymentStatus(""); setPaymentFrom(""); setPaymentTo(""); setPaymentPage(1); void load("payments", { page: 1, status: "", from: "", to: "" }); }}>Clear</Button>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Payment</th><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Amount</th><th className="py-2 pr-3">Created</th><th className="py-2">Details</th></tr></thead>
+              <table className="w-full text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Amount</th><th className="py-2 pr-3">Provider</th><th className="py-2 pr-3">Created</th><th className="py-2">Details</th></tr></thead>
                 <tbody>
                   {payments.items.map((p) => (
-                    <tr key={p.id} className="border-b last:border-0"><td className="py-2 pr-3 font-mono text-xs" title={p.id}>{shortId(p.id)}</td><td className="py-2 pr-3 font-mono text-xs" title={p.orderId}>{shortId(p.orderId)}</td><td className="py-2 pr-3">{p.status}</td><td className="py-2 pr-3">{fmtMoney(p.amount, p.currency || "USD")}</td><td className="py-2 pr-3">{fmtDate(p.createdAt)}</td><td className="py-2"><Button size="sm" variant="outline" onClick={() => setSelectedPayment(p)}>View</Button></td></tr>
+                    <tr key={p.id} className="border-b last:border-0"><td className="py-2 pr-3">{p.status}</td><td className="py-2 pr-3">{fmtMoney(p.amount, p.currency || "USD")}</td><td className="py-2 pr-3">{p.provider ?? "-"}</td><td className="py-2 pr-3">{fmtDate(p.createdAt)}</td><td className="py-2"><Button size="sm" variant="outline" onClick={() => { setSelectedPayment(p); setShowPaymentTechIds(false); }}>View</Button></td></tr>
                   ))}
-                  {payments.items.length === 0 && <tr><td className="py-3 text-muted" colSpan={6}>No payments found.</td></tr>}
+                  {payments.items.length === 0 && <tr><td className="py-3 text-muted" colSpan={5}>No payments found.</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -416,7 +492,17 @@ export function AdminDashboard() {
             {selectedPayment && (
               <div className="mt-4 rounded-md border border-border bg-surface-muted/30 p-4 text-sm">
                 <div className="mb-2 flex items-center justify-between gap-3"><p className="font-medium text-foreground">Payment details (safe fields)</p><Button size="sm" variant="ghost" onClick={() => setSelectedPayment(null)}>Close</Button></div>
-                <div className="grid gap-2 sm:grid-cols-2"><p><span className="text-muted">Payment ID:</span> <span className="font-mono text-xs">{selectedPayment.id}</span></p><p><span className="text-muted">Order ID:</span> <span className="font-mono text-xs">{selectedPayment.orderId}</span></p><p><span className="text-muted">Buyer ID:</span> <span className="font-mono text-xs">{selectedPayment.buyerId ?? "-"}</span></p><p><span className="text-muted">Provider:</span> {selectedPayment.provider ?? "-"}</p><p><span className="text-muted">Status:</span> {selectedPayment.status}</p><p><span className="text-muted">Amount:</span> {fmtMoney(selectedPayment.amount, selectedPayment.currency || "USD")}</p><p><span className="text-muted">Created:</span> {fmtDate(selectedPayment.createdAt)}</p><p><span className="text-muted">Verified at:</span> {fmtDate(selectedPayment.verifiedAt)}</p><p><span className="text-muted">Paid at:</span> {fmtDate(selectedPayment.paidAt)}</p></div>
+                <div className="grid gap-2 sm:grid-cols-2"><p><span className="text-muted">Status:</span> {selectedPayment.status}</p><p><span className="text-muted">Provider:</span> {selectedPayment.provider ?? "-"}</p><p><span className="text-muted">Amount:</span> {fmtMoney(selectedPayment.amount, selectedPayment.currency || "USD")}</p><p><span className="text-muted">Currency:</span> {selectedPayment.currency || "USD"}</p><p><span className="text-muted">Created:</span> {fmtDate(selectedPayment.createdAt)}</p><p><span className="text-muted">Verified at:</span> {fmtDate(selectedPayment.verifiedAt)}</p><p><span className="text-muted">Paid at:</span> {fmtDate(selectedPayment.paidAt)}</p></div>
+                <div className="mt-3">
+                  <Button size="sm" variant="ghost" onClick={() => setShowPaymentTechIds((v) => !v)}>{showPaymentTechIds ? "Hide technical IDs" : "Show technical IDs"}</Button>
+                  {showPaymentTechIds && (
+                    <div className="mt-2 grid gap-2 rounded-md border border-border bg-surface p-3 text-xs sm:grid-cols-2">
+                      <p><span className="text-muted">Payment ID:</span> <span className="font-mono break-all">{selectedPayment.id}</span></p>
+                      <p><span className="text-muted">Order ID:</span> <span className="font-mono break-all">{selectedPayment.orderId}</span></p>
+                      <p><span className="text-muted">Buyer ID:</span> <span className="font-mono break-all">{selectedPayment.buyerId ?? "-"}</span></p>
+                    </div>
+                  )}
+                </div>
                 <p className="mt-2 text-xs text-muted-2">Stripe/session identifiers and secrets are intentionally not shown. No manual payment actions.</p>
               </div>
             )}
@@ -440,8 +526,8 @@ export function AdminDashboard() {
                     const pending = actionPending === `review:${r.id}`;
                     return (
                       <tr key={r.id} className="border-b align-top last:border-0">
-                        <td className="py-2 pr-3 font-mono text-xs" title={r.productId}>{shortId(r.productId)}</td>
-                        <td className="py-2 pr-3">{r.reviewer?.name ?? shortId(r.buyerId)}</td>
+                        <td className="py-2 pr-3"><div className="font-medium text-foreground">{r.product?.name ?? "Unknown product"}</div>{!r.product?.name ? <div className="mt-1 text-xs text-muted-2">Product unavailable</div> : null}</td>
+                        <td className="py-2 pr-3">{r.reviewer?.name ?? "Unknown reviewer"}</td>
                         <td className="py-2 pr-3">{r.rating}/5</td>
                         <td className="py-2 pr-3 max-w-md"><div>{r.comment || <span className="text-muted">No comment</span>}</div><div className="mt-1 text-xs text-muted-2">{fmtDate(r.createdAt)}</div></td>
                         <td className="py-2 pr-3">{r.visibilityStatus}</td>
