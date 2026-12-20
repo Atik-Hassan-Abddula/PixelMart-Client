@@ -111,26 +111,38 @@ type SellerOverview = {
   }>;
 };
 
+type SellerOrderBuyer = { id: string; name: string; email: string | null };
+type SellerOrderItem = {
+  productId: string;
+  productNameSnapshot: string;
+  thumbnailFileId: string | null;
+  unitPrice: number;
+  discountPrice: number | null;
+  effectivePrice: number;
+  quantity: number;
+  lineTotal: number;
+  sellerGross?: number;
+  platformCommission?: number;
+  sellerNetEarnings?: number;
+  earningsRealized?: boolean;
+};
+
 type SellerOrder = {
   id: string;
   buyerId: string;
+  buyer?: SellerOrderBuyer;
   currency: string;
   paymentStatus: string;
   paidAt: string | null;
   createdAt: string | null;
   updatedAt: string | null;
   sellerGrossTotal: number;
+  platformCommission?: number;
+  sellerNetEarnings?: number;
+  earningsRealized?: boolean;
   sellerUnits: number;
   itemCount: number;
-  items: Array<{
-    productId: string;
-    productNameSnapshot: string;
-    unitPrice: number;
-    discountPrice: number | null;
-    effectivePrice: number;
-    quantity: number;
-    lineTotal: number;
-  }>;
+  items: SellerOrderItem[];
 };
 
 type OrdersResponse = {
@@ -139,6 +151,46 @@ type OrdersResponse = {
   currentPage: number;
   totalPages: number;
   pageSize: number;
+};
+
+type SellerOrderDetail = {
+  id: string;
+  orderId: string;
+  paymentStatus: string;
+  paidAt: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  currency: string;
+  buyer: SellerOrderBuyer;
+  items: SellerOrderItem[];
+  sellerTotals: {
+    grossSales: number;
+    platformCommission: number;
+    netEarnings: number;
+    earningsRealized: boolean;
+    units: number;
+    itemCount: number;
+  };
+  payment: {
+    id: string;
+    status: string;
+    provider: string;
+    amount: number;
+    currency: string;
+    paidAt: string | null;
+    refundedAt: string | null;
+    createdAt: string | null;
+    updatedAt: string | null;
+  } | null;
+  refund: { isRefunded: boolean; refundedAt: string | null; note: string };
+};
+
+type SellerCustomerSummary = {
+  totalUniqueCustomers: number;
+  totalPaidPurchases: number;
+  totalRefundedPurchases: number;
+  totalSellerEarningsFromPaidSales: number;
+  currency: string;
 };
 
 type EarningsResponse = {
@@ -364,9 +416,14 @@ export function SellerDashboard() {
 
   // orders filters
   const [orderStatus, setOrderStatus] = useState<string>("");
+  const [orderSearch, setOrderSearch] = useState("");
   const [orderFrom, setOrderFrom] = useState("");
   const [orderTo, setOrderTo] = useState("");
   const [orderPage, setOrderPage] = useState(1);
+  const [orderSummary, setOrderSummary] = useState<SellerCustomerSummary | null>(null);
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [orderDetail, setOrderDetail] = useState<SellerOrderDetail | null>(null);
+  const [orderDetailLoading, setOrderDetailLoading] = useState(false);
 
   // analytics filters
   const [analyticsFrom, setAnalyticsFrom] = useState("");
@@ -400,6 +457,7 @@ export function SellerDashboard() {
   const load = useCallback(async (current: Tab, opts?: {
     ordersPage?: number;
     orderStatus?: string;
+    orderSearch?: string;
     orderFrom?: string;
     orderTo?: string;
     analyticsFrom?: string;
@@ -426,14 +484,21 @@ export function SellerDashboard() {
         const params = new URLSearchParams();
         const page = opts?.ordersPage ?? orderPage;
         const status = opts?.orderStatus ?? orderStatus;
+        const search = opts?.orderSearch ?? orderSearch;
         const from = opts?.orderFrom ?? orderFrom;
         const to = opts?.orderTo ?? orderTo;
         params.set("page", String(page));
         params.set("limit", "10");
         if (status) params.set("paymentStatus", status);
+        if (search.trim()) params.set("search", search.trim());
         if (from) params.set("from", new Date(from).toISOString());
         if (to) params.set("to", new Date(`${to}T23:59:59.999`).toISOString());
-        setOrders(await api<OrdersResponse>(`/api/seller/orders?${params.toString()}`));
+        const [ordersRes, summaryRes] = await Promise.all([
+          api<OrdersResponse>(`/api/seller/orders?${params.toString()}`),
+          api<SellerCustomerSummary>("/api/seller/orders/summary"),
+        ]);
+        setOrders(ordersRes);
+        setOrderSummary(summaryRes);
       }
       if (current === "earnings") {
         setEarnings(await api<EarningsResponse>("/api/seller/earnings"));
@@ -479,7 +544,7 @@ export function SellerDashboard() {
     } finally {
       setLoading(false);
     }
-  }, [orderPage, orderStatus, orderFrom, orderTo, analyticsFrom, analyticsTo, analyticsMonths, sellerReviewsPage, sellerReviewsRating]);
+  }, [orderPage, orderStatus, orderSearch, orderFrom, orderTo, analyticsFrom, analyticsTo, analyticsMonths, sellerReviewsPage, sellerReviewsRating]);
 
   useEffect(() => {
     if (!isActiveSeller) return;
@@ -489,9 +554,28 @@ export function SellerDashboard() {
     return () => clearTimeout(t);
   }, [tab, isActiveSeller, load]);
 
+  async function loadOrderDetail(orderId: string) {
+    setOrderDetailLoading(true);
+    setSelectedOrderId(orderId);
+    setError(null);
+    try {
+      const detail = await api<SellerOrderDetail>(`/api/seller/orders/${encodeURIComponent(orderId)}`);
+      setOrderDetail(detail);
+    } catch (e: unknown) {
+      setOrderDetail(null);
+      setError(e instanceof Error ? e.message : "Failed to load order details.");
+    } finally {
+      setOrderDetailLoading(false);
+    }
+  }
+
   function goTab(next: Tab) {
     setNotice(null);
     setError(null);
+    if (next !== "orders") {
+      setSelectedOrderId(null);
+      setOrderDetail(null);
+    }
     setTab(next);
     if (next !== "add-product") {
       // keep editing state if user navigates away? reset for clarity
@@ -692,7 +776,7 @@ export function SellerDashboard() {
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "products", label: "My Products", icon: Package },
     { id: "add-product", label: editingProductId ? "Edit Product" : "Add Product", icon: PlusCircle },
-    { id: "orders", label: "Orders", icon: ShoppingBag },
+    { id: "orders", label: "Customer Orders", icon: ShoppingBag },
     { id: "earnings", label: "Earnings", icon: DollarSign },
     { id: "analytics", label: "Analytics", icon: BarChart3 },
     { id: "reviews", label: "Reviews", icon: Star },
@@ -1068,61 +1152,152 @@ export function SellerDashboard() {
           )}
 
           {!loading && tab === "orders" && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Orders</CardTitle>
-                <CardDescription>Orders containing your products. Only your own order items and totals are shown.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-                  <select className="flex h-10 w-full rounded-md border border-input-border bg-surface px-3 py-2 text-sm" value={orderStatus} onChange={(e) => { setOrderStatus(e.target.value); setOrderPage(1); }}>
-                    <option value="">All statuses</option>
-                    {['PENDING_PAYMENT','PAID','FAILED','CANCELLED','REFUNDED'].map((s) => <option key={s} value={s}>{s}</option>)}
-                  </select>
-                  <Input type="date" value={orderFrom} onChange={(e) => { setOrderFrom(e.target.value); setOrderPage(1); }} aria-label="From date" />
-                  <Input type="date" value={orderTo} onChange={(e) => { setOrderTo(e.target.value); setOrderPage(1); }} aria-label="To date" />
-                  <Button variant="outline" onClick={() => { setOrderPage(1); void load("orders", { ordersPage: 1 }); }}>Apply filters</Button>
-                  <Button variant="ghost" onClick={() => { setOrderStatus(""); setOrderFrom(""); setOrderTo(""); setOrderPage(1); void load("orders", { ordersPage: 1, orderStatus: "", orderFrom: "", orderTo: "" }); }}>Clear</Button>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Your items</th><th className="py-2 pr-3">Units</th><th className="py-2 pr-3">Your gross</th><th className="py-2">Date</th></tr></thead>
-                    <tbody>
-                      {(orders?.orders ?? []).map((o) => (
-                        <tr key={o.id} className="border-b align-top last:border-0">
-                          <td className="py-2 pr-3">
-                            <div className="font-mono text-xs">{o.id}</div>
-                            <div className="mt-1 text-xs text-muted-2">Buyer: <span className="font-mono">{o.buyerId}</span></div>
-                          </td>
-                          <td className="py-2 pr-3"><Badge tone={statusTone(o.paymentStatus)}>{o.paymentStatus}</Badge></td>
-                          <td className="py-2 pr-3">
-                            <ul className="space-y-1">
-                              {o.items.map((it, idx) => (
-                                <li key={`${o.id}-${it.productId}-${idx}`} className="text-xs">
-                                  <span className="font-medium text-foreground">{it.productNameSnapshot}</span>
-                                  <span className="text-muted-2"> Ã— {it.quantity} ({fmtMoney(it.lineTotal, o.currency)})</span>
-                                </li>
-                              ))}
-                            </ul>
-                          </td>
-                          <td className="py-2 pr-3">{o.sellerUnits}</td>
-                          <td className="py-2 pr-3">{fmtMoney(o.sellerGrossTotal, o.currency)}</td>
-                          <td className="py-2">{fmtDate(o.paidAt ?? o.createdAt)}</td>
-                        </tr>
-                      ))}
-                      {(orders?.orders ?? []).length === 0 && <tr><td className="py-4 text-muted" colSpan={6}>No orders found for the selected filters.</td></tr>}
-                    </tbody>
-                  </table>
-                </div>
-                <div className="flex items-center justify-between gap-3 text-sm">
-                  <p className="text-muted">Total: {orders?.total ?? 0} Â· Page {orders?.currentPage ?? 1} of {Math.max(1, orders?.totalPages ?? 1)}</p>
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="outline" disabled={(orders?.currentPage ?? 1) <= 1} onClick={() => { const p = Math.max(1, (orders?.currentPage ?? 1) - 1); setOrderPage(p); void load("orders", { ordersPage: p }); }}>Previous</Button>
-                    <Button size="sm" variant="outline" disabled={(orders?.currentPage ?? 1) >= (orders?.totalPages ?? 1)} onClick={() => { const p = (orders?.currentPage ?? 1) + 1; setOrderPage(p); void load("orders", { ordersPage: p }); }}>Next</Button>
+            <div className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <Card><CardHeader className="pb-2"><CardDescription>Total unique customers</CardDescription><CardTitle className="text-2xl">{orderSummary?.totalUniqueCustomers ?? 0}</CardTitle></CardHeader></Card>
+                <Card><CardHeader className="pb-2"><CardDescription>Paid purchases</CardDescription><CardTitle className="text-2xl">{orderSummary?.totalPaidPurchases ?? 0}</CardTitle></CardHeader></Card>
+                <Card><CardHeader className="pb-2"><CardDescription>Refunded purchases</CardDescription><CardTitle className="text-2xl">{orderSummary?.totalRefundedPurchases ?? 0}</CardTitle></CardHeader></Card>
+                <Card><CardHeader className="pb-2"><CardDescription>Realized seller earnings</CardDescription><CardTitle className="text-2xl">{fmtMoney(orderSummary?.totalSellerEarningsFromPaidSales ?? 0, orderSummary?.currency || currency)}</CardTitle></CardHeader></Card>
+              </div>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Customer Orders</CardTitle>
+                  <CardDescription>Orders containing your products. Only your own order items, buyer details for those purchases, and seller totals are shown.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-6">
+                    <Input placeholder="Search buyer name/email or order ID" value={orderSearch} onChange={(e) => setOrderSearch(e.target.value)} aria-label="Search orders" />
+                    <select className="flex h-10 w-full rounded-md border border-input-border bg-surface px-3 py-2 text-sm" value={orderStatus} onChange={(e) => { setOrderStatus(e.target.value); setOrderPage(1); }}>
+                      <option value="">All statuses</option>
+                      {["PENDING_PAYMENT","PAID","FAILED","CANCELLED","REFUNDED"].map((s) => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                    <Input type="date" value={orderFrom} onChange={(e) => { setOrderFrom(e.target.value); setOrderPage(1); }} aria-label="From date" />
+                    <Input type="date" value={orderTo} onChange={(e) => { setOrderTo(e.target.value); setOrderPage(1); }} aria-label="To date" />
+                    <Button variant="outline" onClick={() => { setOrderPage(1); void load("orders", { ordersPage: 1 }); }}>Apply</Button>
+                    <Button variant="ghost" onClick={() => { setOrderSearch(""); setOrderStatus(""); setOrderFrom(""); setOrderTo(""); setOrderPage(1); setSelectedOrderId(null); setOrderDetail(null); void load("orders", { ordersPage: 1, orderStatus: "", orderSearch: "", orderFrom: "", orderTo: "" }); }}>Clear</Button>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Buyer</th><th className="py-2 pr-3">Product(s)</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Gross / Net</th><th className="py-2 pr-3">Date</th><th className="py-2">Action</th></tr></thead>
+                      <tbody>
+                        {(orders?.orders ?? []).map((o) => {
+                          const primary = o.items[0];
+                          const extra = Math.max(0, o.items.length - 1);
+                          return (
+                          <tr key={o.id} className="border-b align-top last:border-0">
+                            <td className="py-2 pr-3">
+                              <div className="font-mono text-xs">{o.id}</div>
+                              <div className="mt-1 text-xs text-muted-2">{o.sellerUnits} unit(s)</div>
+                            </td>
+                            <td className="py-2 pr-3">
+                              <div className="font-medium text-foreground">{o.buyer?.name || "Unknown buyer"}</div>
+                              <div className="text-xs text-muted-2 break-all">{o.buyer?.email || "Email unavailable"}</div>
+                            </td>
+                            <td className="py-2 pr-3">
+                              <div className="text-foreground">{primary?.productNameSnapshot || "Product"}</div>
+                              {extra > 0 ? <div className="text-xs text-muted-2">+{extra} more item(s)</div> : null}
+                            </td>
+                            <td className="py-2 pr-3">
+                              <div className="flex flex-wrap gap-1">
+                                <Badge tone={statusTone(o.paymentStatus)}>{o.paymentStatus}</Badge>
+                                {o.paymentStatus === "REFUNDED" ? <Badge tone="danger">Refunded</Badge> : null}
+                              </div>
+                            </td>
+                            <td className="py-2 pr-3">
+                              <div>{fmtMoney(o.sellerGrossTotal, o.currency)}</div>
+                              <div className="text-xs text-muted-2">Net: {fmtMoney(o.sellerNetEarnings ?? 0, o.currency)}{o.earningsRealized ? "" : " (not realized)"}</div>
+                            </td>
+                            <td className="py-2 pr-3">{fmtDate(o.paidAt ?? o.createdAt)}</td>
+                            <td className="py-2"><Button size="sm" variant="outline" onClick={() => void loadOrderDetail(o.id)}>View details</Button></td>
+                          </tr>
+                        );})}
+                        {(orders?.orders ?? []).length === 0 && <tr><td className="py-4 text-muted" colSpan={7}>No customer orders found for the selected filters.</td></tr>}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 text-sm">
+                    <p className="text-muted">Total: {orders?.total ?? 0} · Page {orders?.currentPage ?? 1} of {Math.max(1, orders?.totalPages ?? 1)}</p>
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="outline" disabled={(orders?.currentPage ?? 1) <= 1} onClick={() => { const p = Math.max(1, (orders?.currentPage ?? 1) - 1); setOrderPage(p); void load("orders", { ordersPage: p }); }}>Previous</Button>
+                      <Button size="sm" variant="outline" disabled={(orders?.currentPage ?? 1) >= (orders?.totalPages ?? 1)} onClick={() => { const p = (orders?.currentPage ?? 1) + 1; setOrderPage(p); void load("orders", { ordersPage: p }); }}>Next</Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {(selectedOrderId || orderDetailLoading) && (
+                <Card>
+                  <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
+                    <div>
+                      <CardTitle>Customer order details</CardTitle>
+                      <CardDescription>{selectedOrderId ? `Order ${selectedOrderId}` : "Loading order..."}</CardDescription>
+                    </div>
+                    <Button size="sm" variant="outline" onClick={() => { setSelectedOrderId(null); setOrderDetail(null); }}>Close</Button>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {orderDetailLoading ? <div className="space-y-2"><Skeleton className="h-5 w-48" /><Skeleton className="h-24 w-full" /></div> : null}
+                    {!orderDetailLoading && !orderDetail ? <p className="text-sm text-muted">Order details could not be loaded.</p> : null}
+                    {!orderDetailLoading && orderDetail && (
+                      <div className="space-y-4">
+                        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                          <div className="rounded-md border border-border p-4 text-sm">
+                            <p className="font-medium text-foreground">Buyer information</p>
+                            <div className="mt-2 space-y-1 text-muted"><p><span className="text-muted-2">Name:</span> <span className="text-foreground">{orderDetail.buyer.name}</span></p><p className="break-all"><span className="text-muted-2">Email:</span> <span className="text-foreground">{orderDetail.buyer.email || "Unavailable"}</span></p></div>
+                          </div>
+                          <div className="rounded-md border border-border p-4 text-sm">
+                            <p className="font-medium text-foreground">Order information</p>
+                            <div className="mt-2 space-y-1 text-muted"><p><span className="text-muted-2">Order ID:</span> <span className="font-mono text-xs text-foreground">{orderDetail.orderId}</span></p><p><span className="text-muted-2">Purchase date:</span> <span className="text-foreground">{fmtDate(orderDetail.paidAt ?? orderDetail.createdAt)}</span></p><p><span className="text-muted-2">Payment status:</span> <Badge tone={statusTone(orderDetail.paymentStatus)}>{orderDetail.paymentStatus}</Badge></p></div>
+                          </div>
+                          <div className="rounded-md border border-border p-4 text-sm">
+                            <p className="font-medium text-foreground">Payment / refund</p>
+                            <div className="mt-2 space-y-1 text-muted"><p><span className="text-muted-2">Payment status:</span> <span className="text-foreground">{orderDetail.payment?.status || orderDetail.paymentStatus}</span></p><p><span className="text-muted-2">Refunded:</span> <span className="text-foreground">{orderDetail.refund.isRefunded ? "Yes" : "No"}</span></p><p><span className="text-muted-2">Refunded at:</span> <span className="text-foreground">{fmtDate(orderDetail.refund.refundedAt)}</span></p></div>
+                          </div>
+                        </div>
+
+                        <div className="rounded-md border border-border p-4">
+                          <p className="text-sm font-medium text-foreground">Purchased product(s) (your items only)</p>
+                          <div className="mt-3 overflow-x-auto">
+                            <table className="w-full text-sm">
+                              <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Product</th><th className="py-2 pr-3">Qty</th><th className="py-2 pr-3">Unit</th><th className="py-2 pr-3">Line total</th><th className="py-2 pr-3">Commission</th><th className="py-2">Net earnings</th></tr></thead>
+                              <tbody>
+                                {orderDetail.items.map((it, idx) => (
+                                  <tr key={`${orderDetail.id}-${it.productId}-${idx}`} className="border-b last:border-0">
+                                    <td className="py-2 pr-3">
+                                      <div className="font-medium text-foreground">{it.productNameSnapshot}</div>
+                                      <div className="text-xs text-muted-2">Product ID: <span className="font-mono">{it.productId}</span></div>
+                                    </td>
+                                    <td className="py-2 pr-3">{it.quantity}</td>
+                                    <td className="py-2 pr-3">{fmtMoney(it.effectivePrice, orderDetail.currency)}</td>
+                                    <td className="py-2 pr-3">{fmtMoney(it.lineTotal, orderDetail.currency)}</td>
+                                    <td className="py-2 pr-3">{fmtMoney(it.platformCommission ?? 0, orderDetail.currency)}</td>
+                                    <td className="py-2">{fmtMoney(it.sellerNetEarnings ?? 0, orderDetail.currency)}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+
+                        <div className="grid gap-4 md:grid-cols-2">
+                          <div className="rounded-md border border-border p-4 text-sm">
+                            <p className="font-medium text-foreground">Seller earnings breakdown</p>
+                            <div className="mt-2 space-y-1 text-muted"><p><span className="text-muted-2">Gross sales (your items):</span> <span className="text-foreground">{fmtMoney(orderDetail.sellerTotals.grossSales, orderDetail.currency)}</span></p><p><span className="text-muted-2">Platform commission:</span> <span className="text-foreground">{fmtMoney(orderDetail.sellerTotals.platformCommission, orderDetail.currency)}</span></p><p><span className="text-muted-2">Net earnings:</span> <span className="text-foreground">{fmtMoney(orderDetail.sellerTotals.netEarnings, orderDetail.currency)}</span></p><p><span className="text-muted-2">Realized:</span> <span className="text-foreground">{orderDetail.sellerTotals.earningsRealized ? "Yes (PAID)" : "No (not a realized paid sale)"}</span></p></div>
+                          </div>
+                          <div className="rounded-md border border-border p-4 text-sm">
+                            <p className="font-medium text-foreground">Notes</p>
+                            <p className="mt-2 text-muted">{orderDetail.refund.note}</p>
+                            <p className="mt-2 text-xs text-muted-2">Only your items from this order are shown. Buyer contact is limited to name/email for order fulfillment context.</p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+            </div>
           )}
 
           {!loading && tab === "earnings" && earnings && (
