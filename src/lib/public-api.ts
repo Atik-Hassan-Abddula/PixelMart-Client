@@ -238,6 +238,60 @@ export async function getProductReviews(
   );
 }
 
+async function fetchJsonAuth<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    credentials: "include",
+    ...init,
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      ...(init?.headers || {}),
+    },
+    cache: "no-store",
+  });
+  let payload: unknown = null;
+  try { payload = await res.json(); } catch { payload = null; }
+  if (!res.ok) {
+    const message =
+      typeof payload === "object" && payload !== null && "message" in payload && typeof (payload as { message?: unknown }).message === "string"
+        ? ((payload as { message: string }).message)
+        : `Request failed (${res.status}).`;
+    throw new ApiError(message, res.status);
+  }
+  return (payload as ApiEnvelope<T>).data;
+}
+
+export type MyReview = ProductReview & { productName?: string | null };
+export type PaginatedMyReviews = { reviews: ProductReview[]; total: number; currentPage: number; totalPages: number; pageSize: number };
+
+export async function getMyReviews(params: { page?: number; limit?: number } = {}): Promise<PaginatedMyReviews> {
+  const sp = new URLSearchParams();
+  if (params.page) sp.set("page", String(params.page));
+  if (params.limit) sp.set("limit", String(params.limit));
+  const qs = sp.toString();
+  return fetchJsonAuth<PaginatedMyReviews>(`/api/reviews/me${qs ? `?${qs}` : ""}`);
+}
+
+export async function createProductReview(productId: string, input: { orderId: string; rating: number; comment?: string }): Promise<ProductReview> {
+  return fetchJsonAuth<ProductReview>(`/api/reviews/product/${encodeURIComponent(productId)}`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updateMyReviewApi(reviewId: string, input: { rating?: number; comment?: string }): Promise<ProductReview> {
+  return fetchJsonAuth<ProductReview>(`/api/reviews/${encodeURIComponent(reviewId)}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function deleteMyReviewApi(reviewId: string): Promise<{ id: string; deleted: boolean }> {
+  return fetchJsonAuth<{ id: string; deleted: boolean }>(`/api/reviews/${encodeURIComponent(reviewId)}`, {
+    method: "DELETE",
+  });
+}
+
 export async function getPublicCategories(): Promise<PublicCategory[]> {
   return fetchJson<PublicCategory[]>("/api/public/categories");
 }

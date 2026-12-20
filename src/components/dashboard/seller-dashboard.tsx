@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { Star } from "lucide-react";
 import {
   Alert,
   AlertDescription,
@@ -41,6 +42,7 @@ type Tab =
   | "orders"
   | "earnings"
   | "analytics"
+  | "reviews"
   | "profile"
   | "settings";
 
@@ -350,6 +352,11 @@ export function SellerDashboard() {
   const [products, setProducts] = useState<SellerProduct[]>([]);
   const [categories, setCategories] = useState<SellerCategory[]>([]);
   const [orders, setOrders] = useState<OrdersResponse | null>(null);
+  type SellerReview = { id: string; productId: string; buyerId: string; rating: number; comment: string | null; visibilityStatus: string; createdAt: string | null; reviewer?: { id: string; name: string } | null };
+  const [sellerReviews, setSellerReviews] = useState<SellerReview[]>([]);
+  const [sellerReviewsTotal, setSellerReviewsTotal] = useState(0);
+  const [sellerReviewsPage, setSellerReviewsPage] = useState(1);
+  const [sellerReviewsRating, setSellerReviewsRating] = useState("");
   const [earnings, setEarnings] = useState<EarningsResponse | null>(null);
   const [analytics, setAnalytics] = useState<AnalyticsResponse | null>(null);
   const [profile, setProfile] = useState<SellerApplication | null>(null);
@@ -398,6 +405,8 @@ export function SellerDashboard() {
     analyticsFrom?: string;
     analyticsTo?: string;
     analyticsMonths?: string;
+    reviewPage?: number;
+    reviewRating?: string;
   }) => {
     setLoading(true);
     setError(null);
@@ -439,6 +448,18 @@ export function SellerDashboard() {
         if (to) params.set("to", new Date(`${to}T23:59:59.999`).toISOString());
         setAnalytics(await api<AnalyticsResponse>(`/api/seller/analytics?${params.toString()}`));
       }
+      if (current === "reviews") {
+        const page = opts?.reviewPage ?? sellerReviewsPage;
+        const rating = opts?.reviewRating ?? sellerReviewsRating;
+        const params = new URLSearchParams();
+        params.set("page", String(page));
+        params.set("limit", "10");
+        if (rating) params.set("rating", rating);
+        const res = await api<{ reviews?: SellerReview[]; total?: number; currentPage?: number }>("/api/reviews/seller?" + params.toString());
+        setSellerReviews(Array.isArray(res?.reviews) ? res.reviews : []);
+        setSellerReviewsTotal(typeof res?.total === "number" ? res.total : 0);
+        setSellerReviewsPage(typeof res?.currentPage === "number" ? res.currentPage : page);
+      }
       if (current === "profile" || current === "settings") {
         try {
           setProfileMissing(false);
@@ -458,7 +479,7 @@ export function SellerDashboard() {
     } finally {
       setLoading(false);
     }
-  }, [orderPage, orderStatus, orderFrom, orderTo, analyticsFrom, analyticsTo, analyticsMonths]);
+  }, [orderPage, orderStatus, orderFrom, orderTo, analyticsFrom, analyticsTo, analyticsMonths, sellerReviewsPage, sellerReviewsRating]);
 
   useEffect(() => {
     if (!isActiveSeller) return;
@@ -674,6 +695,7 @@ export function SellerDashboard() {
     { id: "orders", label: "Orders", icon: ShoppingBag },
     { id: "earnings", label: "Earnings", icon: DollarSign },
     { id: "analytics", label: "Analytics", icon: BarChart3 },
+    { id: "reviews", label: "Reviews", icon: Star },
     { id: "profile", label: "Store Profile", icon: Store },
     { id: "settings", label: "Settings", icon: Settings },
   ];
@@ -1228,7 +1250,56 @@ export function SellerDashboard() {
             </div>
           )}
 
-          {!loading && (tab === "profile" || tab === "settings") && (
+          {!loading && tab === "reviews" && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Product Reviews</CardTitle>
+            <CardDescription>Read-only reviews for your products (verified purchases).</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted">Rating filter</label>
+                <select className="rounded-md border border-border bg-surface px-3 py-2 text-sm" value={sellerReviewsRating} onChange={(e) => setSellerReviewsRating(e.target.value)}>
+                  <option value="">All ratings</option>
+                  {[5,4,3,2,1].map((n) => <option key={n} value={String(n)}>{n} stars</option>)}
+                </select>
+              </div>
+              <Button variant="outline" onClick={() => { setSellerReviewsPage(1); void load("reviews", { reviewPage: 1 }); }}>Apply</Button>
+              <Button variant="ghost" onClick={() => { setSellerReviewsRating(""); setSellerReviewsPage(1); void load("reviews", { reviewPage: 1, reviewRating: "" }); }}>Clear</Button>
+            </div>
+            {sellerReviews.length === 0 ? (
+              <div className="rounded-md border border-border bg-surface-muted/30 p-6 text-sm text-muted">No reviews found for your products.</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Product</th><th className="py-2 pr-3">Reviewer</th><th className="py-2 pr-3">Rating</th><th className="py-2 pr-3">Comment</th><th className="py-2">Date</th></tr></thead>
+                  <tbody>
+                    {sellerReviews.map((r) => (
+                      <tr key={r.id} className="border-b align-top last:border-0">
+                        <td className="py-2 pr-3 font-mono text-xs">{r.productId}</td>
+                        <td className="py-2 pr-3">{r.reviewer?.name ?? "Buyer"}</td>
+                        <td className="py-2 pr-3">{r.rating}/5</td>
+                        <td className="py-2 pr-3 max-w-md">{r.comment || <span className="text-muted">No comment</span>}</td>
+                        <td className="py-2 whitespace-nowrap">{fmtDate(r.createdAt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs text-muted-2">Total: {sellerReviewsTotal}</p>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" disabled={sellerReviewsPage <= 1} onClick={() => { const p = Math.max(1, sellerReviewsPage - 1); setSellerReviewsPage(p); void load("reviews", { reviewPage: p }); }}>Previous</Button>
+                <Button size="sm" variant="outline" disabled={sellerReviews.length < 10} onClick={() => { const p = sellerReviewsPage + 1; setSellerReviewsPage(p); void load("reviews", { reviewPage: p }); }}>Next</Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {!loading && (tab === "profile" || tab === "settings") && (
             <div className="space-y-4">
               <Card>
                 <CardHeader>

@@ -26,8 +26,10 @@ import { useAuthSession } from "@/hooks/use-auth-session";
 import { useCart } from "@/components/cart/cart-provider";
 import {
   ApiError,
+  createProductReview,
   formatDate,
   formatPrice,
+  getMyReviews,
   getProductPreviewUrl,
   getProductReviews,
   getProductThumbnailUrl,
@@ -141,6 +143,12 @@ export function ProductDetailView({ productId }: { productId: string }) {
 
   const [reviews, setReviews] = useState<PaginatedProductReviews | null>(null);
   const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [myReviewForProduct, setMyReviewForProduct] = useState<{ id: string; rating: number; comment: string | null } | null>(null);
+  const [eligibleOrderId, setEligibleOrderId] = useState<string | null>(null);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewNotice, setReviewNotice] = useState<string | null>(null);
 
   const [related, setRelated] = useState<PublicProduct[]>([]);
   const [relatedLoading, setRelatedLoading] = useState(true);
@@ -170,23 +178,62 @@ export function ProductDetailView({ productId }: { productId: string }) {
     };
   }, [productId, reloadKey]);
 
+  const loadReviews = async () => {
+    setReviewsLoading(true);
+    try {
+      const data = await getProductReviews(productId, { page: 1, limit: 6 });
+      setReviews(data);
+    } catch {
+      setReviews(null);
+    } finally {
+      setReviewsLoading(false);
+    }
+  };
+
   useEffect(() => {
     let cancelled = false;
-    void getProductReviews(productId, { page: 1, limit: 6 })
-      .then((data) => {
-        if (cancelled) return;
-        setReviews(data);
-        setReviewsLoading(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setReviews(null);
-        setReviewsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
+    void (async () => {
+      await loadReviews();
+      if (cancelled) return;
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadEligibility() {
+      if (!isAuthenticated || user?.role !== "BUYER") {
+        setEligibleOrderId(null);
+        setMyReviewForProduct(null);
+        return;
+      }
+      try {
+        const [myReviews, ordersRes] = await Promise.all([
+          getMyReviews({ page: 1, limit: 50 }).catch(() => null),
+          fetch(`${(process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_BETTER_AUTH_URL || "http://localhost:5000").replace(/\/$/, "")}/api/buyer/orders?page=1&limit=50&paymentStatus=PAID`, {
+            credentials: "include",
+            headers: { Accept: "application/json" },
+            cache: "no-store",
+          }).then(async (r) => (r.ok ? r.json() : null)).catch(() => null),
+        ]);
+        if (cancelled) return;
+
+        const mine = myReviews?.reviews?.find((r) => r.productId === productId) ?? null;
+        setMyReviewForProduct(mine ? { id: mine.id, rating: mine.rating, comment: mine.comment ?? null } : null);
+
+        const orders = (ordersRes?.data?.orders ?? []) as Array<{ id: string; paymentStatus: string; items?: Array<{ productId: string }> }>;
+        const match = orders.find((o) => o.paymentStatus === "PAID" && (o.items ?? []).some((it) => String(it.productId) === String(productId)));
+        setEligibleOrderId(match?.id ?? null);
+      } catch {
+        if (!cancelled) {
+          setEligibleOrderId(null);
+        }
+      }
+    }
+    void loadEligibility();
+    return () => { cancelled = true; };
+  }, [isAuthenticated, user?.role, productId]);
 
   useEffect(() => {
     if (!product) return;
@@ -274,6 +321,37 @@ export function ProductDetailView({ productId }: { productId: string }) {
     }
     toast.error("Your cart is full. Please remove an item before adding another.");
   };
+
+  async function submitReview() {
+    if (!product || !eligibleOrderId || reviewSubmitting) return;
+    if (reviewRating < 1 || reviewRating > 5) {
+      setReviewNotice("Rating must be between 1 and 5.");
+      return;
+    }
+    setReviewSubmitting(true);
+    setReviewNotice(null);
+    try {
+      await createProductReview(product.id, {
+        orderId: eligibleOrderId,
+        rating: reviewRating,
+        comment: reviewComment.trim() || undefined,
+      });
+      toast.success("Review submitted.");
+      setReviewComment("");
+      setReviewNotice("Thank you. Your review was submitted.");
+      await loadReviews();
+      // refresh eligibility/my review state
+      const myReviews = await getMyReviews({ page: 1, limit: 50 }).catch(() => null);
+      const mine = myReviews?.reviews?.find((r) => r.productId === product.id) ?? null;
+      setMyReviewForProduct(mine ? { id: mine.id, rating: mine.rating, comment: mine.comment ?? null } : null);
+    } catch (e: unknown) {
+      const msg = e instanceof ApiError ? e.message : "Failed to submit review.";
+      setReviewNotice(msg);
+      toast.error(msg);
+    } finally {
+      setReviewSubmitting(false);
+    }
+  }
 
   if (loading) return <ProductDetailSkeleton />;
 
@@ -534,6 +612,56 @@ export function ProductDetailView({ productId }: { productId: string }) {
                     <p className="mt-1 text-sm text-muted">Real reviews from verified purchases.</p>
                   </div>
                 </div>
+
+                {isAuthenticated && user?.role === "BUYER" ? (
+                  <div className="mt-6 rounded-xl border border-border bg-surface-muted/30 p-5">
+                    <h3 className="text-sm font-semibold text-foreground">Your review</h3>
+                    {myReviewForProduct ? (
+                      <div className="mt-3 space-y-2 text-sm">
+                        <p className="text-muted">You already reviewed this product.</p>
+                        <div className="flex items-center gap-2"><Stars value={myReviewForProduct.rating} /><span className="font-medium text-foreground">{myReviewForProduct.rating}/5</span></div>
+                        {myReviewForProduct.comment ? <p className="text-muted">{myReviewForProduct.comment}</p> : null}
+                        <p className="text-xs text-muted-2">You can manage your review from the Buyer Dashboard.</p>
+                      </div>
+                    ) : eligibleOrderId ? (
+                      <div className="mt-3 space-y-3">
+                        {reviewNotice ? <p className="text-sm text-muted">{reviewNotice}</p> : null}
+                        <div>
+                          <label className="mb-1 block text-xs font-medium text-muted">Rating</label>
+                          <select
+                            className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm"
+                            value={reviewRating}
+                            onChange={(e) => setReviewRating(Number(e.target.value))}
+                            disabled={reviewSubmitting}
+                          >
+                            {[5,4,3,2,1].map((n) => <option key={n} value={n}>{n} star{n === 1 ? "" : "s"}</option>)}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-medium text-muted">Comment (optional)</label>
+                          <textarea
+                            className="min-h-[96px] w-full rounded-md border border-border bg-surface px-3 py-2 text-sm"
+                            value={reviewComment}
+                            onChange={(e) => setReviewComment(e.target.value)}
+                            maxLength={1000}
+                            placeholder="Share your experience with this product..."
+                            disabled={reviewSubmitting}
+                          />
+                        </div>
+                        <Button size="sm" onClick={() => void submitReview()} disabled={reviewSubmitting}>
+                          {reviewSubmitting ? "Submitting..." : "Submit review"}
+                        </Button>
+                        <p className="text-xs text-muted-2">Only verified paid purchases can be reviewed. Backend verification is authoritative.</p>
+                      </div>
+                    ) : (
+                      <p className="mt-3 text-sm text-muted">You can review this product after a verified paid purchase.</p>
+                    )}
+                  </div>
+                ) : !isAuthenticated ? (
+                  <div className="mt-6 rounded-xl border border-border bg-surface-muted/30 p-4 text-sm text-muted">
+                    <Link href="/login" className="font-medium text-brand hover:text-brand-hover">Sign in</Link> to review products you’ve purchased.
+                  </div>
+                ) : null}
 
                 {reviewsLoading ? (
                   <div className="mt-6 space-y-4">

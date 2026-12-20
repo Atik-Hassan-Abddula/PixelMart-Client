@@ -11,7 +11,7 @@ import { useAuthSession } from "@/hooks/use-auth-session";
 import { getDashboardPathForRole } from "@/lib/auth-routes";
 import { API_BASE_URL } from "@/lib/public-api";
 
-type Tab = "overview" | "users" | "sellers" | "products" | "categories" | "orders" | "payments" | "analytics";
+type Tab = "overview" | "users" | "sellers" | "products" | "categories" | "orders" | "payments" | "reviews" | "analytics";
 
 type AdminUser = { id: string; name: string; email: string; role: string; status: string; createdAt?: string | null };
 type SellerApp = { id: string; storeName: string; status: string; applicantId?: string; applicant?: { email?: string } | null };
@@ -19,6 +19,7 @@ type AdminProduct = { id: string; name: string; status: string; regularPrice?: n
 type Category = { id?: string; _id?: string; name: string; slug: string; isActive: boolean };
 type AdminOrder = { id: string; buyerId: string; total: number; currency: string; paymentStatus: string; createdAt?: string | null };
 type AdminPayment = { id: string; orderId: string; amount: number; currency: string; status: string; createdAt?: string | null };
+type AdminReview = { id: string; productId: string; buyerId: string; rating: number; comment: string | null; visibilityStatus: "VISIBLE" | "HIDDEN"; createdAt?: string | null; reviewer?: { id: string; name: string } | null };
 
 type Overview = {
   totals?: {
@@ -80,6 +81,7 @@ export function AdminDashboard() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [payments, setPayments] = useState<AdminPayment[]>([]);
+  const [reviews, setReviews] = useState<AdminReview[]>([]);
 
   const [newCatName, setNewCatName] = useState("");
   const [newCatSlug, setNewCatSlug] = useState("");
@@ -127,6 +129,10 @@ export function AdminDashboard() {
         const d = await api<{ payments?: AdminPayment[] }>("/api/admin/payments?limit=50");
         setPayments(Array.isArray(d?.payments) ? d.payments : []);
       }
+      if (current === "reviews") {
+        const d = await api<{ reviews?: AdminReview[] }>("/api/reviews/admin?limit=50");
+        setReviews(Array.isArray(d?.reviews) ? d.reviews : []);
+      }
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Failed to load data.");
     } finally {
@@ -170,6 +176,7 @@ export function AdminDashboard() {
     { id: "categories", label: "Categories" },
     { id: "orders", label: "Orders" },
     { id: "payments", label: "Payments" },
+    { id: "reviews", label: "Reviews" },
     { id: "analytics", label: "Analytics" },
   ];
 
@@ -427,6 +434,48 @@ export function AdminDashboard() {
                   </tr>
                 ))}
                 {payments.length === 0 && <tr><td className="py-3 text-muted" colSpan={5}>No payments found.</td></tr>}
+              </tbody>
+            </table>
+          </CardContent>
+        </Card>
+      )}
+
+      {!loading && tab === "reviews" && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Review management</CardTitle>
+            <CardDescription>Moderate published reviews. Removal requires a reason (audited server-side).</CardDescription>
+          </CardHeader>
+          <CardContent className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Product</th><th className="py-2 pr-3">Reviewer</th><th className="py-2 pr-3">Rating</th><th className="py-2 pr-3">Comment</th><th className="py-2 pr-3">Visibility</th><th className="py-2">Actions</th></tr></thead>
+              <tbody>
+                {reviews.map((r) => (
+                  <tr key={r.id} className="border-b align-top last:border-0">
+                    <td className="py-2 pr-3 font-mono text-xs">{r.productId}</td>
+                    <td className="py-2 pr-3">{r.reviewer?.name ?? r.buyerId}</td>
+                    <td className="py-2 pr-3">{r.rating}/5</td>
+                    <td className="py-2 pr-3 max-w-md">{r.comment || <span className="text-muted">No comment</span>}</td>
+                    <td className="py-2 pr-3">{r.visibilityStatus}</td>
+                    <td className="py-2">
+                      <div className="flex flex-wrap gap-2">
+                        <Button size="sm" variant="outline" onClick={() => void act(async () => {
+                          const next = r.visibilityStatus === "VISIBLE" ? "HIDDEN" : "VISIBLE";
+                          if (!window.confirm(`${next === "HIDDEN" ? "Hide" : "Show"} this review?`)) throw new Error("Action cancelled.");
+                          await api(`/api/reviews/${r.id}/visibility`, { method: "PATCH", body: JSON.stringify({ visibilityStatus: next }) });
+                        }, "Review visibility updated.")}>{r.visibilityStatus === "VISIBLE" ? "Hide" : "Show"}</Button>
+                        <Button size="sm" variant="destructive" onClick={() => void act(async () => {
+                          const reason = window.prompt("Enter moderation reason for removing this review (required):", "");
+                          if (reason === null) throw new Error("Action cancelled.");
+                          const trimmed = reason.trim();
+                          if (!trimmed) throw new Error("Moderation reason is required.");
+                          await api(`/api/reviews/admin/${r.id}`, { method: "DELETE", body: JSON.stringify({ reason: trimmed }) });
+                        }, "Review removed.")}>Remove</Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {reviews.length === 0 && <tr><td className="py-3 text-muted" colSpan={6}>No reviews found.</td></tr>}
               </tbody>
             </table>
           </CardContent>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { Star } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import {
   Alert,
@@ -32,7 +33,7 @@ import {
   UserCircle,
 } from "lucide-react";
 
-type Tab = "overview" | "orders" | "downloads" | "become-seller" | "account";
+type Tab = "overview" | "orders" | "downloads" | "reviews" | "become-seller" | "account";
 
 type MeProfile = {
   id: string;
@@ -199,6 +200,15 @@ export function BuyerDashboard() {
   const [downloadLoadingKey, setDownloadLoadingKey] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
+  type MyReviewItem = { id: string; productId: string; orderId: string; rating: number; comment: string | null; visibilityStatus: string; createdAt: string | null; updatedAt: string | null; };
+  const [myReviews, setMyReviews] = useState<MyReviewItem[]>([]);
+  const [myReviewsLoading, setMyReviewsLoading] = useState(false);
+  const [myReviewsError, setMyReviewsError] = useState<string | null>(null);
+  const [editingReviewId, setEditingReviewId] = useState<string | null>(null);
+  const [editRating, setEditRating] = useState(5);
+  const [editComment, setEditComment] = useState("");
+  const [reviewActionId, setReviewActionId] = useState<string | null>(null);
+
   const [application, setApplication] = useState<SellerApplication | null | undefined>(undefined); // undefined = not loaded
   const [storeName, setStoreName] = useState("");
   const [storeDescription, setStoreDescription] = useState("");
@@ -258,6 +268,21 @@ export function BuyerDashboard() {
         setDownloadPage(res.currentPage || page);
         const totalPages = res.totalPages || 0;
         setDownloadHasMore(totalPages > (res.currentPage || page));
+      }
+
+      if (current === "reviews") {
+        setMyReviewsError(null);
+        setMyReviewsLoading(true);
+        try {
+          const res = await api<{ reviews?: MyReviewItem[] }>("/api/reviews/me?page=1&limit=50");
+          setMyReviews(Array.isArray(res?.reviews) ? res.reviews : []);
+        } catch (e: unknown) {
+          const msg = e instanceof Error ? e.message : "Failed to load reviews.";
+          setMyReviewsError(msg);
+          setMyReviews([]);
+        } finally {
+          setMyReviewsLoading(false);
+        }
       }
       if (current === "become-seller" || current === "account") {
         setProfileWarning(null);
@@ -471,6 +496,37 @@ export function BuyerDashboard() {
     }
   }
 
+  async function saveEditedReview(reviewId: string) {
+    if (reviewActionId) return;
+    if (editRating < 1 || editRating > 5) { toast.error("Rating must be between 1 and 5."); return; }
+    setReviewActionId(reviewId);
+    try {
+      await api(`/api/reviews/${reviewId}`, { method: "PATCH", body: JSON.stringify({ rating: editRating, comment: editComment }) });
+      toast.success("Review updated.");
+      setEditingReviewId(null);
+      await load("reviews");
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "Failed to update review.");
+    } finally {
+      setReviewActionId(null);
+    }
+  }
+
+  async function deleteReview(reviewId: string) {
+    if (reviewActionId) return;
+    if (!window.confirm("Delete this review? This action cannot be undone.")) return;
+    setReviewActionId(reviewId);
+    try {
+      await api(`/api/reviews/${reviewId}`, { method: "DELETE" });
+      toast.success("Review deleted.");
+      await load("reviews");
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "Failed to delete review.");
+    } finally {
+      setReviewActionId(null);
+    }
+  }
+
   async function loadMoreDownloads() {
     if (downloadLoadingMore || loading || !downloadHasMore) return;
     setDownloadLoadingMore(true);
@@ -559,6 +615,7 @@ export function BuyerDashboard() {
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "orders", label: "My Orders", icon: ShoppingBag },
     { id: "downloads", label: "My Downloads", icon: Download },
+    { id: "reviews", label: "My Reviews", icon: Star },
     { id: "become-seller", label: "Become a Seller", icon: Store },
     { id: "account", label: "Account", icon: UserCircle },
   ];
@@ -955,7 +1012,74 @@ export function BuyerDashboard() {
             </Card>
           )}
 
-          {!loading && tab === "become-seller" && (
+          {!loading && tab === "reviews" && (
+        <Card>
+          <CardHeader>
+            <CardTitle>My Reviews</CardTitle>
+            <CardDescription>View and manage reviews you submitted for verified purchases.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {myReviewsError ? (
+              <Alert variant="destructive"><AlertTitle>Could not load reviews</AlertTitle><AlertDescription>{myReviewsError}</AlertDescription></Alert>
+            ) : null}
+            {myReviewsLoading ? <p className="text-sm text-muted">Loading reviews...</p> : null}
+            {!myReviewsLoading && myReviews.length === 0 && !myReviewsError ? (
+              <div className="rounded-md border border-border bg-surface-muted/30 p-6 text-sm text-muted">
+                <p className="font-medium text-foreground">No reviews yet</p>
+                <p className="mt-1">After a verified paid purchase, you can submit a review from the product page.</p>
+              </div>
+            ) : null}
+            {myReviews.map((r) => {
+              const isEditing = editingReviewId === r.id;
+              const busy = reviewActionId === r.id;
+              return (
+                <div key={r.id} className="rounded-md border border-border p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-medium text-foreground">Product ID: <span className="font-mono text-xs">{r.productId}</span></p>
+                      <p className="mt-1 text-xs text-muted-2">Order: <span className="font-mono">{shortId(r.orderId)}</span> • {fmtDate(r.createdAt)}</p>
+                      <p className="mt-1 text-xs text-muted-2">Visibility: {r.visibilityStatus}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {!isEditing ? (
+                        <>
+                          <Button size="sm" variant="outline" disabled={busy} onClick={() => { setEditingReviewId(r.id); setEditRating(r.rating); setEditComment(r.comment ?? ""); }}>Edit</Button>
+                          <Button size="sm" variant="destructive" disabled={busy} onClick={() => void deleteReview(r.id)}>{busy ? "..." : "Delete"}</Button>
+                        </>
+                      ) : null}
+                    </div>
+                  </div>
+                  {!isEditing ? (
+                    <div className="mt-3">
+                      <p className="text-sm font-medium text-foreground">Rating: {r.rating}/5</p>
+                      <p className="mt-1 text-sm text-muted">{r.comment || "No comment provided."}</p>
+                    </div>
+                  ) : (
+                    <div className="mt-3 space-y-3">
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-muted">Rating</label>
+                        <select className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm" value={editRating} onChange={(e) => setEditRating(Number(e.target.value))} disabled={busy}>
+                          {[5,4,3,2,1].map((n) => <option key={n} value={n}>{n} star{n===1?"":"s"}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-muted">Comment</label>
+                        <textarea className="min-h-[90px] w-full rounded-md border border-border bg-surface px-3 py-2 text-sm" value={editComment} onChange={(e) => setEditComment(e.target.value)} maxLength={1000} disabled={busy} />
+                      </div>
+                      <div className="flex gap-2">
+                        <Button size="sm" onClick={() => void saveEditedReview(r.id)} disabled={busy}>{busy ? "Saving..." : "Save"}</Button>
+                        <Button size="sm" variant="outline" onClick={() => setEditingReviewId(null)} disabled={busy}>Cancel</Button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
+      )}
+
+      {!loading && tab === "become-seller" && (
             <div className="space-y-4">
               <Card>
                 <CardHeader>
