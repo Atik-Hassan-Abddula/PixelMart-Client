@@ -1,4 +1,4 @@
-export const API_BASE_URL =
+﻿export const API_BASE_URL =
   (process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_BETTER_AUTH_URL || "http://localhost:5000").replace(/\/$/, "");
 
 type ApiEnvelope<T> = {
@@ -386,4 +386,25 @@ export async function getAiRecommendations(query: string, limit = 4): Promise<Ai
     throw new ApiError(message, res.status);
   }
   return (payload as ApiEnvelope<AiRecommendationsResponse>).data;
+}
+
+export type AiChatMessage = { role: 'user' | 'assistant'; content: string; createdAt?: string | null };
+export type AiConversationSummary = { id: string; title: string; lastMessageAt: string | null; createdAt: string | null; updatedAt: string | null };
+export type AiConversationDetail = AiConversationSummary & { messages: AiChatMessage[] };
+export type AiChatResponse = { conversation: { id: string; title: string; lastMessageAt: string | null }; message: { role: 'assistant'; content: string } };
+
+export async function aiChat(message: string, conversationId?: string): Promise<AiChatResponse> {
+  return fetchJsonAuth<AiChatResponse>('/api/ai/chat', { method: 'POST', body: JSON.stringify(conversationId ? { message, conversationId } : { message }) });
+}
+export async function listAiConversations(): Promise<AiConversationSummary[]> {
+  return fetchJsonAuth<AiConversationSummary[]>('/api/ai/chat/conversations');
+}
+export async function getAiConversation(conversationId: string): Promise<AiConversationDetail> {
+  return fetchJsonAuth<AiConversationDetail>(`/api/ai/chat/conversations/${encodeURIComponent(conversationId)}`);
+}
+export async function renameAiConversation(conversationId: string, title: string): Promise<AiConversationSummary> {
+  return fetchJsonAuth<AiConversationSummary>(`/api/ai/chat/conversations/${encodeURIComponent(conversationId)}`, { method: 'PATCH', body: JSON.stringify({ title }) });
+}
+export async function deleteAiConversation(conversationId: string): Promise<{ id: string; deleted: boolean }> {
+  return fetchJsonAuth<{ id: string; deleted: boolean }>(`/api/ai/chat/conversations/${encodeURIComponent(conversationId)}`, { method: 'DELETE' });
 }

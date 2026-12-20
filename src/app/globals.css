@@ -194,3 +194,31 @@ svg {
     padding-right: 2rem;
   }
 }
+
+/* Scoped dark theme for AI assistant only (does not affect site theme) */
+.ai-theme-dark {
+  --background: #0b1220;
+  --foreground: #e5eefb;
+  --surface: #111a2e;
+  --surface-muted: #17233d;
+  --surface-inverse: #f8fafc;
+  --muted: #a9b7cc;
+  --muted-2: #8fa1bb;
+  --muted-foreground: #9fb0c8;
+  --border: #22314f;
+  --border-strong: #314567;
+  --input: #314567;
+  --card: #111a2e;
+  --card-foreground: #e5eefb;
+  --popover: #121c31;
+  --popover-foreground: #e5eefb;
+  --secondary: #17233d;
+  --secondary-foreground: #e5eefb;
+  --accent: #172554;
+  --accent-foreground: #dbeafe;
+  --brand: #5b8cff;
+  --brand-hover: #7aa2ff;
+  --brand-soft: rgba(91, 140, 255, 0.14);
+  --brand-ink: #dbeafe;
+  color-scheme: dark;
+}
