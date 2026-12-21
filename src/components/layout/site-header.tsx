@@ -11,13 +11,15 @@ import {
   ShoppingBag,
   ShoppingCart,
   Heart,
+  UserCircle2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { useAuthSession, type AppUserRole } from "@/hooks/use-auth-session";
 import { useCart } from "@/components/cart/cart-provider";
 import { useWishlist } from "@/components/wishlist/wishlist-provider";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { resolveAvatarSrc } from "@/lib/avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -103,6 +105,7 @@ export function SiteHeader() {
   };
 
   const roleItems = user ? getRoleNavItems(user.role) : [];
+  const avatarSrc = user ? resolveAvatarSrc(user.image, user.id) : null;
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/80 bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85">
@@ -172,6 +175,7 @@ export function SiteHeader() {
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="h-10 gap-2 px-2 hover:bg-surface-muted">
                     <Avatar className="h-8 w-8">
+                      {avatarSrc ? <AvatarImage src={avatarSrc} alt={`${user.name} profile picture`} /> : null}
                       <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
                     </Avatar>
                     <span className="max-w-[140px] truncate text-sm font-medium text-foreground">
@@ -189,6 +193,12 @@ export function SiteHeader() {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link href="/dashboard/profile" className="cursor-pointer">
+                      <UserCircle2 className="h-4 w-4" />
+                      <span>My Profile</span>
+                    </Link>
+                  </DropdownMenuItem>
                   {roleItems.map((item) => {
                     const Icon = item.icon;
                     return (
@@ -326,6 +336,7 @@ export function SiteHeader() {
                 <div className="space-y-2">
                   <div className="flex items-center gap-3 rounded-md px-3 py-2">
                     <Avatar className="h-9 w-9">
+                      {avatarSrc ? <AvatarImage src={avatarSrc} alt={`${user.name} profile picture`} /> : null}
                       <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
                     </Avatar>
                     <div className="min-w-0">
@@ -336,6 +347,14 @@ export function SiteHeader() {
                     </div>
                   </div>
 
+                  <Link
+                    href="/dashboard/profile"
+                    className="flex items-center gap-2 rounded-md px-3 py-2.5 text-sm font-medium text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+                    onClick={closeMobile}
+                  >
+                    <UserCircle2 className="h-4 w-4" aria-hidden="true" />
+                    My Profile
+                  </Link>
                   {roleItems.map((item) => {
                     const Icon = item.icon;
                     return (

@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BarChart3, Boxes, Clock3, CreditCard, DollarSign, LayoutDashboard, MessageSquare, Package, PackageCheck, ShoppingBag, Store, UserCheck, Users } from "lucide-react";
+import { BarChart3, Boxes, Clock3, CreditCard, DollarSign, LayoutDashboard, MessageSquare, Package, PackageCheck, ShoppingBag, Store, UserCheck, UserCircle2, Users } from "lucide-react";
 import { StatCard } from "@/components/dashboard/dashboard-ui";
 import { DashboardBrand, DashboardSidebar, DashboardSidebarContent, DashboardSidebarFooter, DashboardSidebarHeader, DashboardSidebarInset, DashboardSidebarGroupLabel, DashboardSidebarNav, DashboardSidebarProvider, DashboardSidebarTrigger, type DashboardNavItem } from "@/components/ui/dashboard-shell";
 import { useRouter } from "next/navigation";
@@ -317,6 +317,7 @@ export function AdminDashboard() {
     { id: "payments", label: "Payments", icon: CreditCard },
     { id: "reviews", label: "Reviews", icon: MessageSquare },
     { id: "analytics", label: "Analytics", icon: BarChart3 },
+    { id: "profile", label: "My Profile", icon: UserCircle2 },
   ];
 
   return (
@@ -328,10 +329,10 @@ export function AdminDashboard() {
           </DashboardSidebarHeader>
           <DashboardSidebarContent>
             <DashboardSidebarGroupLabel>Management</DashboardSidebarGroupLabel>
-            <DashboardSidebarNav items={navItems} activeId={tab} onSelect={(id) => setTab(id as Tab)} />
+            <DashboardSidebarNav items={navItems} activeId={tab} onSelect={(id) => { if (id === "profile") { router.push("/dashboard/profile"); return; } setTab(id as Tab); }} />
           </DashboardSidebarContent>
           <DashboardSidebarFooter>
-            <p className="text-xs text-muted">Signed in as <span className="font-medium text-foreground">{user.name}</span></p>
+            <p className="text-xs text-muted">Administration</p>
           </DashboardSidebarFooter>
         </DashboardSidebar>
 

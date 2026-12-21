@@ -34,6 +34,7 @@ import {
   ShoppingBag,
   Store,
   UserCircle,
+  UserCircle2,
 } from "lucide-react";
 
 type Tab = "overview" | "orders" | "downloads" | "reviews" | "become-seller" | "account";
@@ -620,13 +621,14 @@ export function BuyerDashboard() {
     }
   }
 
-  const navItems: { id: Tab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  const navItems: { id: Tab | "profile"; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "orders", label: "My Orders", icon: ShoppingBag },
     { id: "downloads", label: "My Downloads", icon: Download },
     { id: "reviews", label: "My Reviews", icon: Star },
     { id: "become-seller", label: "Become a Seller", icon: Store },
     { id: "account", label: "Account", icon: UserCircle },
+    { id: "profile", label: "My Profile", icon: UserCircle2 },
   ];
 
   if (isPending) {
@@ -664,10 +666,10 @@ export function BuyerDashboard() {
           </DashboardSidebarHeader>
           <DashboardSidebarContent>
             <DashboardSidebarGroupLabel>My account</DashboardSidebarGroupLabel>
-            <DashboardSidebarNav items={navItems} activeId={tab} onSelect={(id) => goTab(id as Tab)} />
+            <DashboardSidebarNav items={navItems} activeId={tab} onSelect={(id) => { if (id === "profile") { router.push("/dashboard/profile"); return; } goTab(id as Tab); }} />
           </DashboardSidebarContent>
           <DashboardSidebarFooter>
-            <p className="text-xs text-muted">Signed in as <span className="font-medium text-foreground">{user.name}</span></p>
+            <p className="text-xs text-muted">Buyer workspace</p>
           </DashboardSidebarFooter>
         </DashboardSidebar>
 
@@ -683,10 +685,7 @@ export function BuyerDashboard() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <div className="hidden text-right text-sm xl:block">
-                  <p className="font-medium text-foreground">{user.name}</p>
-                  <p className="text-muted-2">{user.email}</p>
-                </div>
+                
                 <Button variant="outline" size="sm" onClick={() => void load(tab)} disabled={loading || appSubmitting}>
                   Refresh
                 </Button>
@@ -1187,21 +1186,13 @@ export function BuyerDashboard() {
                       <AlertDescription>{profileWarning}</AlertDescription>
                     </Alert>
                   ) : null}
-                  <div className="grid gap-3 text-sm sm:grid-cols-2">
-                    <div><p className="text-muted">Name</p><p className="font-medium text-foreground">{meProfile?.name ?? user.name}</p></div>
-                    <div><p className="text-muted">Email</p><p className="font-medium text-foreground">{meProfile?.email ?? user.email}</p></div>
-                    <div><p className="text-muted">Account role</p><p className="font-medium text-foreground">{meProfile?.role ?? user.role}</p></div>
-                    <div><p className="text-muted">Account status</p><p className="font-medium text-foreground">{meProfile?.status ?? user.status}</p></div>
-                    <div><p className="text-muted">Account created</p><p className="font-medium text-foreground">{fmtDate(meProfile?.createdAt ?? null)}</p></div>
-                  </div>
-
-                  <div className="border-t border-border pt-4">
-                    <p className="text-sm font-medium text-foreground">Update profile name</p>
-                    <p className="mt-1 text-xs text-muted-2">Uses the existing Better Auth account update mechanism. Email, role, and status are not editable here.</p>
+                  <div>
+                    <p className="text-sm font-medium text-foreground">Update display name</p>
+                    <p className="mt-1 text-xs text-muted-2">Update your account display name.</p>
                     <form className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={saveProfileName}>
                       <div className="flex-1 space-y-2">
-                        <Label htmlFor="profileName">Name</Label>
-                        <Input id="profileName" value={profileName || (meProfile?.name ?? user.name ?? "")} onChange={(e) => setProfileName(e.target.value)} maxLength={50} disabled={profileSaving} />
+                        <Label htmlFor="profileName">Display name</Label>
+                        <Input id="profileName" value={profileName || (meProfile?.name ?? "")} onChange={(e) => setProfileName(e.target.value)} maxLength={50} disabled={profileSaving} />
                       </div>
                       <Button type="submit" disabled={profileSaving}>{profileSaving ? "Saving..." : "Save name"}</Button>
                     </form>

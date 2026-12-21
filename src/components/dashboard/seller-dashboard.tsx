@@ -25,7 +25,7 @@ import { useAuthSession } from "@/hooks/use-auth-session";
 import { getDashboardPathForRole } from "@/lib/auth-routes";
 import { API_BASE_URL } from "@/lib/public-api";
 import { StatCard } from "@/components/dashboard/dashboard-ui";
-import { Clock3, PackageCheck, TrendingUp, Users } from "lucide-react";
+import { Clock3, PackageCheck, TrendingUp, UserCircle2, Users } from "lucide-react";
 import {
   BarChart3,
   DollarSign,
@@ -781,7 +781,7 @@ export function SellerDashboard() {
     }
   }
 
-  const navItems: { id: Tab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  const navItems: { id: Tab | "profile"; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "products", label: "My Products", icon: Package },
     { id: "add-product", label: editingProductId ? "Edit Product" : "Add Product", icon: PlusCircle },
@@ -791,6 +791,7 @@ export function SellerDashboard() {
     { id: "reviews", label: "Reviews", icon: Star },
     { id: "profile", label: "Store Profile", icon: Store },
     { id: "settings", label: "Settings", icon: Settings },
+    { id: "profile", label: "My Profile", icon: UserCircle2 },
   ];
 
   const activeCategoryName = useCallback((id: string) => categories.find((c) => c.id === id)?.name ?? id, [categories]);
@@ -835,10 +836,10 @@ export function SellerDashboard() {
           </DashboardSidebarHeader>
           <DashboardSidebarContent>
             <DashboardSidebarGroupLabel>Seller workspace</DashboardSidebarGroupLabel>
-            <DashboardSidebarNav items={navItems} activeId={tab} onSelect={(id) => goTab(id as Tab)} />
+            <DashboardSidebarNav items={navItems} activeId={tab} onSelect={(id) => { if (id === "profile") { router.push("/dashboard/profile"); return; } goTab(id as Tab); }} />
           </DashboardSidebarContent>
           <DashboardSidebarFooter>
-            <p className="text-xs text-muted">Signed in as <span className="font-medium text-foreground">{user.name}</span></p>
+            <p className="text-xs text-muted">Seller workspace</p>
           </DashboardSidebarFooter>
         </DashboardSidebar>
 
@@ -854,10 +855,7 @@ export function SellerDashboard() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <div className="hidden text-right text-sm xl:block">
-                  <p className="font-medium text-foreground">{user.name}</p>
-                  <p className="text-muted-2">{user.email}</p>
-                </div>
+                
                 <Button variant="outline" size="sm" onClick={() => void load(tab)} disabled={loading || uploading !== null || formSubmitting}>
                   Refresh
                 </Button>
@@ -1499,15 +1497,6 @@ export function SellerDashboard() {
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardHeader><CardTitle>Account</CardTitle><CardDescription>Signed-in account (read-only).</CardDescription></CardHeader>
-                <CardContent className="grid gap-3 text-sm sm:grid-cols-2">
-                  <div><p className="text-muted">Name</p><p className="font-medium text-foreground">{user.name}</p></div>
-                  <div><p className="text-muted">Email</p><p className="font-medium text-foreground">{user.email}</p></div>
-                  <div><p className="text-muted">Role</p><p className="font-medium text-foreground">{user.role}</p></div>
-                  <div><p className="text-muted">Status</p><p className="font-medium text-foreground">{user.status}</p></div>
-                </CardContent>
-              </Card>
             </div>
           )}
 
