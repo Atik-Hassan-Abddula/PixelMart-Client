@@ -190,22 +190,22 @@ export default function Home() {
       {/* Become a Seller */}
       <section id="sell" className="bg-surface py-14 sm:py-16 scroll-mt-20">
         <div className="container-shell">
-          <div className="overflow-hidden rounded-2xl border border-[#1e293b] bg-surface-inverse shadow-md">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-sm dark:border-[#2a3850] dark:bg-[#162033] dark:shadow-md">
             <div className="grid gap-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
               <div className="px-6 py-10 sm:px-10 sm:py-12">
-                <p className="text-sm font-semibold tracking-wide text-[#93c5fd] uppercase">For creators</p>
-                <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                <p className="text-sm font-semibold tracking-wide uppercase text-brand dark:text-[#93b4ff]">For creators</p>
+                <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
                   Turn Your Creativity Into Income
                 </h2>
-                <p className="mt-4 max-w-xl text-base leading-7 text-on-inverse-muted">
+                <p className="mt-4 max-w-xl text-base leading-7 text-slate-600 dark:text-slate-300">
                   Share your digital products with customers and grow your business on PixelMart.
                 </p>
                 <BecomeSellerHomeCta />
-                <p className="mt-4 text-xs leading-5 text-slate-400">
+                <p className="mt-4 text-xs leading-5 text-slate-500 dark:text-slate-400">
                   Seller access uses the existing application and review flow.
                 </p>
               </div>
-              <div className="relative min-h-[220px] border-t border-[#1e293b] lg:min-h-full lg:border-l lg:border-t-0">
+              <div className="relative min-h-[220px] border-t border-slate-200 dark:border-[#2a3850] lg:min-h-full lg:border-l lg:border-t-0">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1200&q=80"
@@ -213,7 +213,7 @@ export default function Home() {
                   className="absolute inset-0 h-full w-full object-cover"
                   loading="lazy"
                 />
-                <div className="absolute inset-0 bg-gradient-to-r from-[#0b1220]/70 via-[#0b1220]/25 to-transparent lg:from-[#0b1220]/40" />
+                <div className="absolute inset-0 bg-gradient-to-r from-slate-900/25 via-slate-900/10 to-transparent dark:from-[#0b1220]/55 dark:via-[#0b1220]/20 lg:dark:from-[#0b1220]/40" />
               </div>
             </div>
           </div>

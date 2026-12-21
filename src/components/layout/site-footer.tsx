@@ -33,7 +33,7 @@ export function SiteFooter() {
   const year = 2026;
 
   return (
-    <footer className="border-t border-[#1e293b] bg-surface-inverse text-on-inverse">
+    <footer className="border-t border-slate-200 bg-slate-100 text-slate-700 dark:border-[#24324a] dark:bg-[#121b2d] dark:text-slate-300">
       <div className="container-shell py-14 sm:py-16">
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-4">
@@ -41,18 +41,18 @@ export function SiteFooter() {
               <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-sm font-bold tracking-tight text-white">
                 PM
               </span>
-              <span className="text-lg font-semibold tracking-tight text-white">
+              <span className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
                 PixelMart
               </span>
             </Link>
-            <p className="mt-4 max-w-sm text-sm leading-6 text-on-inverse-muted">
+            <p className="mt-4 max-w-sm text-sm leading-6 text-slate-600 dark:text-slate-400">
               A professional digital marketplace for creators and buyers.
               Discover quality digital products, sell with confidence, and grow
               in a trusted environment.
             </p>
-            <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-[#334155] bg-[#111b2e] px-3 py-1.5 text-xs font-medium text-on-inverse-muted">
+            <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 dark:border-[#34465f] dark:bg-[#18263c] dark:text-slate-300">
               <span
-                className="h-1.5 w-1.5 rounded-full bg-emerald-400"
+                className="h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400"
                 aria-hidden="true"
               />
               Built for digital creators
@@ -62,7 +62,7 @@ export function SiteFooter() {
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-8">
             {footerGroups.map((group) => (
               <div key={group.title}>
-                <h3 className="text-sm font-semibold text-white">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                   {group.title}
                 </h3>
                 <ul className="mt-4 space-y-3">
@@ -70,7 +70,7 @@ export function SiteFooter() {
                     <li key={link.label}>
                       <Link
                         href={link.href}
-                        className="text-sm text-on-inverse-muted transition-colors hover:text-white"
+                        className="text-sm text-slate-600 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                       >
                         {link.label}
                       </Link>
@@ -82,11 +82,11 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col gap-4 border-t border-[#1e293b] pt-8 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-on-inverse-muted">
+        <div className="mt-12 flex flex-col gap-4 border-t border-slate-200 pt-8 dark:border-[#24324a] sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             &copy; {year} PixelMart. All rights reserved.
           </p>
-          <p className="text-sm text-[#94a3b8]">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             Secure marketplace for digital products.
           </p>
         </div>

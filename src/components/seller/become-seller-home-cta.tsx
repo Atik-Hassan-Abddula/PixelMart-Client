@@ -16,7 +16,7 @@ export function BecomeSellerHomeCta() {
       </Link>
       <Link
         href="/products"
-        className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-[#334155] px-6 text-sm font-medium text-white transition-colors hover:bg-[#162033] sm:text-base"
+        className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-slate-300 bg-transparent px-6 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-100 dark:border-[#3a4b66] dark:text-slate-100 dark:hover:bg-white/[0.06] sm:text-base"
       >
         Explore Products
       </Link>
