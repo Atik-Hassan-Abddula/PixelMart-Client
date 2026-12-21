@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import { CartProvider } from "@/components/cart/cart-provider";
+import { WishlistProvider } from "@/components/wishlist/wishlist-provider";
 import { AiFloatingButton } from "@/components/ai/ai-floating-button";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -41,15 +42,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         <CartProvider>
-          <SiteHeader />
-          <main id="main-content" className="flex-1">
-            {children}
-          </main>
-          <SiteFooter />
-          <Suspense fallback={null}>
-            <AiFloatingButton />
-          </Suspense>
-          <Toaster />
+          <WishlistProvider>
+            <SiteHeader />
+            <main id="main-content" className="flex-1">
+              {children}
+            </main>
+            <SiteFooter />
+            <Suspense fallback={null}>
+              <AiFloatingButton />
+            </Suspense>
+            <Toaster />
+          </WishlistProvider>
         </CartProvider>
       </body>
     </html>

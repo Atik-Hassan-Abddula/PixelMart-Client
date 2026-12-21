@@ -315,8 +315,8 @@ export function ProductDetailView({ productId }: { productId: string }) {
       toast.success("Added to cart.");
       return;
     }
-    if (result.reason === "duplicate") {
-      toast.info("This product is already in your cart.");
+    if (result.reason === "max_quantity") {
+      toast.info("This digital product is already in your cart (maximum quantity reached).");
       return;
     }
     toast.error("Your cart is full. Please remove an item before adding another.");

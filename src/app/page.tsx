@@ -1,5 +1,4 @@
-﻿import Link from "next/link";
-import { buttonStyles } from "@/components/ui/button";
+﻿import { BecomeSellerHomeCta } from "@/components/seller/become-seller-home-cta";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { HeroSearch } from "@/components/home/hero-search";
 import { HeroCarousel } from "@/components/home/hero-carousel";
@@ -13,27 +12,13 @@ import { SpecialOffers } from "@/components/home/special-offers";
 import { PromotionalBanners } from "@/components/home/promotional-banners";
 import { HomeFaq } from "@/components/home/home-faq";
 import { Reveal } from "@/components/ui/reveal";
-import { ShieldCheck, Download, Users, BadgeCheck } from "lucide-react";
+import { ShieldCheck, Download, Users, BadgeCheck, Search, ShoppingBag, CreditCard } from "lucide-react";
 
-const steps = [
-  {
-    number: "01",
-    title: "Discover quality products",
-    description:
-      "Browse a curated marketplace of digital goods made by independent creators and professionals.",
-  },
-  {
-    number: "02",
-    title: "Purchase with confidence",
-    description:
-      "Review real product details, ratings, and pricing before you buy through a secure checkout flow.",
-  },
-  {
-    number: "03",
-    title: "Create and sell",
-    description:
-      "Creators can list digital products, reach the right audience, and grow their business on PixelMart.",
-  },
+const howItWorksSteps = [
+  { number: "01", title: "Explore Products", description: "Browse digital products from creators across categories and find the right fit for your project.", icon: Search },
+  { number: "02", title: "Choose Your Product", description: "Review product details, pricing, and ratings, then save it to your wishlist or add it to cart.", icon: ShoppingBag },
+  { number: "03", title: "Purchase Securely", description: "Complete checkout through the secure payment flow and get your order confirmed.", icon: CreditCard },
+  { number: "04", title: "Download Your Product", description: "Access your purchased digital product from your account after a successful purchase.", icon: Download },
 ];
 
 const whyChoose = [
@@ -187,23 +172,31 @@ export default function Home() {
         </div>
       </section>
 
-      {/* How it works */}
+      {/* How PixelMart Works */}
       <section id="how-it-works" className="bg-surface py-14 sm:py-16 scroll-mt-20">
         <div className="container-shell">
           <SectionHeading
             eyebrow="How it works"
-            title="A marketplace that feels simple"
-            description="PixelMart makes it easy to find the right digital product â€” and just as easy for creators to start selling."
+            title="How PixelMart Works"
+            description="A simple flow from discovery to download — built for real digital product purchases."
             align="center"
           />
-          <div className="mt-8 grid gap-6 lg:grid-cols-3">
-            {steps.map((step) => (
-              <div key={step.number} className="relative rounded-xl border border-border bg-background p-7 shadow-xs">
-                <span className="inline-flex text-sm font-semibold tracking-wider text-brand">{step.number}</span>
-                <h3 className="mt-4 text-lg font-semibold text-foreground">{step.title}</h3>
-                <p className="mt-3 text-sm leading-6 text-muted">{step.description}</p>
-              </div>
-            ))}
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            {howItWorksSteps.map((step) => {
+              const Icon = step.icon;
+              return (
+                <div key={step.number} className="relative rounded-xl border border-border bg-background p-6 shadow-xs">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </div>
+                    <span className="text-sm font-semibold tracking-wider text-brand">{step.number}</span>
+                  </div>
+                  <h3 className="mt-5 text-lg font-semibold text-foreground">{step.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-muted">{step.description}</p>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -217,48 +210,47 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Become a Seller */}
+      <section id="sell" className="bg-surface py-14 sm:py-16 scroll-mt-20">
+        <div className="container-shell">
+          <div className="overflow-hidden rounded-2xl border border-[#1e293b] bg-surface-inverse shadow-md">
+            <div className="grid gap-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
+              <div className="px-6 py-10 sm:px-10 sm:py-12">
+                <p className="text-sm font-semibold tracking-wide text-[#93c5fd] uppercase">For creators</p>
+                <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                  Turn Your Creativity Into Income
+                </h2>
+                <p className="mt-4 max-w-xl text-base leading-7 text-on-inverse-muted">
+                  Share your digital products with customers and grow your business on PixelMart.
+                </p>
+                <BecomeSellerHomeCta />
+                <p className="mt-4 text-xs leading-5 text-slate-400">
+                  Seller access uses the existing application and review flow.
+                </p>
+              </div>
+              <div className="relative min-h-[220px] border-t border-[#1e293b] lg:min-h-full lg:border-l lg:border-t-0">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1200&q=80"
+                  alt="Creators collaborating on digital work"
+                  className="absolute inset-0 h-full w-full object-cover"
+                  loading="lazy"
+                />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#0b1220]/70 via-[#0b1220]/25 to-transparent lg:from-[#0b1220]/40" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* FAQ */}
-      <section id="faq" className="bg-surface py-14 sm:py-16 scroll-mt-20" aria-label="Frequently asked questions">
+      <section id="faq" className="bg-background py-14 sm:py-16 scroll-mt-20" aria-label="Frequently asked questions">
         <div className="container-shell">
           <Reveal>
             <HomeFaq />
           </Reveal>
         </div>
       </section>
-
-      {/* Seller CTA */}
-      <section id="sell" className="bg-surface py-14 sm:py-16 scroll-mt-20">
-        <div className="container-shell">
-          <div className="overflow-hidden rounded-2xl border border-[#1e293b] bg-surface-inverse px-6 py-10 text-on-inverse shadow-md sm:px-10 sm:py-12 lg:flex lg:items-center lg:justify-between lg:gap-10">
-            <div className="max-w-2xl">
-              <p className="text-sm font-semibold tracking-wide text-[#93c5fd] uppercase">For creators</p>
-              <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-                Turn your digital work into a business.
-              </h2>
-              <p className="mt-4 text-base leading-7 text-on-inverse-muted">
-                PixelMart gives creators a professional place to showcase digital products,
-                reach buyers, and grow with confidence. Start by creating your account and
-                applying through the existing seller flow.
-              </p>
-            </div>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row lg:mt-0 lg:shrink-0">
-              <Link href="/register" className={buttonStyles({ variant: "primary", size: "lg" })}>
-                Create a seller account
-              </Link>
-              <Link
-                href="/#how-it-works"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-[#334155] px-6 text-sm font-medium text-white transition-colors hover:bg-[#162033] sm:text-base"
-              >
-                Learn how it works
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
     </>
   );
 }
-
-
-
-

@@ -9,12 +9,15 @@ export type CartItemSnapshot = {
   effectivePrice: number;
   thumbnailAvailable: boolean;
   fileType: string;
+  quantity: number;
   addedAt: string;
 };
 
 export const CART_STORAGE_KEY = "pixelmart_cart_v1";
 export const CART_UPDATED_EVENT = "pixelmart:cart-updated";
 export const MAX_CART_ITEMS = 20;
+// Digital products: checkout backend accepts quantity 1 per product and rejects duplicates.
+export const MAX_ITEM_QUANTITY = 1;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -35,6 +38,8 @@ function sanitizeItem(value: unknown): CartItemSnapshot | null {
   if (regularPrice === null || effectivePrice === null) return null;
 
   const discount = toFiniteNumber(value.discountPrice);
+  const qtyRaw = toFiniteNumber(value.quantity);
+  const quantity = qtyRaw !== null && Number.isInteger(qtyRaw) && qtyRaw > 0 ? Math.min(qtyRaw, MAX_ITEM_QUANTITY) : 1;
   const addedAt =
     typeof value.addedAt === "string" && !Number.isNaN(new Date(value.addedAt).getTime())
       ? value.addedAt
@@ -51,6 +56,7 @@ function sanitizeItem(value: unknown): CartItemSnapshot | null {
     effectivePrice,
     thumbnailAvailable: value.thumbnailAvailable === true,
     fileType: typeof value.fileType === "string" ? value.fileType : "application/octet-stream",
+    quantity,
     addedAt,
   };
 }
@@ -82,17 +88,42 @@ export function writeCart(items: CartItemSnapshot[]): void {
   window.dispatchEvent(new Event(CART_UPDATED_EVENT));
 }
 
-export function addCartItem(item: Omit<CartItemSnapshot, "addedAt">): { items: CartItemSnapshot[]; added: boolean; reason?: "duplicate" | "limit" } {
+export function addCartItem(item: Omit<CartItemSnapshot, "addedAt" | "quantity"> & { quantity?: number }): { items: CartItemSnapshot[]; added: boolean; reason?: "max_quantity" | "limit" } {
   const items = readCart();
-  if (items.some((i) => i.productId === item.productId)) {
-    return { items, added: false, reason: "duplicate" };
+  const existing = items.find((i) => i.productId === item.productId);
+  if (existing) {
+    if (existing.quantity >= MAX_ITEM_QUANTITY) {
+      return { items, added: false, reason: "max_quantity" };
+    }
+    const next = items.map((i) => i.productId === item.productId ? { ...i, quantity: Math.min(MAX_ITEM_QUANTITY, i.quantity + 1) } : i);
+    writeCart(next);
+    return { items: next, added: true };
   }
   if (items.length >= MAX_CART_ITEMS) {
     return { items, added: false, reason: "limit" };
   }
-  const next = [...items, { ...item, addedAt: new Date().toISOString() }];
+  const requestedQty = typeof item.quantity === "number" && Number.isInteger(item.quantity) && item.quantity > 0 ? item.quantity : 1;
+  const next = [...items, { ...item, quantity: Math.min(MAX_ITEM_QUANTITY, requestedQty), addedAt: new Date().toISOString() }];
   writeCart(next);
   return { items: next, added: true };
+}
+
+export function updateCartItemQuantity(productId: string, quantity: number): { items: CartItemSnapshot[]; updated: boolean; reason?: "not_found" | "invalid" | "max_quantity" } {
+  const items = readCart();
+  const existing = items.find((i) => i.productId === productId);
+  if (!existing) return { items, updated: false, reason: "not_found" };
+  if (!Number.isInteger(quantity)) return { items, updated: false, reason: "invalid" };
+  if (quantity <= 0) {
+    const next = items.filter((i) => i.productId !== productId);
+    writeCart(next);
+    return { items: next, updated: true };
+  }
+  if (quantity > MAX_ITEM_QUANTITY) {
+    return { items, updated: false, reason: "max_quantity" };
+  }
+  const next = items.map((i) => i.productId === productId ? { ...i, quantity } : i);
+  writeCart(next);
+  return { items: next, updated: true };
 }
 
 export function removeCartItem(productId: string): CartItemSnapshot[] {
@@ -106,5 +137,5 @@ export function clearCart(): void {
 }
 
 export function getCartCount(): number {
-  return readCart().length;
+  return readCart().reduce((sum, item) => sum + (item.quantity || 1), 0);
 }

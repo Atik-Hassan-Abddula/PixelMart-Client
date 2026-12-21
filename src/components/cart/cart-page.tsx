@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Loader2, Package, ShieldCheck, ShoppingCart, Trash2, XCircle } from "lucide-react";
+import { ArrowLeft, Loader2, Minus, Package, Plus, ShieldCheck, ShoppingCart, Trash2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -65,7 +65,7 @@ function getCheckoutErrorMessage(error: unknown): string {
 export function CartPage() {
   const router = useRouter();
   const { isAuthenticated, isPending: isAuthPending, user } = useAuthSession();
-  const { items, count, removeItem, clearCart, isReady } = useCart();
+  const { items, count, removeItem, updateQuantity, clearCart, isReady } = useCart();
   const [lines, setLines] = useState<Record<string, CartLineState>>({});
   const [isCheckingOut, setIsCheckingOut] = useState(false);
 
@@ -118,8 +118,14 @@ export function CartPage() {
 
   const isValidating = isReady && items.length > 0 && items.some((i) => !lines[i.productId] || lines[i.productId]?.status === "loading");
 
-  const subtotal = availableLines.reduce((sum, l) => sum + l.product.regularPrice, 0);
-  const total = availableLines.reduce((sum, l) => sum + l.product.effectivePrice, 0);
+  const subtotal = availableLines.reduce((sum, l) => {
+    const qty = items.find((i) => i.productId === l.productId)?.quantity ?? 1;
+    return sum + l.product.regularPrice * qty;
+  }, 0);
+  const total = availableLines.reduce((sum, l) => {
+    const qty = items.find((i) => i.productId === l.productId)?.quantity ?? 1;
+    return sum + l.product.effectivePrice * qty;
+  }, 0);
   const discount = Math.max(0, subtotal - total);
 
   const handleCheckout = async () => {
@@ -284,29 +290,70 @@ export function CartPage() {
                             ) : (
                               <>
                                 <p className={unavailable ? "text-base font-semibold text-muted-2 line-through" : "text-base font-semibold text-foreground"}>
-                                  {formatPrice(displayEffective)}
+                                  {formatPrice(displayEffective * (item.quantity || 1))}
                                 </p>
                                 {hasDiscount ? (
-                                  <p className="text-xs text-muted-2 line-through">{formatPrice(displayRegular)}</p>
+                                  <p className="text-xs text-muted-2 line-through">{formatPrice(displayRegular * (item.quantity || 1))}</p>
                                 ) : null}
                                 {!loading && !unavailable ? (
-                                  <p className="mt-1 text-xs text-muted-2">Live price</p>
+                                  <p className="mt-1 text-xs text-muted-2">{item.quantity > 1 ? `${formatPrice(displayEffective)} each • Live price` : "Live price"}</p>
                                 ) : null}
                               </>
                             )}
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              removeItem(item.productId);
-                              toast.success("Removed from cart.");
-                            }}
-                            className="inline-flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-surface-muted hover:text-danger"
-                            aria-label={`Remove ${displayName} from cart`}
-                          >
-                            <Trash2 className="h-4 w-4" aria-hidden="true" />
-                            Remove
-                          </button>
+
+                          <div className="flex flex-col items-end gap-2">
+                            <div className="inline-flex items-center rounded-md border border-border bg-surface">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if ((item.quantity || 1) <= 1) {
+                                    removeItem(item.productId);
+                                    toast.success("Removed from cart.");
+                                    return;
+                                  }
+                                  const r = updateQuantity(item.productId, (item.quantity || 1) - 1);
+                                  if (!r.updated) toast.error("Could not update quantity.");
+                                }}
+                                className="inline-flex h-9 w-9 items-center justify-center text-muted transition-colors hover:bg-surface-muted hover:text-foreground disabled:opacity-50"
+                                aria-label={`Decrease quantity for ${displayName}`}
+                                disabled={isCheckingOut}
+                              >
+                                <Minus className="h-4 w-4" aria-hidden="true" />
+                              </button>
+                              <span className="min-w-10 px-2 text-center text-sm font-medium text-foreground" aria-label={`Quantity for ${displayName}`}>
+                                {item.quantity || 1}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const r = updateQuantity(item.productId, (item.quantity || 1) + 1);
+                                  if (!r.updated) {
+                                    if (r.reason === "max_quantity") toast.info("Maximum quantity reached for this digital product.");
+                                    else toast.error("Could not update quantity.");
+                                  }
+                                }}
+                                className="inline-flex h-9 w-9 items-center justify-center text-muted transition-colors hover:bg-surface-muted hover:text-foreground disabled:opacity-50"
+                                aria-label={`Increase quantity for ${displayName}`}
+                                disabled={isCheckingOut || (item.quantity || 1) >= 1}
+                                title={(item.quantity || 1) >= 1 ? "Digital products are limited to 1 per order" : "Increase quantity"}
+                              >
+                                <Plus className="h-4 w-4" aria-hidden="true" />
+                              </button>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                removeItem(item.productId);
+                                toast.success("Removed from cart.");
+                              }}
+                              className="inline-flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-surface-muted hover:text-danger"
+                              aria-label={`Remove ${displayName} from cart`}
+                            >
+                              <Trash2 className="h-4 w-4" aria-hidden="true" />
+                              Remove
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>

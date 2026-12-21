@@ -10,11 +10,13 @@ import {
   Shield,
   ShoppingBag,
   ShoppingCart,
+  Heart,
 } from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { useAuthSession, type AppUserRole } from "@/hooks/use-auth-session";
 import { useCart } from "@/components/cart/cart-provider";
+import { useWishlist } from "@/components/wishlist/wishlist-provider";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -75,6 +77,7 @@ export function SiteHeader() {
   const [isSigningOut, setIsSigningOut] = useState(false);
   const { user, isPending, isAuthenticated } = useAuthSession();
   const { count: cartCount } = useCart();
+  const { count: wishlistCount } = useWishlist();
 
   const closeMobile = () => setOpen(false);
 
@@ -133,6 +136,18 @@ export function SiteHeader() {
           </div>
 
           <div className="hidden items-center gap-3 md:flex">
+            <Link
+              href="/wishlist"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+              aria-label={wishlistCount > 0 ? `Wishlist, ${wishlistCount} saved items` : "Wishlist"}
+            >
+              <Heart className="h-5 w-5" aria-hidden="true" />
+              {wishlistCount > 0 ? (
+                <span className="absolute -right-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white shadow-xs">
+                  {wishlistCount > 99 ? "99+" : wishlistCount}
+                </span>
+              ) : null}
+            </Link>
             <Link
               href="/cart"
               className="relative inline-flex h-10 w-10 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
@@ -262,6 +277,21 @@ export function SiteHeader() {
                 {link.label}
               </Link>
             ))}
+            <Link
+              href="/wishlist"
+              className="flex items-center justify-between rounded-md px-3 py-2.5 text-sm font-medium text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+              onClick={closeMobile}
+            >
+              <span className="inline-flex items-center gap-2">
+                <Heart className="h-4 w-4" aria-hidden="true" />
+                Wishlist
+              </span>
+              {wishlistCount > 0 ? (
+                <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+                  {wishlistCount > 99 ? "99+" : wishlistCount}
+                </span>
+              ) : null}
+            </Link>
             <Link
               href="/cart"
               className="flex items-center justify-between rounded-md px-3 py-2.5 text-sm font-medium text-muted transition-colors hover:bg-surface-muted hover:text-foreground"

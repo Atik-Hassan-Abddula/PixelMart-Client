@@ -8,16 +8,18 @@ import {
   clearCart as clearCartStorage,
   readCart,
   removeCartItem as removeCartItemStorage,
+  updateCartItemQuantity,
   type CartItemSnapshot,
 } from "@/lib/cart";
 
-type AddCartInput = Omit<CartItemSnapshot, "addedAt">;
+type AddCartInput = Omit<CartItemSnapshot, "addedAt" | "quantity"> & { quantity?: number };
 
 type CartContextValue = {
   items: CartItemSnapshot[];
   count: number;
   isReady: boolean;
-  addItem: (item: AddCartInput) => { added: boolean; reason?: "duplicate" | "limit" };
+  addItem: (item: AddCartInput) => { added: boolean; reason?: "max_quantity" | "limit" };
+  updateQuantity: (productId: string, quantity: number) => { updated: boolean; reason?: "not_found" | "invalid" | "max_quantity" };
   removeItem: (productId: string) => void;
   clearCart: () => void;
   refresh: () => void;
@@ -60,6 +62,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     return { added: result.added, ...(result.reason ? { reason: result.reason } : {}) };
   }, []);
 
+  const updateQuantity = useCallback((productId: string, quantity: number) => {
+    const result = updateCartItemQuantity(productId, quantity);
+    setItems(result.items);
+    setIsReady(true);
+    return { updated: result.updated, ...(result.reason ? { reason: result.reason } : {}) };
+  }, []);
+
   const removeItem = useCallback((productId: string) => {
     setItems(removeCartItemStorage(productId));
   }, []);
@@ -72,14 +81,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<CartContextValue>(
     () => ({
       items,
-      count: items.length,
+      count: items.reduce((sum, i) => sum + (i.quantity || 1), 0),
       isReady,
       addItem,
+      updateQuantity,
       removeItem,
       clearCart,
       refresh,
     }),
-    [items, isReady, addItem, removeItem, clearCart, refresh],
+    [items, isReady, addItem, updateQuantity, removeItem, clearCart, refresh],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
