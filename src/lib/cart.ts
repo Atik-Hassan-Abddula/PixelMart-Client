@@ -16,8 +16,8 @@ export type CartItemSnapshot = {
 export const CART_STORAGE_KEY = "pixelmart_cart_v1";
 export const CART_UPDATED_EVENT = "pixelmart:cart-updated";
 export const MAX_CART_ITEMS = 20;
-// Digital products: checkout backend accepts quantity 1 per product and rejects duplicates.
-export const MAX_ITEM_QUANTITY = 1;
+// Maximum copies/licenses of the same digital product per checkout.
+export const MAX_ITEM_QUANTITY = 4;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;

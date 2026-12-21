@@ -154,15 +154,19 @@ export function CartPage() {
       return;
     }
 
-    const productIds = availableLines.map((line) => line.productId);
-    if (productIds.length === 0) {
+    const checkoutItems = availableLines.map((line) => {
+      const qty = items.find((i) => i.productId === line.productId)?.quantity ?? 1;
+      const safeQty = Number.isInteger(qty) && qty > 0 ? Math.min(qty, MAX_ITEM_QUANTITY) : 1;
+      return { productId: line.productId, quantity: safeQty };
+    });
+    if (checkoutItems.length === 0) {
       toast.error("Your cart has no available products to checkout.");
       return;
     }
 
     setIsCheckingOut(true);
     try {
-      const result = await createCheckoutSession(productIds);
+      const result = await createCheckoutSession(checkoutItems);
 
       if (!isStripeCheckoutUrl(result.checkoutUrl)) {
         throw new ApiError("Checkout session URL was invalid.", 500);
@@ -331,14 +335,14 @@ export function CartPage() {
                                 onClick={() => {
                                   const r = updateQuantity(item.productId, (item.quantity || 1) + 1);
                                   if (!r.updated) {
-                                    if (r.reason === "max_quantity") toast.info("Maximum quantity reached for this digital product.");
+                                    if (r.reason === "max_quantity") toast.info(`Maximum quantity reached (${MAX_ITEM_QUANTITY} per product).`);
                                     else toast.error("Could not update quantity.");
                                   }
                                 }}
                                 className="inline-flex h-9 w-9 items-center justify-center text-muted transition-colors hover:bg-surface-muted hover:text-foreground disabled:opacity-50"
                                 aria-label={`Increase quantity for ${displayName}`}
                                 disabled={isCheckingOut || (item.quantity || 1) >= MAX_ITEM_QUANTITY}
-                                title={(item.quantity || 1) >= MAX_ITEM_QUANTITY ? "Maximum available quantity reached for this digital product" : "Increase quantity"}
+                                title={(item.quantity || 1) >= MAX_ITEM_QUANTITY ? `Maximum quantity reached (${MAX_ITEM_QUANTITY} per product)` : "Increase quantity"}
                               >
                                 <Plus className="h-4 w-4" aria-hidden="true" />
                               </button>

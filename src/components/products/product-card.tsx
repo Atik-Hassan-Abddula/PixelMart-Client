@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/components/cart/cart-provider";
+import { MAX_ITEM_QUANTITY } from "@/lib/cart";
 import { useWishlist } from "@/components/wishlist/wishlist-provider";
 import { formatPrice, getProductThumbnailUrl, type PublicProduct } from "@/lib/public-api";
 import { cn } from "@/lib/utils";
@@ -54,7 +55,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
       fileType: product.fileType,
     });
     if (result.added) toast.success("Added to cart.");
-    else if (result.reason === "max_quantity") toast.info("This digital product is already in your cart (maximum quantity reached).");
+    else if (result.reason === "max_quantity") toast.info(`Maximum quantity reached for this product (${MAX_ITEM_QUANTITY} per checkout).`);
     else toast.error("Could not add this item to cart.");
   }
 
@@ -184,3 +185,5 @@ export function ProductCard({ product, className }: ProductCardProps) {
     </article>
   );
 }
+
+

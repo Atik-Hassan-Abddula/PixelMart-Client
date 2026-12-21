@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -24,6 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ProductCard } from "@/components/products/product-card";
 import { useAuthSession } from "@/hooks/use-auth-session";
 import { useCart } from "@/components/cart/cart-provider";
+import { MAX_ITEM_QUANTITY } from "@/lib/cart";
 import {
   ApiError,
   createProductReview,
@@ -278,7 +279,9 @@ export function ProductDetailView({ productId }: { productId: string }) {
 
   const activeImage = gallery[selectedImage] && !brokenImages[selectedImage] ? gallery[selectedImage] : null;
 
-  const isInCart = product ? cartItems.some((i) => i.productId === product.id) : false;
+  const cartItem = product ? cartItems.find((i) => i.productId === product.id) : undefined;
+  const isInCart = Boolean(cartItem);
+  const cartQty = cartItem?.quantity ?? 0;
   const isOwnProduct = Boolean(isAuthenticated && user?.id && product?.seller?.id && user.id === product.seller.id);
   const isBlockedRole = user?.role === "ADMIN" || user?.role === "SELLER";
 
@@ -291,10 +294,6 @@ export function ProductDetailView({ productId }: { productId: string }) {
     }
     if (isOwnProduct) {
       toast.info("You cannot add your own product to the cart.");
-      return;
-    }
-    if (isInCart) {
-      toast.info("This product is already in your cart.");
       return;
     }
 
@@ -312,11 +311,11 @@ export function ProductDetailView({ productId }: { productId: string }) {
     });
 
     if (result.added) {
-      toast.success("Added to cart.");
+      toast.success(isInCart ? "Cart quantity updated." : "Added to cart.");
       return;
     }
     if (result.reason === "max_quantity") {
-      toast.info("This digital product is already in your cart (maximum quantity reached).");
+      toast.info("Maximum quantity reached for this product (4 per checkout).");
       return;
     }
     toast.error("Your cart is full. Please remove an item before adding another.");
@@ -538,7 +537,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
                   disabled={authPending || isBlockedRole || isOwnProduct}
                 >
                   {authPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ShoppingCart className="h-4 w-4" aria-hidden="true" />}
-                  {isInCart ? "Added to cart" : "Add to cart"}
+                  {isInCart ? `Add another (${cartQty} in cart)` : "Add to cart"}
                 </Button>
                 <Button asChild variant="outline" size="lg">
                   <Link href="/cart">View cart</Link>
@@ -546,15 +545,15 @@ export function ProductDetailView({ productId }: { productId: string }) {
               </div>
 
               {isInCart ? (
-                <p className="mt-3 text-xs text-muted-2">This product is already in your cart. Digital products are limited to one per product.</p>
+                <p className="mt-3 text-xs text-muted-2">This product is in your cart ({cartQty}/{MAX_ITEM_QUANTITY}). You can purchase up to {MAX_ITEM_QUANTITY} copies/licenses per checkout.</p>
               ) : !isAuthenticated ? (
-                <p className="mt-3 text-xs text-muted-2">You can add items as a guest. You’ll sign in before checkout when checkout is available.</p>
+                <p className="mt-3 text-xs text-muted-2">You can add items as a guest. Youâ€™ll sign in before checkout when checkout is available.</p>
               ) : isBlockedRole ? (
                 <p className="mt-3 text-xs text-muted-2">Admin and seller accounts cannot purchase products.</p>
               ) : isOwnProduct ? (
                 <p className="mt-3 text-xs text-muted-2">You cannot purchase your own product.</p>
               ) : (
-                <p className="mt-3 text-xs text-muted-2">Digital products are limited to one per product.</p>
+                <p className="mt-3 text-xs text-muted-2">You can purchase up to {MAX_ITEM_QUANTITY} copies/licenses per product in one checkout.</p>
               )}
             </div>
 
@@ -659,7 +658,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
                   </div>
                 ) : !isAuthenticated ? (
                   <div className="mt-6 rounded-xl border border-border bg-surface-muted/30 p-4 text-sm text-muted">
-                    <Link href="/login" className="font-medium text-brand hover:text-brand-hover">Sign in</Link> to review products you’ve purchased.
+                    <Link href="/login" className="font-medium text-brand hover:text-brand-hover">Sign in</Link> to review products youâ€™ve purchased.
                   </div>
                 ) : null}
 
@@ -710,7 +709,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
                 <dl className="mt-4 space-y-3 text-sm">
                   <div className="flex items-start justify-between gap-4">
                     <dt className="text-muted-2">Category</dt>
-                    <dd className="text-right font-medium text-foreground">{product.category?.name ?? "—"}</dd>
+                    <dd className="text-right font-medium text-foreground">{product.category?.name ?? "â€”"}</dd>
                   </div>
                   <div className="flex items-start justify-between gap-4">
                     <dt className="text-muted-2">File type</dt>
@@ -728,7 +727,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
                   </div>
                   <div className="flex items-start justify-between gap-4">
                     <dt className="text-muted-2">Sales</dt>
-                    <dd className="text-right font-medium text-foreground">{product.salesCount > 0 ? product.salesCount : "—"}</dd>
+                    <dd className="text-right font-medium text-foreground">{product.salesCount > 0 ? product.salesCount : "â€”"}</dd>
                   </div>
                 </dl>
               </div>
@@ -782,3 +781,5 @@ export function ProductDetailView({ productId }: { productId: string }) {
     </div>
   );
 }
+
+

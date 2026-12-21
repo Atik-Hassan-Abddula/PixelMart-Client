@@ -108,8 +108,13 @@ export class ApiError extends Error {
   }
 }
 
+export type CheckoutSessionItem = {
+  productId: string;
+  quantity: number;
+};
+
 export type CheckoutSessionRequest = {
-  items: Array<{ productId: string; quantity: 1 }>;
+  items: CheckoutSessionItem[];
   checkoutIdempotencyKey: string;
 };
 
@@ -130,10 +135,21 @@ function createCheckoutIdempotencyKey(): string {
   return `pm_${Date.now()}_${random}`;
 }
 
+export const MAX_CHECKOUT_QUANTITY_PER_PRODUCT = 4;
+
 export async function createCheckoutSession(
-  productIds: string[],
+  itemsInput: Array<{ productId: string; quantity: number }>,
 ): Promise<CheckoutSessionResponse> {
-  const items = productIds.map((productId) => ({ productId, quantity: 1 as const }));
+  const seen = new Set<string>();
+  const items: CheckoutSessionItem[] = [];
+  for (const item of itemsInput) {
+    const productId = String(item.productId || "").trim();
+    if (!productId || seen.has(productId)) continue; // one row per product; backend also rejects duplicates
+    seen.add(productId);
+    const qty = Number(item.quantity);
+    const quantity = Number.isInteger(qty) && qty > 0 ? Math.min(qty, MAX_CHECKOUT_QUANTITY_PER_PRODUCT) : 1;
+    items.push({ productId, quantity });
+  }
   const payload: CheckoutSessionRequest = {
     items,
     checkoutIdempotencyKey: createCheckoutIdempotencyKey(),
