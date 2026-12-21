@@ -5,13 +5,16 @@ import { Heart, ShoppingCart, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useCart } from "@/components/cart/cart-provider";
 import { useWishlist } from "@/components/wishlist/wishlist-provider";
+import { useState } from "react";
 import { formatPrice, getProductThumbnailUrl } from "@/lib/public-api";
 
 export function WishlistPage() {
   const { items, isReady, removeItem } = useWishlist();
   const { addItem } = useCart();
+  const [pendingRemove, setPendingRemove] = useState<{ productId: string; name: string } | null>(null);
 
   return (
     <div className="container-shell py-10 sm:py-14">
@@ -102,7 +105,7 @@ export function WishlistPage() {
                     </Button>
                     <button
                       type="button"
-                      onClick={() => { removeItem(item.productId); toast.success("Removed from wishlist."); }}
+                      onClick={() => setPendingRemove({ productId: item.productId, name: item.name })}
                       className="inline-flex items-center gap-2 rounded-md px-2 py-2 text-sm font-medium text-muted transition-colors hover:bg-surface-muted hover:text-danger"
                       aria-label={`Remove ${item.name} from wishlist`}
                     >
@@ -116,6 +119,21 @@ export function WishlistPage() {
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingRemove !== null}
+        title="Remove from wishlist?"
+        description={pendingRemove ? `Are you sure you want to remove "${pendingRemove.name}" from your wishlist?` : "Are you sure you want to remove this product from your wishlist?"}
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        onCancel={() => setPendingRemove(null)}
+        onConfirm={() => {
+          if (!pendingRemove) return;
+          removeItem(pendingRemove.productId);
+          toast.success("Removed from wishlist.");
+          setPendingRemove(null);
+        }}
+      />
     </div>
   );
 }

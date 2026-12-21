@@ -1,7 +1,8 @@
 ﻿"use client";
 
 import { useState } from "react";
-import { Minus, Plus } from "lucide-react";
+import { LifeBuoy, Mail, Minus, Plus } from "lucide-react";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 type FaqItem = { question: string; answer: React.ReactNode };
@@ -104,10 +105,10 @@ export function HomeFaq() {
   const [openIndex, setOpenIndex] = useState<number>(0);
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-start lg:gap-10">
-      {/* Left: image */}
-      <div className="relative overflow-hidden rounded-2xl border border-border bg-surface-muted shadow-xs">
-        <div className="relative h-64 sm:h-80 lg:min-h-[620px]">
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-stretch lg:gap-10">
+      {/* Left: image + support card */}
+      <div className="flex flex-col gap-5">
+        <div className="relative min-h-[280px] flex-1 overflow-hidden rounded-2xl border border-border bg-surface-muted shadow-xs sm:min-h-[340px]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1200&q=80"
@@ -115,15 +116,33 @@ export function HomeFaq() {
             className="absolute inset-0 h-full w-full object-cover"
             loading="lazy"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0b1220]/70 via-[#0b1220]/10 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0b1220]/72 via-[#0b1220]/15 to-transparent" />
           <div className="absolute inset-x-0 bottom-0 p-6 sm:p-7">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/75">Need help?</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/75">PixelMart support</p>
             <h3 className="mt-2 max-w-xs text-xl font-semibold tracking-tight text-white sm:text-2xl">
               Answers before you buy or sell.
             </h3>
             <p className="mt-2 max-w-sm text-sm leading-6 text-white/80">
               Clear guidance for purchases, downloads, seller applications, and platform policies.
             </p>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6">
+          <div className="flex items-start gap-4">
+            <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+              <LifeBuoy className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-base font-semibold tracking-tight text-foreground">Need a little more help?</h3>
+              <p className="mt-2 text-sm leading-6 text-muted">
+                Find helpful answers about shopping, digital downloads, payments and selling on PixelMart.
+              </p>
+              <Link href="/contact" className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-brand transition-colors hover:text-brand-hover">
+                <Mail className="h-4 w-4" aria-hidden="true" />
+                Contact Support
+              </Link>
+            </div>
           </div>
         </div>
       </div>

@@ -8,7 +8,9 @@ import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useCart } from "@/components/cart/cart-provider";
+import { MAX_ITEM_QUANTITY } from "@/lib/cart";
 import { useAuthSession } from "@/hooks/use-auth-session";
 import {
   ApiError,
@@ -68,6 +70,7 @@ export function CartPage() {
   const { items, count, removeItem, updateQuantity, clearCart, isReady } = useCart();
   const [lines, setLines] = useState<Record<string, CartLineState>>({});
   const [isCheckingOut, setIsCheckingOut] = useState(false);
+  const [pendingRemove, setPendingRemove] = useState<{ productId: string; name: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -308,8 +311,7 @@ export function CartPage() {
                                 type="button"
                                 onClick={() => {
                                   if ((item.quantity || 1) <= 1) {
-                                    removeItem(item.productId);
-                                    toast.success("Removed from cart.");
+                                    setPendingRemove({ productId: item.productId, name: displayName });
                                     return;
                                   }
                                   const r = updateQuantity(item.productId, (item.quantity || 1) - 1);
@@ -335,18 +337,15 @@ export function CartPage() {
                                 }}
                                 className="inline-flex h-9 w-9 items-center justify-center text-muted transition-colors hover:bg-surface-muted hover:text-foreground disabled:opacity-50"
                                 aria-label={`Increase quantity for ${displayName}`}
-                                disabled={isCheckingOut || (item.quantity || 1) >= 1}
-                                title={(item.quantity || 1) >= 1 ? "Digital products are limited to 1 per order" : "Increase quantity"}
+                                disabled={isCheckingOut || (item.quantity || 1) >= MAX_ITEM_QUANTITY}
+                                title={(item.quantity || 1) >= MAX_ITEM_QUANTITY ? "Maximum available quantity reached for this digital product" : "Increase quantity"}
                               >
                                 <Plus className="h-4 w-4" aria-hidden="true" />
                               </button>
                             </div>
                             <button
                               type="button"
-                              onClick={() => {
-                                removeItem(item.productId);
-                                toast.success("Removed from cart.");
-                              }}
+                              onClick={() => setPendingRemove({ productId: item.productId, name: displayName })}
                               className="inline-flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-surface-muted hover:text-danger"
                               aria-label={`Remove ${displayName} from cart`}
                             >
@@ -417,6 +416,21 @@ export function CartPage() {
           </aside>
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingRemove !== null}
+        title="Remove this product?"
+        description={pendingRemove ? `Are you sure you want to remove "${pendingRemove.name}" from your cart?` : "Are you sure you want to remove this product from your cart?"}
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        onCancel={() => setPendingRemove(null)}
+        onConfirm={() => {
+          if (!pendingRemove) return;
+          removeItem(pendingRemove.productId);
+          toast.success("Removed from cart.");
+          setPendingRemove(null);
+        }}
+      />
     </div>
   );
 }
