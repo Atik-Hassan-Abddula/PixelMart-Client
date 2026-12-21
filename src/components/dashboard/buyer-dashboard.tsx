@@ -26,6 +26,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuthSession } from "@/hooks/use-auth-session";
 import { getDashboardPathForRole } from "@/lib/auth-routes";
 import { API_BASE_URL } from "@/lib/public-api";
+import { EmptyStateCard, StatCard } from "@/components/dashboard/dashboard-ui";
+import { PackageCheck, Wallet } from "lucide-react";
 import {
   Download,
   LayoutDashboard,
@@ -715,26 +717,24 @@ export function BuyerDashboard() {
           {!loading && tab === "overview" && (
             <div className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {[
-                  ["Total purchases", overview?.totals?.totalPurchases ?? 0],
-                  ["Paid orders", overview?.totals?.totalPaidOrders ?? 0],
-                  ["Total spent", fmtMoney(overview?.totals?.totalAmountSpent, currency)],
-                  ["Downloadable products", overview?.totals?.downloadablePurchasedProducts ?? 0],
-                  ["Reviews submitted", overview?.totals?.totalReviewsSubmitted ?? 0],
-                ].map(([label, value]) => (
-                  <Card key={String(label)}>
-                    <CardHeader className="pb-2">
-                      <CardDescription>{label as string}</CardDescription>
-                      <CardTitle className="text-2xl">{String(value)}</CardTitle>
-                    </CardHeader>
-                  </Card>
-                ))}
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardDescription>Seller application</CardDescription>
-                    <CardTitle className="text-lg">
-                      {application === undefined ? "Loading..." : application ? <Badge tone={statusTone(application.status)}>{application.status}</Badge> : <Badge tone="neutral">NOT APPLIED</Badge>}
-                    </CardTitle>
+                <StatCard label="Total purchases" value={String(overview?.totals?.totalPurchases ?? 0)} icon={ShoppingBag} tone="blue" />
+                <StatCard label="Paid orders" value={String(overview?.totals?.totalPaidOrders ?? 0)} icon={PackageCheck} tone="emerald" />
+                <StatCard label="Total spent" value={fmtMoney(overview?.totals?.totalAmountSpent, currency)} icon={Wallet} tone="violet" description="Paid purchase total" />
+                <StatCard label="Downloadable products" value={String(overview?.totals?.downloadablePurchasedProducts ?? 0)} icon={Download} tone="slate" />
+                <StatCard label="Reviews submitted" value={String(overview?.totals?.totalReviewsSubmitted ?? 0)} icon={Star} tone="amber" />
+                <Card className="relative overflow-hidden">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="space-y-1.5">
+                        <CardDescription className="text-[13px] font-medium text-muted">Seller application</CardDescription>
+                        <div className="pt-1">
+                          {application === undefined ? <span className="text-sm text-muted">Loading...</span> : application ? <Badge tone={statusTone(application.status)}>{application.status}</Badge> : <Badge tone="neutral">NOT APPLIED</Badge>}
+                        </div>
+                      </div>
+                      <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand ring-1 ring-brand/10">
+                        <Store className="h-5 w-5" aria-hidden="true" />
+                      </div>
+                    </div>
                   </CardHeader>
                   <CardContent>
                     <Button size="sm" variant="outline" onClick={() => goTab("become-seller")}>
@@ -896,7 +896,7 @@ export function BuyerDashboard() {
                       </table>
                     </div>
 
-                    <div className="ml-auto max-w-sm space-y-2 rounded-md border border-border bg-surface-muted/30 p-4 text-sm">
+                    <div className="ml-auto max-w-sm space-y-2 rounded-xl border border-border/80 bg-surface-muted/10 p-4 sm:p-5 text-sm">
                       <div className="flex justify-between gap-4"><span className="text-muted">Subtotal</span><span className="font-medium text-foreground">{fmtMoney(selectedOrder.subtotal, selectedOrder.currency)}</span></div>
                       <div className="flex justify-between gap-4 border-t border-border pt-2"><span className="text-muted">Final total</span><span className="font-semibold text-foreground">{fmtMoney(selectedOrder.total, selectedOrder.currency)}</span></div>
                     </div>
@@ -941,10 +941,11 @@ export function BuyerDashboard() {
 
                   if (eligible.length === 0 && !loading) {
                     return (
-                      <div className="rounded-md border border-border bg-surface-muted/30 p-6 text-sm text-muted">
-                        <p className="font-medium text-foreground">No downloadable products yet</p>
-                        <p className="mt-1">When you complete a paid purchase, your eligible digital products will appear here.</p>
-                      </div>
+                      <EmptyStateCard
+                        icon={Download}
+                        title="No downloadable products yet"
+                        description="When you complete a paid purchase, your eligible digital products will appear here."
+                      />
                     );
                   }
 
@@ -1019,16 +1020,17 @@ export function BuyerDashboard() {
             ) : null}
             {myReviewsLoading ? <p className="text-sm text-muted">Loading reviews...</p> : null}
             {!myReviewsLoading && myReviews.length === 0 && !myReviewsError ? (
-              <div className="rounded-md border border-border bg-surface-muted/30 p-6 text-sm text-muted">
-                <p className="font-medium text-foreground">No reviews yet</p>
-                <p className="mt-1">After a verified paid purchase, you can submit a review from the product page.</p>
-              </div>
+              <EmptyStateCard
+                icon={Star}
+                title="No reviews yet"
+                description="After a verified paid purchase, you can submit a review from the product page."
+              />
             ) : null}
             {myReviews.map((r) => {
               const isEditing = editingReviewId === r.id;
               const busy = reviewActionId === r.id;
               return (
-                <div key={r.id} className="rounded-md border border-border p-4">
+                <div key={r.id} className="rounded-xl border border-border/80 bg-surface-muted/10 p-4 sm:p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="text-sm font-medium text-foreground">Product ID: <span className="font-mono text-xs">{r.productId}</span></p>
@@ -1117,7 +1119,7 @@ export function BuyerDashboard() {
                   ) : null}
 
                   {application ? (
-                    <div className="rounded-md border border-border bg-surface-muted/40 p-4 text-sm">
+                    <div className="rounded-xl border border-border/80 bg-surface-muted/10 p-4 sm:p-5 text-sm">
                       <p className="font-medium text-foreground">Current application</p>
                       <div className="mt-2 grid gap-2 sm:grid-cols-2">
                         <div><span className="text-muted">Store name:</span> <span className="text-foreground">{application.storeName}</span></div>
@@ -1277,5 +1279,8 @@ export function BuyerDashboard() {
     </DashboardSidebarProvider>
   );
 }
+
+
+
 
 

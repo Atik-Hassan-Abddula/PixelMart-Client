@@ -1,7 +1,8 @@
 ﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BarChart3, Boxes, CreditCard, LayoutDashboard, MessageSquare, Package, ShoppingBag, Store, Users } from "lucide-react";
+import { BarChart3, Boxes, Clock3, CreditCard, DollarSign, LayoutDashboard, MessageSquare, Package, PackageCheck, ShoppingBag, Store, UserCheck, Users } from "lucide-react";
+import { StatCard } from "@/components/dashboard/dashboard-ui";
 import { DashboardBrand, DashboardSidebar, DashboardSidebarContent, DashboardSidebarFooter, DashboardSidebarHeader, DashboardSidebarInset, DashboardSidebarGroupLabel, DashboardSidebarNav, DashboardSidebarProvider, DashboardSidebarTrigger, type DashboardNavItem } from "@/components/ui/dashboard-shell";
 import { useRouter } from "next/navigation";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -307,9 +308,14 @@ export function AdminDashboard() {
 
       {!loading && tab === "overview" && overview && (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[ ["Total users", overview.totals?.totalUsers], ["Sellers", overview.totals?.totalSellers], ["Buyers", overview.totals?.totalBuyers], ["Products", overview.totals?.totalProducts], ["Pending approvals", overview.totals?.pendingProductApprovals], ["Orders", overview.totals?.totalOrders], ["Paid orders", overview.totals?.paidOrders], ["Verified gross revenue", fmtMoney(overview.totals?.verifiedGrossRevenue, overview.totals?.currency || "USD")] ].map(([label, value]) => (
-            <Card key={String(label)}><CardHeader className="pb-2"><CardDescription>{label as string}</CardDescription><CardTitle className="text-2xl">{String(value ?? 0)}</CardTitle></CardHeader></Card>
-          ))}
+          <StatCard label="Total users" value={String(overview.totals?.totalUsers ?? 0)} icon={Users} tone="blue" />
+          <StatCard label="Sellers" value={String(overview.totals?.totalSellers ?? 0)} icon={Store} tone="violet" />
+          <StatCard label="Buyers" value={String(overview.totals?.totalBuyers ?? 0)} icon={UserCheck} tone="slate" />
+          <StatCard label="Products" value={String(overview.totals?.totalProducts ?? 0)} icon={Package} tone="amber" />
+          <StatCard label="Pending approvals" value={String(overview.totals?.pendingProductApprovals ?? 0)} icon={Clock3} tone="rose" description="Products awaiting review" />
+          <StatCard label="Orders" value={String(overview.totals?.totalOrders ?? 0)} icon={ShoppingBag} tone="blue" />
+          <StatCard label="Paid orders" value={String(overview.totals?.paidOrders ?? 0)} icon={PackageCheck} tone="emerald" />
+          <StatCard label="Verified gross revenue" value={fmtMoney(overview.totals?.verifiedGrossRevenue, overview.totals?.currency || "USD")} icon={DollarSign} tone="emerald" description="From paid orders" />
           <Card className="sm:col-span-2 xl:col-span-4">
             <CardHeader><CardTitle>Recent orders</CardTitle><CardDescription>Latest platform orders.</CardDescription></CardHeader>
             <CardContent className="overflow-x-auto">
@@ -471,13 +477,13 @@ export function AdminDashboard() {
             </div>
             <Pager page={orders.currentPage} totalPages={orders.totalPages} disabled={pagerDisabled} onPage={(p) => { setOrderPage(p); void load("orders", { page: p }); }} />
             {selectedOrder && (
-              <div className="mt-4 rounded-md border border-border bg-surface-muted/30 p-4 text-sm">
+              <div className="mt-4 rounded-xl border border-border/80 bg-surface-muted/10 p-4 sm:p-5 text-sm">
                 <div className="mb-2 flex items-center justify-between gap-3"><p className="font-medium text-foreground">Order details</p><Button size="sm" variant="ghost" onClick={() => setSelectedOrder(null)}>Close</Button></div>
                 <div className="grid gap-2 sm:grid-cols-2"><p><span className="text-muted">Order:</span> <span className="font-mono text-xs">{shortId(selectedOrder.id)}</span></p><p><span className="text-muted">Status:</span> {selectedOrder.paymentStatus}</p><p><span className="text-muted">Total:</span> {fmtMoney(selectedOrder.total, selectedOrder.currency || "USD")}</p><p><span className="text-muted">Items:</span> {selectedOrder.itemCount ?? "-"}</p><p><span className="text-muted">Created:</span> {fmtDate(selectedOrder.createdAt)}</p><p><span className="text-muted">Paid at:</span> {fmtDate(selectedOrder.paidAt)}</p></div>
                 <div className="mt-3">
                   <Button size="sm" variant="ghost" onClick={() => setShowOrderTechIds((v) => !v)}>{showOrderTechIds ? "Hide technical IDs" : "Show technical IDs"}</Button>
                   {showOrderTechIds && (
-                    <div className="mt-2 grid gap-2 rounded-md border border-border bg-surface p-3 text-xs sm:grid-cols-2">
+                    <div className="mt-2 grid gap-2 rounded-lg border border-border/80 bg-surface p-3 text-xs sm:grid-cols-2">
                       <p><span className="text-muted">Order ID:</span> <span className="font-mono break-all">{selectedOrder.id}</span></p>
                       <p><span className="text-muted">Buyer ID:</span> <span className="font-mono break-all">{selectedOrder.buyerId}</span></p>
                       <p><span className="text-muted">Payment ID:</span> <span className="font-mono break-all">{selectedOrder.paymentId ?? "-"}</span></p>
@@ -514,13 +520,13 @@ export function AdminDashboard() {
             </div>
             <Pager page={payments.currentPage} totalPages={payments.totalPages} disabled={pagerDisabled} onPage={(p) => { setPaymentPage(p); void load("payments", { page: p }); }} />
             {selectedPayment && (
-              <div className="mt-4 rounded-md border border-border bg-surface-muted/30 p-4 text-sm">
+              <div className="mt-4 rounded-xl border border-border/80 bg-surface-muted/10 p-4 sm:p-5 text-sm">
                 <div className="mb-2 flex items-center justify-between gap-3"><p className="font-medium text-foreground">Payment details (safe fields)</p><Button size="sm" variant="ghost" onClick={() => setSelectedPayment(null)}>Close</Button></div>
                 <div className="grid gap-2 sm:grid-cols-2"><p><span className="text-muted">Status:</span> {selectedPayment.status}</p><p><span className="text-muted">Provider:</span> {selectedPayment.provider ?? "-"}</p><p><span className="text-muted">Amount:</span> {fmtMoney(selectedPayment.amount, selectedPayment.currency || "USD")}</p><p><span className="text-muted">Currency:</span> {selectedPayment.currency || "USD"}</p><p><span className="text-muted">Created:</span> {fmtDate(selectedPayment.createdAt)}</p><p><span className="text-muted">Verified at:</span> {fmtDate(selectedPayment.verifiedAt)}</p><p><span className="text-muted">Paid at:</span> {fmtDate(selectedPayment.paidAt)}</p></div>
                 <div className="mt-3">
                   <Button size="sm" variant="ghost" onClick={() => setShowPaymentTechIds((v) => !v)}>{showPaymentTechIds ? "Hide technical IDs" : "Show technical IDs"}</Button>
                   {showPaymentTechIds && (
-                    <div className="mt-2 grid gap-2 rounded-md border border-border bg-surface p-3 text-xs sm:grid-cols-2">
+                    <div className="mt-2 grid gap-2 rounded-lg border border-border/80 bg-surface p-3 text-xs sm:grid-cols-2">
                       <p><span className="text-muted">Payment ID:</span> <span className="font-mono break-all">{selectedPayment.id}</span></p>
                       <p><span className="text-muted">Order ID:</span> <span className="font-mono break-all">{selectedPayment.orderId}</span></p>
                       <p><span className="text-muted">Buyer ID:</span> <span className="font-mono break-all">{selectedPayment.buyerId ?? "-"}</span></p>
@@ -586,6 +592,7 @@ export function AdminDashboard() {
     </DashboardSidebarProvider>
   );
 }
+
 
 
 

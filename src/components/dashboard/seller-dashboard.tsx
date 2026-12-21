@@ -24,6 +24,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuthSession } from "@/hooks/use-auth-session";
 import { getDashboardPathForRole } from "@/lib/auth-routes";
 import { API_BASE_URL } from "@/lib/public-api";
+import { StatCard } from "@/components/dashboard/dashboard-ui";
+import { Clock3, PackageCheck, TrendingUp, Users } from "lucide-react";
 import {
   BarChart3,
   DollarSign,
@@ -34,6 +36,7 @@ import {
   ShoppingBag,
   Store,
   Star,
+  Wallet,
 } from "lucide-react";
 
 type Tab =
@@ -880,23 +883,14 @@ export function SellerDashboard() {
           {!loading && tab === "overview" && overview && (
             <div className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {[
-                  ["Total products", overview.totals?.totalProducts ?? 0],
-                  ["Approved", overview.totals?.approvedProducts ?? 0],
-                  ["Pending review", overview.totals?.pendingProducts ?? 0],
-                  ["Units sold", overview.totals?.totalSoldUnits ?? 0],
-                  ["Gross sales", fmtMoney(overview.totals?.grossSales, currency)],
-                  ["Platform commission", fmtMoney(overview.totals?.platformCommission, currency)],
-                  ["Estimated earnings", fmtMoney(overview.totals?.estimatedSellerEarnings, currency)],
-                  ["Avg. rating", overview.totals?.averageProductRating == null ? "No reviews" : `${overview.totals.averageProductRating} (${overview.totals.reviewCount ?? 0})`],
-                ].map(([label, value]) => (
-                  <Card key={String(label)}>
-                    <CardHeader className="pb-2">
-                      <CardDescription>{label as string}</CardDescription>
-                      <CardTitle className="text-2xl">{String(value)}</CardTitle>
-                    </CardHeader>
-                  </Card>
-                ))}
+                <StatCard label="Total products" value={String(overview.totals?.totalProducts ?? 0)} icon={Package} tone="blue" />
+                <StatCard label="Approved" value={String(overview.totals?.approvedProducts ?? 0)} icon={PackageCheck} tone="emerald" />
+                <StatCard label="Pending review" value={String(overview.totals?.pendingProducts ?? 0)} icon={Clock3} tone="amber" />
+                <StatCard label="Units sold" value={String(overview.totals?.totalSoldUnits ?? 0)} icon={ShoppingBag} tone="violet" />
+                <StatCard label="Gross sales" value={fmtMoney(overview.totals?.grossSales, currency)} icon={DollarSign} tone="emerald" description="Realized gross sales" />
+                <StatCard label="Platform commission" value={fmtMoney(overview.totals?.platformCommission, currency)} icon={TrendingUp} tone="slate" description="Platform fee (10%)" />
+                <StatCard label="Estimated earnings" value={fmtMoney(overview.totals?.estimatedSellerEarnings, currency)} icon={DollarSign} tone="emerald" description="Net after commission" />
+                <StatCard label="Avg. rating" value={overview.totals?.averageProductRating == null ? "No reviews" : `${overview.totals.averageProductRating} (${overview.totals.reviewCount ?? 0})`} icon={Star} tone="amber" description={overview.totals?.averageProductRating == null ? "No ratings yet" : "Across product reviews"} />
               </div>
 
               <div className="grid gap-4 xl:grid-cols-2">
@@ -1096,18 +1090,18 @@ export function SellerDashboard() {
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-2 rounded-md border border-border p-4">
+                    <div className="space-y-2 rounded-xl border border-border/80 bg-surface-muted/10 p-4 sm:p-5">
                       <Label htmlFor="p-thumb">Thumbnail image * (JPEG/PNG/WebP, max 5MB)</Label>
                       <Input id="p-thumb" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" disabled={uploading !== null} onChange={(e) => { void handleUpload("thumbnail", e.target.files); e.currentTarget.value = ""; }} />
                       <p className="text-xs text-muted-2">{uploading === "thumbnail" ? "Uploading thumbnail..." : form.thumbnailName ? `Selected: ${form.thumbnailName}` : "No thumbnail uploaded."}</p>
                     </div>
-                    <div className="space-y-2 rounded-md border border-border p-4">
+                    <div className="space-y-2 rounded-xl border border-border/80 bg-surface-muted/10 p-4 sm:p-5">
                       <Label htmlFor="p-digital">Digital product file * (PDF/ZIP/EPUB/PSD, max 500MB)</Label>
                       <Input id="p-digital" type="file" accept=".pdf,.zip,.epub,.psd,application/pdf,application/zip,application/x-zip-compressed,application/epub+zip,image/vnd.adobe.photoshop,application/x-photoshop" disabled={uploading !== null} onChange={(e) => { void handleUpload("digital", e.target.files); e.currentTarget.value = ""; }} />
                       <p className="text-xs text-muted-2">{uploading === "digital" ? "Uploading digital file..." : form.digitalName ? `Selected: ${form.digitalName} (${form.fileType || "unknown"}, ${fmtBytes(form.fileSize)})` : "No digital file uploaded."}</p>
                       <p className="text-xs text-muted-2">The server validates file type/signature and uses stored metadata for product file type/size.</p>
                     </div>
-                    <div className="space-y-2 rounded-md border border-border p-4 sm:col-span-2">
+                    <div className="space-y-2 rounded-xl border border-border/80 bg-surface-muted/10 p-4 sm:p-5 sm:col-span-2">
                       <Label htmlFor="p-previews">Preview images (optional, up to 10, JPEG/PNG/WebP, max 10MB each)</Label>
                       <Input id="p-previews" type="file" multiple accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" disabled={uploading !== null} onChange={(e) => { void handleUpload("preview", e.target.files); e.currentTarget.value = ""; }} />
                       <p className="text-xs text-muted-2">{uploading === "preview" ? "Uploading preview image(s)..." : `${form.previewImageFileIds.length}/10 preview image(s) uploaded.`}</p>
@@ -1141,10 +1135,10 @@ export function SellerDashboard() {
           {!loading && tab === "orders" && (
             <div className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <Card><CardHeader className="pb-2"><CardDescription>Total unique customers</CardDescription><CardTitle className="text-2xl">{orderSummary?.totalUniqueCustomers ?? 0}</CardTitle></CardHeader></Card>
-                <Card><CardHeader className="pb-2"><CardDescription>Paid purchases</CardDescription><CardTitle className="text-2xl">{orderSummary?.totalPaidPurchases ?? 0}</CardTitle></CardHeader></Card>
-                <Card><CardHeader className="pb-2"><CardDescription>Refunded purchases</CardDescription><CardTitle className="text-2xl">{orderSummary?.totalRefundedPurchases ?? 0}</CardTitle></CardHeader></Card>
-                <Card><CardHeader className="pb-2"><CardDescription>Realized seller earnings</CardDescription><CardTitle className="text-2xl">{fmtMoney(orderSummary?.totalSellerEarningsFromPaidSales ?? 0, orderSummary?.currency || currency)}</CardTitle></CardHeader></Card>
+                <StatCard label="Total unique customers" value={String(orderSummary?.totalUniqueCustomers ?? 0)} icon={Users} tone="blue" />
+                <StatCard label="Paid purchases" value={String(orderSummary?.totalPaidPurchases ?? 0)} icon={PackageCheck} tone="emerald" />
+                <StatCard label="Refunded purchases" value={String(orderSummary?.totalRefundedPurchases ?? 0)} icon={Clock3} tone="rose" description="Refunded orders are not realized earnings" />
+                <StatCard label="Realized seller earnings" value={fmtMoney(orderSummary?.totalSellerEarningsFromPaidSales ?? 0, orderSummary?.currency || currency)} icon={DollarSign} tone="emerald" description="From paid sales" />
               </div>
 
               <Card>
@@ -1230,21 +1224,21 @@ export function SellerDashboard() {
                     {!orderDetailLoading && orderDetail && (
                       <div className="space-y-4">
                         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                          <div className="rounded-md border border-border p-4 text-sm">
+                          <div className="rounded-xl border border-border/80 bg-surface-muted/10 p-4 sm:p-5 text-sm">
                             <p className="font-medium text-foreground">Buyer information</p>
                             <div className="mt-2 space-y-1 text-muted"><p><span className="text-muted-2">Name:</span> <span className="text-foreground">{orderDetail.buyer.name}</span></p><p className="break-all"><span className="text-muted-2">Email:</span> <span className="text-foreground">{orderDetail.buyer.email || "Unavailable"}</span></p></div>
                           </div>
-                          <div className="rounded-md border border-border p-4 text-sm">
+                          <div className="rounded-xl border border-border/80 bg-surface-muted/10 p-4 sm:p-5 text-sm">
                             <p className="font-medium text-foreground">Order information</p>
                             <div className="mt-2 space-y-1 text-muted"><p><span className="text-muted-2">Order ID:</span> <span className="font-mono text-xs text-foreground">{orderDetail.orderId}</span></p><p><span className="text-muted-2">Purchase date:</span> <span className="text-foreground">{fmtDate(orderDetail.paidAt ?? orderDetail.createdAt)}</span></p><p><span className="text-muted-2">Payment status:</span> <Badge tone={statusTone(orderDetail.paymentStatus)}>{orderDetail.paymentStatus}</Badge></p></div>
                           </div>
-                          <div className="rounded-md border border-border p-4 text-sm">
+                          <div className="rounded-xl border border-border/80 bg-surface-muted/10 p-4 sm:p-5 text-sm">
                             <p className="font-medium text-foreground">Payment / refund</p>
                             <div className="mt-2 space-y-1 text-muted"><p><span className="text-muted-2">Payment status:</span> <span className="text-foreground">{orderDetail.payment?.status || orderDetail.paymentStatus}</span></p><p><span className="text-muted-2">Refunded:</span> <span className="text-foreground">{orderDetail.refund.isRefunded ? "Yes" : "No"}</span></p><p><span className="text-muted-2">Refunded at:</span> <span className="text-foreground">{fmtDate(orderDetail.refund.refundedAt)}</span></p></div>
                           </div>
                         </div>
 
-                        <div className="rounded-md border border-border p-4">
+                        <div className="rounded-xl border border-border/80 bg-surface-muted/10 p-4 sm:p-5">
                           <p className="text-sm font-medium text-foreground">Purchased product(s) (your items only)</p>
                           <div className="mt-3 overflow-x-auto">
                             <table className="w-full text-sm">
@@ -1269,11 +1263,11 @@ export function SellerDashboard() {
                         </div>
 
                         <div className="grid gap-4 md:grid-cols-2">
-                          <div className="rounded-md border border-border p-4 text-sm">
+                          <div className="rounded-xl border border-border/80 bg-surface-muted/10 p-4 sm:p-5 text-sm">
                             <p className="font-medium text-foreground">Seller earnings breakdown</p>
                             <div className="mt-2 space-y-1 text-muted"><p><span className="text-muted-2">Gross sales (your items):</span> <span className="text-foreground">{fmtMoney(orderDetail.sellerTotals.grossSales, orderDetail.currency)}</span></p><p><span className="text-muted-2">Platform commission:</span> <span className="text-foreground">{fmtMoney(orderDetail.sellerTotals.platformCommission, orderDetail.currency)}</span></p><p><span className="text-muted-2">Net earnings:</span> <span className="text-foreground">{fmtMoney(orderDetail.sellerTotals.netEarnings, orderDetail.currency)}</span></p><p><span className="text-muted-2">Realized:</span> <span className="text-foreground">{orderDetail.sellerTotals.earningsRealized ? "Yes (PAID)" : "No (not a realized paid sale)"}</span></p></div>
                           </div>
-                          <div className="rounded-md border border-border p-4 text-sm">
+                          <div className="rounded-xl border border-border/80 bg-surface-muted/10 p-4 sm:p-5 text-sm">
                             <p className="font-medium text-foreground">Notes</p>
                             <p className="mt-2 text-muted">{orderDetail.refund.note}</p>
                             <p className="mt-2 text-xs text-muted-2">Only your items from this order are shown. Buyer contact is limited to name/email for order fulfillment context.</p>
@@ -1290,10 +1284,10 @@ export function SellerDashboard() {
           {!loading && tab === "earnings" && earnings && (
             <div className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <Card><CardHeader className="pb-2"><CardDescription>Gross sales (realized)</CardDescription><CardTitle className="text-2xl">{fmtMoney(earnings.realized.grossSales, earnings.currency)}</CardTitle></CardHeader></Card>
-                <Card><CardHeader className="pb-2"><CardDescription>Platform commission</CardDescription><CardTitle className="text-2xl">{fmtMoney(earnings.realized.platformCommission, earnings.currency)}</CardTitle></CardHeader></Card>
-                <Card><CardHeader className="pb-2"><CardDescription>Net earnings (estimated)</CardDescription><CardTitle className="text-2xl">{fmtMoney(earnings.realized.netEarnings, earnings.currency)}</CardTitle></CardHeader></Card>
-                <Card><CardHeader className="pb-2"><CardDescription>Paid orders / units</CardDescription><CardTitle className="text-2xl">{earnings.realized.orderCount} / {earnings.realized.unitsSold}</CardTitle></CardHeader></Card>
+                <StatCard label="Gross sales (realized)" value={fmtMoney(earnings.realized.grossSales, earnings.currency)} icon={DollarSign} tone="emerald" />
+                <StatCard label="Platform commission" value={fmtMoney(earnings.realized.platformCommission, earnings.currency)} icon={TrendingUp} tone="slate" description="Platform fee (10%)" />
+                <StatCard label="Net earnings (estimated)" value={fmtMoney(earnings.realized.netEarnings, earnings.currency)} icon={Wallet} tone="emerald" description="Net after commission" />
+                <StatCard label="Paid orders / units" value={`${earnings.realized.orderCount} / ${earnings.realized.unitsSold}`} icon={ShoppingBag} tone="blue" description="Paid orders / units sold" />
               </div>
               <Alert>
                 <AlertTitle>Payout status</AlertTitle>
@@ -1489,7 +1483,7 @@ export function SellerDashboard() {
                     </div>
                   ) : null}
 
-                  <div className="rounded-md border border-border bg-surface-muted/40 p-4 text-sm">
+                  <div className="rounded-xl border border-border/80 bg-surface-muted/10 p-4 sm:p-5 text-sm">
                     <p className="font-medium text-foreground">Read-only / limitations</p>
                     <ul className="mt-2 list-disc space-y-1 pl-5 text-muted">
                       <li>No seller store-profile update API is exposed by the current backend; editing is not available here.</li>
@@ -1522,6 +1516,10 @@ export function SellerDashboard() {
     </DashboardSidebarProvider>
   );
 }
+
+
+
+
 
 
 
