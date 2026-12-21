@@ -6,6 +6,7 @@ import { WishlistProvider } from "@/components/wishlist/wishlist-provider";
 import { AiFloatingButton } from "@/components/ai/ai-floating-button";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { InitialLoadingScreen } from "@/components/ui/initial-loading-screen";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { AppToaster } from "@/components/theme/app-toaster";
 import "./globals.css";
@@ -30,6 +31,11 @@ export const metadata: Metadata = {
   },
   description:
     "PixelMart is a premium digital marketplace where creators sell quality digital products and buyers discover assets they can trust.",
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    apple: [{ url: "/apple-icon" }],
+    shortcut: ["/icon.svg"],
+  },
 };
 
 const themeInitScript = `
@@ -63,6 +69,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
+        <InitialLoadingScreen />
         <ThemeProvider>
           <CartProvider>
             <WishlistProvider>
