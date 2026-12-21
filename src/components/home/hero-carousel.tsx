@@ -55,7 +55,7 @@ const SLIDES: Slide[] = [
       heading: "text-white",
       body: "text-slate-300",
       primaryCta: "bg-brand text-white hover:bg-brand-hover shadow-sm",
-      secondaryCta: "border-white/15 bg-white/[0.03] text-slate-100 hover:bg-white/[0.08]",
+      secondaryCta: "border-white/25 bg-white/[0.08] text-white hover:bg-white/[0.14] hover:border-white/40",
       accentLine: "bg-blue-400/70",
       imageFrame: "border-white/10 bg-[#111827]",
       imageOverlay: "from-[#0b1220] via-[#0b1220]/10 to-transparent",
@@ -81,7 +81,7 @@ const SLIDES: Slide[] = [
       heading: "text-stone-50",
       body: "text-stone-300",
       primaryCta: "bg-stone-100 text-stone-900 hover:bg-white shadow-sm",
-      secondaryCta: "border-white/15 bg-white/[0.03] text-stone-100 hover:bg-white/[0.08]",
+      secondaryCta: "border-white/25 bg-white/[0.08] text-stone-50 hover:bg-white/[0.14] hover:border-white/40",
       accentLine: "bg-stone-300/70",
       imageFrame: "border-white/10 bg-[#292524]",
       imageOverlay: "from-[#1a1917] via-[#1a1917]/10 to-transparent",
@@ -107,7 +107,7 @@ const SLIDES: Slide[] = [
       heading: "text-white",
       body: "text-slate-300",
       primaryCta: "bg-violet-500 text-white hover:bg-violet-400 shadow-sm",
-      secondaryCta: "border-white/15 bg-white/[0.03] text-slate-100 hover:bg-white/[0.08]",
+      secondaryCta: "border-white/25 bg-white/[0.08] text-white hover:bg-white/[0.14] hover:border-white/40",
       accentLine: "bg-violet-400/70",
       imageFrame: "border-violet-200/10 bg-[#1f1631]",
       imageOverlay: "from-[#160f24] via-[#160f24]/10 to-transparent",
@@ -133,7 +133,7 @@ const SLIDES: Slide[] = [
       heading: "text-white",
       body: "text-slate-300",
       primaryCta: "bg-white text-slate-900 hover:bg-slate-100 shadow-sm",
-      secondaryCta: "border-white/15 bg-white/[0.03] text-slate-100 hover:bg-white/[0.08]",
+      secondaryCta: "border-white/25 bg-white/[0.08] text-white hover:bg-white/[0.14] hover:border-white/40",
       accentLine: "bg-teal-400/70",
       imageFrame: "border-white/10 bg-[#111827]",
       imageOverlay: "from-[#0f172a] via-[#0f172a]/10 to-transparent",
@@ -243,7 +243,7 @@ export function HeroCarousel() {
 
                   <div className="relative grid h-full grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
                     {/* Left: content */}
-                    <div className="relative z-10 flex items-center px-6 py-6 pb-7 sm:px-8 sm:py-8 lg:px-14 lg:py-10 xl:px-16">
+                    <div className="relative z-10 flex items-center px-6 py-6 pb-10 sm:px-8 sm:py-8 sm:pb-10 lg:px-14 lg:py-10 lg:pb-12 xl:px-16">
                       <div className="max-w-[560px]">
                         <div className="flex items-center gap-3">
                           <span className={`inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] ${slide.theme.eyebrow}`}>
@@ -273,7 +273,7 @@ export function HeroCarousel() {
                           />
                         </div>
 
-                        <div className={`${slide.id === "featured-products" ? "mt-2.5 sm:mt-3" : "mt-3 sm:mt-4"} flex flex-wrap items-center gap-3`}>
+                        <div className={`${slide.id === "featured-products" ? "mt-3 sm:mt-4" : "mt-4 sm:mt-5"} flex flex-wrap items-center gap-3 sm:gap-4 pb-1`}>
                           <Link
                             href={slide.ctaHref}
                             className={`inline-flex h-11 items-center justify-center rounded-md px-6 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 ${slide.theme.primaryCta}`}
@@ -284,7 +284,7 @@ export function HeroCarousel() {
                           {slide.secondaryCtaText && slide.secondaryCtaHref ? (
                             <Link
                               href={slide.secondaryCtaHref}
-                              className={`hidden h-11 items-center justify-center rounded-md border px-6 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 lg:inline-flex ${slide.theme.secondaryCta}`}
+                              className={`inline-flex h-11 items-center justify-center rounded-md border px-6 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${slide.theme.secondaryCta}`}
                             >
                               {slide.secondaryCtaText}
                             </Link>
