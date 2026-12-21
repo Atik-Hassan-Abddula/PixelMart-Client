@@ -14,6 +14,7 @@ const footerGroups = [
     title: "Company",
     links: [
       { label: "About", href: "/about" },
+      { label: "FAQ", href: "/faq" },
       { label: "Contact", href: "/contact" },
       { label: "Sign in", href: "/login" },
       { label: "Create account", href: "/register" },
