@@ -103,8 +103,8 @@ export default function Home() {
       </section>
 
       {/* Categories */}
-      <section id="categories" className="bg-surface py-14 sm:py-16 scroll-mt-20">
-        <div className="container-shell">
+      <section id="categories" className="bg-surface py-12 sm:py-14 scroll-mt-20">
+        <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12">
           <Reveal>
             <SectionHeading
               eyebrow="Categories"

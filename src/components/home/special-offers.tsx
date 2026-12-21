@@ -21,7 +21,7 @@ export function SpecialOffers() {
       .then((res) => {
         if (cancelled) return;
         const discounted = res.products.filter((p) => typeof p.discountPrice === "number" && p.discountPrice < p.regularPrice);
-        setProducts(discounted.slice(0, 4));
+        setProducts(discounted.slice(0, 3));
         setError(null);
         setLoading(false);
       })
@@ -43,8 +43,8 @@ export function SpecialOffers() {
       />
       <div className="mt-8">
         {loading ? (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => (
+          <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="overflow-hidden rounded-xl border border-border bg-surface">
                 <Skeleton className="aspect-[4/3] w-full rounded-none" />
                 <div className="space-y-3 p-5"><Skeleton className="h-4 w-24" /><Skeleton className="h-5 w-full" /><Skeleton className="h-4 w-4/5" /></div>
@@ -65,7 +65,7 @@ export function SpecialOffers() {
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">Discounted products will appear here when sellers add active offers.</p>
           </div>
         ) : (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
             {products.map((p) => <ProductCard key={p.id} product={p} />)}
           </div>
         )}

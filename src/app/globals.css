@@ -1,31 +1,33 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   /* Brand */
-  --brand: #1d4ed8;
-  --brand-hover: #1e40af;
+  --brand: #2563eb;
+  --brand-hover: #1d4ed8;
   --brand-soft: #eff6ff;
   --brand-ink: #1e3a8a;
 
   /* Surfaces */
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #f7f8fa;
+  --foreground: #111827;
   --surface: #ffffff;
-  --surface-muted: #f1f5f9;
-  --surface-inverse: #0b1220;
+  --surface-muted: #f3f5f7;
+  --surface-inverse: #0f172a;
 
   /* Text */
-  --muted: #475569;
-  --muted-2: #64748b;
-  --muted-foreground: #64748b;
+  --muted: #4b5563;
+  --muted-2: #6b7280;
+  --muted-foreground: #6b7280;
   --on-inverse: #f8fafc;
   --on-inverse-muted: #cbd5e1;
 
   /* Borders */
-  --border: #e2e8f0;
+  --border: #e5e7eb;
   --border-strong: #cbd5e1;
   --input: #cbd5e1;
-  --ring: #2563eb;
+  --ring: #3b82f6;
 
   /* States */
   --success: #059669;
@@ -37,15 +39,15 @@
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
 
-  /* shadcn-compatible aliases (mapped to Phase 1 palette) */
+  /* shadcn-compatible aliases (mapped to PixelMart palette) */
   --card: #ffffff;
-  --card-foreground: #0f172a;
+  --card-foreground: #111827;
   --popover: #ffffff;
-  --popover-foreground: #0f172a;
-  --primary: #1d4ed8;
+  --popover-foreground: #111827;
+  --primary: #2563eb;
   --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
+  --secondary: #f3f5f7;
+  --secondary-foreground: #111827;
   --accent: #eff6ff;
   --accent-foreground: #1e3a8a;
 
@@ -57,10 +59,66 @@
   --radius-xl: 1.25rem;
   --shadow-xs: 0 1px 2px 0 rgb(15 23 42 / 0.04);
   --shadow-sm: 0 1px 3px 0 rgb(15 23 42 / 0.06), 0 1px 2px -1px rgb(15 23 42 / 0.06);
-  --shadow-md: 0 8px 24px -12px rgb(15 23 42 / 0.18), 0 2px 6px -2px rgb(15 23 42 / 0.06);
+  --shadow-md: 0 8px 24px -12px rgb(15 23 42 / 0.16), 0 2px 6px -2px rgb(15 23 42 / 0.06);
 
   /* Layout */
   --container: 1200px;
+  color-scheme: light;
+}
+
+.dark {
+  /* Brand */
+  --brand: #5b8cff;
+  --brand-hover: #7aa2ff;
+  --brand-soft: rgba(91, 140, 255, 0.14);
+  --brand-ink: #dbeafe;
+
+  /* Surfaces */
+  --background: #111827;
+  --foreground: #e5e7eb;
+  --surface: #182235;
+  --surface-muted: #1d2a40;
+  --surface-inverse: #f8fafc;
+
+  /* Text */
+  --muted: #a8b4c6;
+  --muted-2: #8f9db2;
+  --muted-foreground: #9aa8bc;
+  --on-inverse: #111827;
+  --on-inverse-muted: #475569;
+
+  /* Borders */
+  --border: #2a3850;
+  --border-strong: #3a4b66;
+  --input: #3a4b66;
+  --ring: #6b93ff;
+
+  /* States */
+  --success: #34d399;
+  --success-soft: rgba(16, 185, 129, 0.12);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.12);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.12);
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+
+  /* shadcn-compatible aliases */
+  --card: #182235;
+  --card-foreground: #e5e7eb;
+  --popover: #182235;
+  --popover-foreground: #e5e7eb;
+  --primary: #5b8cff;
+  --primary-foreground: #ffffff;
+  --secondary: #1d2a40;
+  --secondary-foreground: #e5e7eb;
+  --accent: rgba(91, 140, 255, 0.14);
+  --accent-foreground: #dbeafe;
+
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.18);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.24), 0 1px 2px -1px rgb(0 0 0 / 0.2);
+  --shadow-md: 0 10px 28px -14px rgb(0 0 0 / 0.42), 0 2px 8px -2px rgb(0 0 0 / 0.2);
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -100,8 +158,8 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter), var(--font-hind-siliguri), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
@@ -125,10 +183,25 @@ html {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
-    "Segoe UI", sans-serif;
-  line-height: 1.5;
+  font-family: var(--font-inter), var(--font-hind-siliguri), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  line-height: 1.6;
+  letter-spacing: -0.003em;
   text-rendering: optimizeLegibility;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+p {
+  line-height: 1.7;
+}
+
+button, input, select, textarea {
+  font: inherit;
 }
 
 a {
@@ -146,9 +219,14 @@ svg {
   color: #1e3a8a;
 }
 
+.dark ::selection {
+  background: rgba(91, 140, 255, 0.28);
+  color: #eff6ff;
+}
+
 /* Visible focus for keyboard users */
 :where(a, button, input, select, textarea, [role="button"]):focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
@@ -177,6 +255,9 @@ svg {
   .reveal {
     opacity: 1 !important;
     transform: none !important;
+    transition: none !important;
+  }
+  body {
     transition: none !important;
   }
 }

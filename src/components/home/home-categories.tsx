@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Layers, Palette, PenTool, Code2, BookOpen, Image as ImageIcon, Shapes, type LucideIcon } from "lucide-react";
+import { ArrowRight, Layers, Palette, PenTool, Code2, BookOpen, Image as ImageIcon, Shapes, type LucideIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Card } from "@/components/ui/card";
 import { getPublicCategories, type PublicCategory } from "@/lib/public-api";
 
 const iconBySlug: Record<string, LucideIcon> = {
@@ -68,12 +69,12 @@ export function HomeCategories() {
     return (
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="rounded-xl border border-border bg-background p-6">
+          <Card key={i} className="border-border/80 bg-background p-6 shadow-xs">
             <Skeleton className="h-11 w-11 rounded-lg" />
             <Skeleton className="mt-5 h-5 w-40" />
             <Skeleton className="mt-2 h-4 w-full" />
             <Skeleton className="mt-2 h-4 w-2/3" />
-          </div>
+          </Card>
         ))}
       </div>
     );
@@ -108,23 +109,23 @@ export function HomeCategories() {
           <Link
             key={category.id}
             href={`/products?category=${encodeURIComponent(category.id)}`}
-            className="group rounded-xl border border-border bg-background p-6 shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-sm focus-visible:outline-none"
+            className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl"
           >
-            <div className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-brand-soft text-brand">
-              <Icon className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <h3 className="mt-5 text-base font-semibold text-foreground group-hover:text-brand">
-              {category.name}
-            </h3>
-            <p className="mt-2 text-sm leading-6 text-muted">
-              Explore {category.name.toLowerCase()} from verified PixelMart creators.
-            </p>
-            <span className="mt-4 inline-flex items-center text-sm font-medium text-brand">
-              Browse category
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="ml-1 h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14m-6-5 5 5-5 5" />
-              </svg>
-            </span>
+            <Card className="flex min-h-[176px] h-full flex-col border-border/80 bg-background p-6 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/20 hover:shadow-sm">
+              <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-brand-soft text-brand ring-1 ring-brand/10">
+                <Icon className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <h3 className="mt-5 text-lg font-semibold tracking-tight text-foreground transition-colors group-hover:text-brand">
+                {category.name}
+              </h3>
+              <p className="mt-2 text-sm leading-6 text-muted">
+                Explore {category.name.toLowerCase()} from verified PixelMart creators.
+              </p>
+              <span className="mt-auto inline-flex items-center gap-2 pt-5 text-sm font-medium text-brand">
+                Browse category
+                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
+              </span>
+            </Card>
           </Link>
         );
       })}

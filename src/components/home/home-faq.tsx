@@ -1,7 +1,7 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type FaqItem = { question: string; answer: React.ReactNode };
@@ -31,7 +31,7 @@ const faqs: FaqItem[] = [
     answer: (
       <p>
         After successful payment verification, eligible buyers can access secure downloads from the <span className="font-medium text-foreground">Buyer Dashboard</span> (My Downloads).
-        Downloads are available only for paid purchases and are served through PixelMart’s protected download flow.
+        Downloads are available only for paid purchases and are served through PixelMart&apos;s protected download flow.
       </p>
     ),
   },
@@ -48,7 +48,7 @@ const faqs: FaqItem[] = [
     question: "How can I become a seller?",
     answer: (
       <p>
-        Sign in as a buyer and open the <span className="font-medium text-foreground">Buyer Dashboard</span>. From the “Become a Seller” section, submit a seller application.
+        Sign in as a buyer and open the <span className="font-medium text-foreground">Buyer Dashboard</span>. From the &quot;Become a Seller&quot; section, submit a seller application.
         An admin reviews the application and can approve or reject it. Approved accounts receive seller access.
       </p>
     ),
@@ -57,7 +57,7 @@ const faqs: FaqItem[] = [
     question: "How much commission does PixelMart charge?",
     answer: (
       <p>
-        PixelMart’s current implementation uses a <span className="font-medium text-foreground">10% platform commission</span> and a <span className="font-medium text-foreground">90% seller share</span> for realized eligible sales.
+        PixelMart&apos;s current implementation uses a <span className="font-medium text-foreground">10% platform commission</span> and a <span className="font-medium text-foreground">90% seller share</span> for realized eligible sales.
         Seller earnings shown in the dashboard are calculated using this rule.
       </p>
     ),
@@ -104,63 +104,87 @@ export function HomeFaq() {
   const [openIndex, setOpenIndex] = useState<number>(0);
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <div className="text-center">
-        <p className="text-sm font-semibold uppercase tracking-wide text-brand">FAQ</p>
-        <h2 className="mt-3 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl lg:text-4xl">
-          Frequently Asked Questions
-        </h2>
-        <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-muted sm:text-base">
-          Find answers to common questions about buying, selling, and using PixelMart.
-        </p>
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-start lg:gap-10">
+      {/* Left: image */}
+      <div className="relative overflow-hidden rounded-2xl border border-border bg-surface-muted shadow-xs">
+        <div className="relative h-64 sm:h-80 lg:min-h-[620px]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1200&q=80"
+            alt="Customer shopping digital products on a laptop"
+            className="absolute inset-0 h-full w-full object-cover"
+            loading="lazy"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0b1220]/70 via-[#0b1220]/10 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 p-6 sm:p-7">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/75">Need help?</p>
+            <h3 className="mt-2 max-w-xs text-xl font-semibold tracking-tight text-white sm:text-2xl">
+              Answers before you buy or sell.
+            </h3>
+            <p className="mt-2 max-w-sm text-sm leading-6 text-white/80">
+              Clear guidance for purchases, downloads, seller applications, and platform policies.
+            </p>
+          </div>
+        </div>
       </div>
 
-      <div className="mt-10 space-y-3">
-        {faqs.map((item, index) => {
-          const isOpen = openIndex === index;
-          const buttonId = `faq-button-${index}`;
-          const panelId = `faq-panel-${index}`;
-          return (
-            <div key={item.question} className="rounded-xl border border-border bg-surface shadow-xs">
-              <h3>
-                <button
-                  id={buttonId}
-                  type="button"
-                  aria-expanded={isOpen}
-                  aria-controls={panelId}
-                  onClick={() => setOpenIndex((prev) => (prev === index ? -1 : index))}
-                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left sm:px-6"
-                >
-                  <span className="text-sm font-semibold text-foreground sm:text-base">{item.question}</span>
-                  <span
-                    className={cn(
-                      "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-background text-muted transition-transform duration-200",
-                      isOpen && "rotate-180 text-brand"
-                    )}
-                    aria-hidden="true"
+      {/* Right: FAQ */}
+      <div>
+        <p className="text-sm font-semibold uppercase tracking-wide text-brand">FAQ</p>
+        <h2 className="mt-3 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          Frequently Asked Questions
+        </h2>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-muted sm:text-base">
+          Find answers to common questions about buying, selling, and using PixelMart.
+        </p>
+
+        <div className="mt-8 space-y-3">
+          {faqs.map((item, index) => {
+            const isOpen = openIndex === index;
+            const buttonId = `faq-button-${index}`;
+            const panelId = `faq-panel-${index}`;
+            return (
+              <div key={item.question} className="rounded-xl border border-border bg-surface shadow-xs">
+                <h3>
+                  <button
+                    id={buttonId}
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => setOpenIndex((prev) => (prev === index ? -1 : index))}
+                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left"
                   >
-                    <ChevronDown className="h-4 w-4" />
-                  </span>
-                </button>
-              </h3>
-              <div
-                id={panelId}
-                role="region"
-                aria-labelledby={buttonId}
-                className={cn(
-                  "grid transition-[grid-template-rows] duration-200 ease-out",
-                  isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
-                )}
-              >
-                <div className="overflow-hidden">
-                  <div className="border-t border-border px-5 py-4 text-sm leading-7 text-muted sm:px-6">
-                    {item.answer}
+                    <span className="text-sm font-semibold text-foreground sm:text-[15px]">{item.question}</span>
+                    <span
+                      className={cn(
+                        "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-background text-muted transition-colors duration-200",
+                        isOpen && "border-brand/30 bg-brand-soft text-brand"
+                      )}
+                      aria-hidden="true"
+                    >
+                      {isOpen ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                    </span>
+                  </button>
+                </h3>
+                <div
+                  id={panelId}
+                  role="region"
+                  aria-labelledby={buttonId}
+                  className={cn(
+                    "grid transition-[grid-template-rows] duration-200 ease-out",
+                    isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+                  )}
+                >
+                  <div className="overflow-hidden">
+                    <div className="border-t border-border px-5 py-4 text-sm leading-7 text-muted">
+                      {item.answer}
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
     </div>
   );
