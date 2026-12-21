@@ -7,6 +7,7 @@ import { AiFloatingButton } from "@/components/ai/ai-floating-button";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { InitialLoadingScreen } from "@/components/ui/initial-loading-screen";
+import { RouteTransitionIndicator } from "@/components/ui/route-transition-indicator";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { AppToaster } from "@/components/theme/app-toaster";
 import "./globals.css";
@@ -70,6 +71,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         <InitialLoadingScreen />
+        <Suspense fallback={null}>
+          <RouteTransitionIndicator />
+        </Suspense>
         <ThemeProvider>
           <CartProvider>
             <WishlistProvider>
