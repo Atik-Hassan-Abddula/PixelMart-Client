@@ -359,7 +359,7 @@ export function ProductsExplorer() {
 
       <div className="mt-8">
         {loading ? (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className="overflow-hidden rounded-xl border border-border bg-surface">
                 <Skeleton className="aspect-[4/3] w-full rounded-none" />
@@ -402,7 +402,7 @@ export function ProductsExplorer() {
               <p className="text-sm text-muted-2">Page {data.currentPage} of {Math.max(data.totalPages, 1)}</p>
             </div>
 
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
               {data.products.map((product) => <ProductCard key={product.id} product={product} />)}
             </div>
 

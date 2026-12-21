@@ -98,7 +98,7 @@ export function FeaturedAndRecentProducts() {
             title="New arrivals"
             description="More recently approved products you may have missed."
           />
-          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-10 grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
             {recent.map((p) => <ProductCard key={p.id} product={p} />)}
           </div>
         </section>
