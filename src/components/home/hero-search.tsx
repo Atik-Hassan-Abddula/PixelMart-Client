@@ -1,12 +1,20 @@
-"use client";
+﻿"use client";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
-export function HeroSearch() {
+type HeroSearchProps = {
+  className?: string;
+  inputClassName?: string;
+  buttonClassName?: string;
+  iconClassName?: string;
+};
+
+export function HeroSearch({ className, inputClassName, buttonClassName, iconClassName }: HeroSearchProps) {
   const router = useRouter();
   const [value, setValue] = useState("");
 
@@ -17,20 +25,20 @@ export function HeroSearch() {
   };
 
   return (
-    <form onSubmit={onSubmit} className="mt-8 flex w-full max-w-xl flex-col gap-3 sm:flex-row">
+    <form onSubmit={onSubmit} className={cn("flex w-full max-w-xl flex-col gap-3 sm:flex-row", className)}>
       <div className="relative flex-1">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-2" aria-hidden="true" />
+        <Search className={cn("pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-2", iconClassName)} aria-hidden="true" />
         <Input
           type="search"
           name="search"
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder="Search products, tags, or creators' assets..."
-          className="h-12 bg-surface pl-10"
+          className={cn("h-12 bg-surface pl-10", inputClassName)}
           aria-label="Search digital products"
         />
       </div>
-      <Button type="submit" size="lg" className="h-12 sm:px-6">
+      <Button type="submit" size="lg" className={cn("h-12 sm:px-6", buttonClassName)}>
         Search
       </Button>
     </form>

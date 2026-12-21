@@ -11,7 +11,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 
 function ProductGridSkeleton({ count = 6 }: { count?: number }) {
   return (
-    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="overflow-hidden rounded-xl border border-border bg-surface">
           <Skeleton className="aspect-[4/3] w-full rounded-none" />
@@ -66,8 +66,8 @@ export function FeaturedAndRecentProducts() {
         <SectionHeading
           eyebrow="Featured products"
           title="Fresh digital products from the marketplace"
-          description="Real approved listings from PixelMart creators. This section highlights the newest approved products (no manual curation field exists yet)."
-          actions={<Link href="/products?sort=newest" className="text-sm font-medium text-brand hover:text-brand-hover">View all products</Link>}
+          description="Real approved listings from PixelMart creators. This section highlights the newest approved products."
+          actions={<Link href="/products?sort=newest" className="text-sm font-medium text-brand hover:text-brand-hover">View All Products</Link>}
         />
         <div className="mt-10">
           {loading ? <ProductGridSkeleton count={6} /> : error ? (
@@ -84,7 +84,7 @@ export function FeaturedAndRecentProducts() {
               <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">Approved product listings will appear here as creators publish to the marketplace.</p>
             </div>
           ) : (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
               {featured.map((p) => <ProductCard key={p.id} product={p} />)}
             </div>
           )}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { HeroSearch } from "@/components/home/hero-search";
 
 type SlideTheme = {
   panel: string;
@@ -218,7 +219,7 @@ export function HeroCarousel() {
     >
       <div className="w-full">
         <div
-          className={`relative flex h-[344px] flex-col overflow-hidden border-y border-white/[0.06] shadow-sm sm:h-[400px] lg:h-[450px] ${activeSlide.theme.panel}`}
+          className={`relative flex h-[400px] flex-col overflow-hidden border-y border-white/[0.06] shadow-sm sm:h-[440px] lg:h-[480px] ${activeSlide.theme.panel}`}
           onTouchStart={onTouchStart}
           onTouchMove={onTouchMove}
           onTouchEnd={onTouchEnd}
@@ -242,7 +243,7 @@ export function HeroCarousel() {
 
                   <div className="relative grid h-full grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
                     {/* Left: content */}
-                    <div className="relative z-10 flex items-center px-6 py-7 sm:px-8 sm:py-8 lg:px-14 xl:px-16">
+                    <div className="relative z-10 flex items-center px-6 py-6 pb-7 sm:px-8 sm:py-8 lg:px-14 lg:py-10 xl:px-16">
                       <div className="max-w-[560px]">
                         <div className="flex items-center gap-3">
                           <span className={`inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] ${slide.theme.eyebrow}`}>
@@ -251,7 +252,7 @@ export function HeroCarousel() {
                           <span className={`hidden h-px w-10 sm:block ${slide.theme.accentLine}`} aria-hidden="true" />
                         </div>
 
-                        <p className={`mt-4 text-[11px] font-semibold uppercase tracking-[0.22em] ${slide.theme.counter}`}>
+                        <p className={`${slide.id === "featured-products" ? "hidden" : "mt-4 hidden text-[11px] font-semibold uppercase tracking-[0.22em] sm:block"} ${slide.id === "featured-products" ? "" : slide.theme.counter}`}>
                           PixelMart Collection
                         </p>
 
@@ -259,11 +260,20 @@ export function HeroCarousel() {
                           {slide.title}
                         </h1>
 
-                        <p className={`mt-4 max-w-[460px] text-sm leading-7 sm:text-[15px] sm:leading-7 ${slide.theme.body}`}>
+                        <p className={`${slide.id === "featured-products" ? "mt-3" : "mt-4"} max-w-[460px] text-sm leading-7 sm:text-[15px] sm:leading-7 ${slide.theme.body}`}>
                           {slide.description}
                         </p>
 
-                        <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-7">
+                        <div className={`${slide.id === "featured-products" ? "mt-3 sm:mt-4" : "mt-4 sm:mt-5"} max-w-xl`}>
+                          <HeroSearch
+                            className="max-w-xl flex-row gap-2"
+                            iconClassName="text-slate-300"
+                            inputClassName="h-10 border-white/15 bg-white/10 pl-9 text-sm text-white placeholder:text-slate-300/80 backdrop-blur-sm focus-visible:ring-white/30 sm:h-11 sm:pl-10"
+                            buttonClassName="h-10 shrink-0 px-4 text-sm bg-white text-slate-900 hover:bg-slate-100 sm:h-11 sm:px-5"
+                          />
+                        </div>
+
+                        <div className={`${slide.id === "featured-products" ? "mt-2.5 sm:mt-3" : "mt-3 sm:mt-4"} flex flex-wrap items-center gap-3`}>
                           <Link
                             href={slide.ctaHref}
                             className={`inline-flex h-11 items-center justify-center rounded-md px-6 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 ${slide.theme.primaryCta}`}
@@ -358,7 +368,6 @@ export function HeroCarousel() {
                     />
                   ))}
                 </div>
-                <span className="hidden text-xs text-white/50 sm:inline">{activeSlide.eyebrow}</span>
               </div>
 
               <div className="flex items-center gap-3">

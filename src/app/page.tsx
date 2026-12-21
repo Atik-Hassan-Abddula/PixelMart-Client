@@ -1,6 +1,5 @@
 ﻿import { BecomeSellerHomeCta } from "@/components/seller/become-seller-home-cta";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { HeroSearch } from "@/components/home/hero-search";
 import { HeroCarousel } from "@/components/home/hero-carousel";
 import { HomeCategories } from "@/components/home/home-categories";
 import { FeaturedAndRecentProducts } from "@/components/home/home-products";
@@ -50,28 +49,6 @@ export default function Home() {
       {/* Hero Carousel */}
       <HeroCarousel />
 
-      {/* Search / value strip */}
-      <section className="border-b border-border bg-surface" aria-label="Search products">
-        <div className="container-shell py-6 sm:py-7">
-          <div className="mx-auto max-w-3xl">
-            <p className="mb-3 text-center text-sm font-medium text-muted">Find the right digital product for your next project</p>
-            <HeroSearch />
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-muted-2 sm:text-sm">
-              {["Curated digital goods", "Secure checkout", "Made for creators"].map((item) => (
-                <div key={item} className="flex items-center gap-2">
-                  <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-brand-soft text-brand">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="m5 12 4 4 10-9" />
-                    </svg>
-                  </span>
-                  <span>{item}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* Why Choose PixelMart */}
       <section className="border-b border-border bg-background" aria-label="Why choose PixelMart">
         <div className="container-shell py-12 sm:py-14">
@@ -103,8 +80,8 @@ export default function Home() {
       </section>
 
       {/* Categories */}
-      <section id="categories" className="bg-surface py-12 sm:py-14 scroll-mt-20">
-        <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12">
+      <section id="categories" className="bg-surface py-14 sm:py-16 scroll-mt-20">
+        <div className="container-shell">
           <Reveal>
             <SectionHeading
               eyebrow="Categories"

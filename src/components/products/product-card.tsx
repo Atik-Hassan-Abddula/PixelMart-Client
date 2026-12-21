@@ -131,33 +131,34 @@ export function ProductCard({ product, className }: ProductCardProps) {
 
       <div className="flex flex-1 flex-col p-5">
         <div className="mb-3 flex items-start justify-between gap-3">
-          <Badge tone="neutral" className="max-w-[70%] truncate">
+          <Badge tone="neutral" className="max-w-[68%] truncate">
             {product.category?.name ?? "Digital product"}
           </Badge>
           <Rating value={product.averageRating} count={product.reviewCount} />
         </div>
 
         <Link href={`/products/${product.id}`} className="block">
-          <h3 className="line-clamp-2 text-base font-semibold tracking-tight text-foreground transition-colors group-hover:text-brand">
+          <h3 className="line-clamp-2 min-h-[3rem] text-base font-semibold tracking-tight text-foreground transition-colors group-hover:text-brand">
             {product.name}
           </h3>
         </Link>
-        <p className="mt-2 line-clamp-2 text-sm leading-6 text-muted">
+        <p className="mt-1.5 line-clamp-2 min-h-[2.75rem] text-sm leading-6 text-muted">
           {product.shortDescription}
         </p>
 
         <div className="mt-4 flex items-end justify-between gap-3">
-          <div>
-            <p className="text-base font-semibold text-foreground">{formatPrice(product.effectivePrice)}</p>
-            {hasDiscount ? (
-              <p className="text-xs text-muted-2 line-through">{formatPrice(product.regularPrice)}</p>
-            ) : (
-              <p className="text-xs text-muted-2">{product.fileType.split("/").pop()?.toUpperCase() || "Digital"}</p>
-            )}
+          <div className="min-w-0">
+            <div className="flex items-baseline gap-2">
+              <p className="text-lg font-semibold tracking-tight text-foreground">{formatPrice(product.effectivePrice)}</p>
+              {hasDiscount ? (
+                <p className="text-sm text-muted-2 line-through">{formatPrice(product.regularPrice)}</p>
+              ) : null}
+            </div>
+            <p className="mt-1 text-xs text-muted-2">
+              {product.fileType.split("/").pop()?.toUpperCase() || "Digital"} file
+              {product.salesCount > 0 ? <span> · {product.salesCount} sold</span> : null}
+            </p>
           </div>
-          {product.salesCount > 0 ? (
-            <span className="text-xs text-muted-2">{product.salesCount} sold</span>
-          ) : null}
         </div>
 
         <div className="mt-5 flex items-center justify-between gap-3 border-t border-border pt-4">
@@ -167,12 +168,12 @@ export function ProductCard({ product, className }: ProductCardProps) {
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" className="h-9 px-3" onClick={handleAddToCart} aria-label={`Add ${product.name} to cart`}>
               <ShoppingCart className="h-4 w-4" />
-              <span className="hidden sm:inline">Add to cart</span>
-              <span className="sm:hidden">Add</span>
+              <span className="hidden lg:inline">Add to cart</span>
+              <span className="lg:hidden">Add</span>
             </Button>
             <Link
               href={`/products/${product.id}`}
-              className="shrink-0 text-sm font-medium text-brand transition-colors hover:text-brand-hover"
+              className="inline-flex h-9 shrink-0 items-center rounded-md px-1 text-sm font-medium text-brand transition-colors hover:text-brand-hover"
               aria-label={`View details for ${product.name}`}
             >
               View
