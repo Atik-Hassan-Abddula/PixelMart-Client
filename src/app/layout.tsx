@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Inter, Hind_Siliguri } from "next/font/google";
 import { CartProvider } from "@/components/cart/cart-provider";
 import { WishlistProvider } from "@/components/wishlist/wishlist-provider";
+import { CompareProvider } from "@/components/compare/compare-provider";
 import { AiFloatingButton } from "@/components/ai/ai-floating-button";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -75,9 +76,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <RouteTransitionIndicator />
         </Suspense>
         <ThemeProvider>
-          <CartProvider>
-            <WishlistProvider>
-              <SiteHeader />
+          <WishlistProvider>
+            <CompareProvider>
+              <CartProvider>
+                <SiteHeader />
               <main id="main-content" className="flex-1">
                 {children}
               </main>
@@ -86,8 +88,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <AiFloatingButton />
               </Suspense>
               <AppToaster />
-            </WishlistProvider>
-          </CartProvider>
+              </CartProvider>
+            </CompareProvider>
+          </WishlistProvider>
         </ThemeProvider>
       </body>
     </html>

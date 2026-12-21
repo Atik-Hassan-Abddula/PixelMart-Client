@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Eye, Heart, ShoppingCart, Star } from "lucide-react";
+import { Eye, GitCompareArrows, Heart, ShoppingCart, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/components/cart/cart-provider";
 import { MAX_ITEM_QUANTITY } from "@/lib/cart";
 import { useWishlist } from "@/components/wishlist/wishlist-provider";
+import { useCompare } from "@/components/compare/compare-provider";
+import { MAX_COMPARE_ITEMS } from "@/lib/compare";
 import { formatPrice, getProductThumbnailUrl, type PublicProduct } from "@/lib/public-api";
 import { cn } from "@/lib/utils";
 
@@ -34,12 +36,14 @@ export function ProductCard({ product, className }: ProductCardProps) {
   const [imgError, setImgError] = useState(false);
   const { addItem } = useCart();
   const { isSaved, toggleItem } = useWishlist();
+  const { has: isCompared, addItem: addCompare, removeItem: removeCompare } = useCompare();
   const showImage = product.thumbnailAvailable && !imgError;
   const hasDiscount = typeof product.discountPrice === "number" && product.discountPrice < product.regularPrice;
   const discountPercent = hasDiscount && product.regularPrice > 0
     ? Math.round(((product.regularPrice - (product.discountPrice as number)) / product.regularPrice) * 100)
     : 0;
   const saved = isSaved(product.id);
+  const compared = isCompared(product.id);
 
   function handleAddToCart() {
     const result = addItem({
@@ -73,6 +77,24 @@ export function ProductCard({ product, className }: ProductCardProps) {
       fileType: product.fileType,
     });
     toast.success(result.saved ? "Saved to wishlist." : "Removed from wishlist.");
+  }
+
+  function handleToggleCompare() {
+    if (compared) {
+      removeCompare(product.id);
+      toast.success("Removed from compare.");
+      return;
+    }
+    const result = addCompare(product.id);
+    if (result.added) {
+      toast.success("Added to compare.");
+      return;
+    }
+    if (result.reason === "limit") {
+      toast.error(`You can compare up to ${MAX_COMPARE_ITEMS} products at a time.`);
+      return;
+    }
+    toast.error("Could not add this product to compare.");
   }
 
   return (
@@ -116,18 +138,33 @@ export function ProductCard({ product, className }: ProductCardProps) {
             {discountPercent > 0 ? `-${discountPercent}%` : "Sale"}
           </span>
         ) : null}
-        <button
-          type="button"
-          onClick={handleToggleSave}
-          aria-label={saved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
-          aria-pressed={saved}
-          className={cn(
-            "absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-full border bg-white/95 shadow-sm backdrop-blur-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-slate-950/85",
-            saved ? "border-rose-200 text-rose-500 hover:bg-rose-50 dark:border-rose-500/30 dark:hover:bg-rose-500/10" : "border-border/70 text-muted hover:border-rose-200 hover:text-rose-500 dark:hover:border-rose-500/30"
-          )}
-        >
-          <Heart className={cn("h-4 w-4", saved && "fill-current")} aria-hidden="true" />
-        </button>
+        <div className="absolute right-3 top-3 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleToggleCompare}
+            aria-label={compared ? `Remove ${product.name} from compare` : `Add ${product.name} to compare`}
+            aria-pressed={compared}
+            title={compared ? "Remove from compare" : "Add to compare"}
+            className={cn(
+              "inline-flex h-9 w-9 items-center justify-center rounded-full border bg-white/95 shadow-sm backdrop-blur-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-slate-950/85",
+              compared ? "border-brand/40 bg-brand-soft/90 text-brand hover:bg-brand-soft dark:border-brand/40" : "border-border/70 text-muted hover:border-brand/30 hover:text-brand"
+            )}
+          >
+            <GitCompareArrows className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={handleToggleSave}
+            aria-label={saved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
+            aria-pressed={saved}
+            className={cn(
+              "inline-flex h-9 w-9 items-center justify-center rounded-full border bg-white/95 shadow-sm backdrop-blur-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-slate-950/85",
+              saved ? "border-rose-200 text-rose-500 hover:bg-rose-50 dark:border-rose-500/30 dark:hover:bg-rose-500/10" : "border-border/70 text-muted hover:border-rose-200 hover:text-rose-500 dark:hover:border-rose-500/30"
+            )}
+          >
+            <Heart className={cn("h-4 w-4", saved && "fill-current")} aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
       <div className="flex flex-1 flex-col p-5">

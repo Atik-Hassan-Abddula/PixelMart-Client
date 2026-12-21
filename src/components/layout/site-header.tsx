@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   ChevronDown,
+  GitCompareArrows,
   Heart,
   LayoutDashboard,
   LogOut,
@@ -20,6 +21,7 @@ import { authClient } from "@/lib/auth-client";
 import { useAuthSession, type AppUserRole } from "@/hooks/use-auth-session";
 import { useCart } from "@/components/cart/cart-provider";
 import { useWishlist } from "@/components/wishlist/wishlist-provider";
+import { useCompare } from "@/components/compare/compare-provider";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { resolveAvatarSrc } from "@/lib/avatar";
 import { Button } from "@/components/ui/button";
@@ -83,6 +85,7 @@ export function SiteHeader() {
   const { user, isPending, isAuthenticated } = useAuthSession();
   const { count: cartCount } = useCart();
   const { count: wishlistCount } = useWishlist();
+  const { count: compareCount } = useCompare();
 
 
 
@@ -150,6 +153,19 @@ export function SiteHeader() {
 
           <div className="ml-auto hidden items-center gap-2 lg:flex">
             <ThemeToggle />
+
+            <Link
+              href="/compare"
+              className="group relative inline-flex h-10 w-10 items-center justify-center rounded-full text-muted transition-all duration-200 hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label={compareCount > 0 ? `Compare, ${compareCount} products selected` : "Compare products"}
+            >
+              <GitCompareArrows className="h-[18px] w-[18px] transition-transform duration-200 group-hover:scale-105" aria-hidden="true" />
+              {compareCount > 0 ? (
+                <span className="absolute -right-0.5 -top-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-brand px-1 py-0.5 text-[10px] font-semibold leading-none text-white shadow-sm ring-2 ring-background">
+                  {compareCount > 99 ? "99+" : compareCount}
+                </span>
+              ) : null}
+            </Link>
 
             <Link
               href="/wishlist"
@@ -261,6 +277,18 @@ export function SiteHeader() {
 
           <div className="ml-auto flex items-center gap-2 lg:hidden">
             <Link
+              href="/compare"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+              aria-label={compareCount > 0 ? `Compare, ${compareCount} products selected` : "Compare products"}
+            >
+              <GitCompareArrows className="h-5 w-5" aria-hidden="true" />
+              {compareCount > 0 ? (
+                <span className="absolute -right-0.5 -top-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-brand px-1 py-0.5 text-[10px] font-semibold leading-none text-white ring-2 ring-background">
+                  {compareCount > 99 ? "99+" : compareCount}
+                </span>
+              ) : null}
+            </Link>
+            <Link
               href="/cart"
               className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
               aria-label={cartCount > 0 ? `Cart, ${cartCount} items` : "Cart"}
@@ -304,6 +332,22 @@ export function SiteHeader() {
               ))}
 
               <div className="my-2 h-px bg-border/70" />
+
+              <Link
+                href="/compare"
+                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+                onClick={closeMobile}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <GitCompareArrows className="h-4 w-4" aria-hidden="true" />
+                  Compare
+                </span>
+                {compareCount > 0 ? (
+                  <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+                    {compareCount > 99 ? "99+" : compareCount}
+                  </span>
+                ) : null}
+              </Link>
 
               <Link
                 href="/wishlist"

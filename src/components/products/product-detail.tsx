@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  GitCompareArrows,
   Loader2,
   Package,
   ShieldCheck,
@@ -25,6 +26,8 @@ import { ProductCard } from "@/components/products/product-card";
 import { useAuthSession } from "@/hooks/use-auth-session";
 import { useCart } from "@/components/cart/cart-provider";
 import { MAX_ITEM_QUANTITY } from "@/lib/cart";
+import { useCompare } from "@/components/compare/compare-provider";
+import { MAX_COMPARE_ITEMS } from "@/lib/compare";
 import {
   ApiError,
   createProductReview,
@@ -132,6 +135,7 @@ type GalleryImage = { src: string; alt: string; label: string };
 export function ProductDetailView({ productId }: { productId: string }) {
   const { user, isAuthenticated, isPending: authPending } = useAuthSession();
   const { addItem, items: cartItems } = useCart();
+  const { has: isCompared, addItem: addCompare, removeItem: removeCompare } = useCompare();
 
   const [product, setProduct] = useState<PublicProductDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -284,6 +288,19 @@ export function ProductDetailView({ productId }: { productId: string }) {
   const cartQty = cartItem?.quantity ?? 0;
   const isOwnProduct = Boolean(isAuthenticated && user?.id && product?.seller?.id && user.id === product.seller.id);
   const isBlockedRole = user?.role === "ADMIN" || user?.role === "SELLER";
+
+  const handleToggleCompare = () => {
+    if (!product) return;
+    if (isCompared(product.id)) {
+      removeCompare(product.id);
+      toast.success("Removed from compare.");
+      return;
+    }
+    const result = addCompare(product.id);
+    if (result.added) toast.success("Added to compare.");
+    else if (result.reason === "limit") toast.error(`You can compare up to ${MAX_COMPARE_ITEMS} products at a time.`);
+    else toast.error("Could not add this product to compare.");
+  };
 
   const handleAddToCart = () => {
     if (!product) return;
@@ -529,7 +546,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
                 {hasDiscount ? "Discounted price shown." : "Final price shown."} Digital delivery after purchase.
               </p>
 
-              <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <Button
                   size="lg"
                   className="sm:min-w-44"
@@ -541,6 +558,16 @@ export function ProductDetailView({ productId }: { productId: string }) {
                 </Button>
                 <Button asChild variant="outline" size="lg">
                   <Link href="/cart">View cart</Link>
+                </Button>
+                <Button
+                  type="button"
+                  variant={isCompared(product.id) ? "secondary" : "outline"}
+                  size="lg"
+                  onClick={handleToggleCompare}
+                  aria-pressed={isCompared(product.id)}
+                >
+                  <GitCompareArrows className="h-4 w-4" aria-hidden="true" />
+                  {isCompared(product.id) ? "Compared" : "Compare"}
                 </Button>
               </div>
 
