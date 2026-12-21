@@ -10,9 +10,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Badge } from "@/components/ui/badge";
 import { useAuthSession } from "@/hooks/use-auth-session";
 import { getDashboardPathForRole } from "@/lib/auth-routes";
 import { API_BASE_URL } from "@/lib/public-api";
+import { toast } from "sonner";
 
 type Tab = "overview" | "users" | "sellers" | "products" | "categories" | "orders" | "payments" | "reviews" | "analytics";
 
@@ -86,6 +89,8 @@ export function AdminDashboard() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [actionPending, setActionPending] = useState<string | null>(null);
+  const [roleDrafts, setRoleDrafts] = useState<Record<string, "BUYER" | "SELLER" | "ADMIN">>({});
+  const [confirmAction, setConfirmAction] = useState<null | { kind: "block" | "unblock"; user: AdminUser }>(null);
   const authRedirectingRef = useRef(false);
 
   async function handleApiAuthError(err: unknown): Promise<boolean> {
@@ -241,17 +246,59 @@ export function AdminDashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, isAuthenticated, user?.role]);
 
-  async function act(key: string, fn: () => Promise<void>, success: string) {
+  async function act(key: string, fn: () => Promise<void>, success: string, errorFallback = "Action failed.") {
     if (actionPending) return;
     setError(null); setNotice(null); setActionPending(key);
-    try { await fn(); setNotice(success); await load(tab); }
+    try {
+      await fn();
+      setNotice(success);
+      toast.success(success);
+      await load(tab);
+    }
     catch (e: unknown) {
       const handled = await handleApiAuthError(e);
       if (handled) return;
-      const msg = e instanceof Error ? e.message : "Action failed.";
-      if (msg !== "Action cancelled.") setError(msg);
+      const msg = e instanceof Error && e.message ? e.message : errorFallback;
+      if (msg !== "Action cancelled.") {
+        setError(msg);
+        toast.error(msg);
+      }
     }
     finally { setActionPending(null); }
+  }
+
+  function getRoleDraft(u: AdminUser): "BUYER" | "SELLER" | "ADMIN" {
+    const draft = roleDrafts[u.id];
+    if (draft === "BUYER" || draft === "SELLER" || draft === "ADMIN") return draft;
+    if (u.role === "SELLER" || u.role === "ADMIN") return u.role;
+    return "BUYER";
+  }
+
+  async function saveUserRole(u: AdminUser) {
+    const nextRole = getRoleDraft(u);
+    if (nextRole === u.role) {
+      toast.error("Select a different role before saving.");
+      return;
+    }
+    await act(
+      `user-role:${u.id}`,
+      () => api(`/api/users/${u.id}/role`, { method: "PATCH", body: JSON.stringify({ role: nextRole }) }),
+      "User role updated successfully.",
+      "Failed to update user role."
+    );
+  }
+
+  async function confirmUserStatusChange() {
+    if (!confirmAction) return;
+    const { kind, user: target } = confirmAction;
+    const nextStatus = kind === "block" ? "BLOCKED" : "ACTIVE";
+    setConfirmAction(null);
+    await act(
+      `user-status:${target.id}`,
+      () => api(`/api/users/${target.id}/status`, { method: "PATCH", body: JSON.stringify({ status: nextStatus }) }),
+      kind === "block" ? "User blocked successfully." : "User unblocked successfully.",
+      kind === "block" ? "Failed to block user." : "Failed to unblock user."
+    );
   }
 
   if (isPending) return <div className="container-shell py-10"><Skeleton className="h-10 w-64" /><Skeleton className="mt-4 h-64 w-full" /></div>;
@@ -332,26 +379,74 @@ export function AdminDashboard() {
 
       {!loading && tab === "users" && (
         <Card>
-          <CardHeader><CardTitle>User management</CardTitle><CardDescription>Search, filter, and manage account status. Admin accounts are protected.</CardDescription></CardHeader>
+          <CardHeader><CardTitle>User management</CardTitle><CardDescription>Search, filter, manage roles, and block or unblock accounts. Admin accounts and your own account are protected.</CardDescription></CardHeader>
           <CardContent>
             <div className="mb-4 grid gap-3 md:grid-cols-[1fr_180px_180px_auto_auto]">
               <Input placeholder="Search name or email" value={userSearch} onChange={(e) => setUserSearch(e.target.value)} />
-              <select className="h-10 rounded-md border border-border bg-surface px-3 text-sm" value={userRole} onChange={(e) => setUserRole(e.target.value)}><option value="">All roles</option><option value="BUYER">BUYER</option><option value="SELLER">SELLER</option><option value="ADMIN">ADMIN</option></select>
-              <select className="h-10 rounded-md border border-border bg-surface px-3 text-sm" value={userStatus} onChange={(e) => setUserStatus(e.target.value)}><option value="">All statuses</option><option value="ACTIVE">ACTIVE</option><option value="BLOCKED">BLOCKED</option></select>
+              <select className="h-10 rounded-md border border-border bg-surface px-3 text-sm" value={userRole} onChange={(e) => setUserRole(e.target.value)} aria-label="Filter by role"><option value="">All roles</option><option value="BUYER">BUYER</option><option value="SELLER">SELLER</option><option value="ADMIN">ADMIN</option></select>
+              <select className="h-10 rounded-md border border-border bg-surface px-3 text-sm" value={userStatus} onChange={(e) => setUserStatus(e.target.value)} aria-label="Filter by status"><option value="">All statuses</option><option value="ACTIVE">ACTIVE</option><option value="BLOCKED">BLOCKED</option></select>
               <Button variant="outline" onClick={() => { setUserPage(1); void load("users", { page: 1 }); }}>Apply</Button>
               <Button variant="ghost" onClick={() => { setUserSearch(""); setUserRole(""); setUserStatus(""); setUserPage(1); void load("users", { page: 1, search: "", role: "", status: "" }); }}>Clear</Button>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Name</th><th className="py-2 pr-3">Email</th><th className="py-2 pr-3">Role</th><th className="py-2 pr-3">Status</th><th className="py-2">Action</th></tr></thead>
+              <table className="w-full text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Name</th><th className="py-2 pr-3">Email</th><th className="py-2 pr-3">Role</th><th className="py-2 pr-3">Status</th><th className="py-2">Actions</th></tr></thead>
                 <tbody>
                   {users.items.map((u) => {
-                    const next = u.status === "ACTIVE" ? "BLOCKED" : "ACTIVE";
-                    const pending = actionPending === `user:${u.id}`;
+                    const isSelf = user?.id === u.id;
+                    const isAdminAccount = u.role === "ADMIN";
+                    const isProtected = isSelf || isAdminAccount;
+                    const statusPending = actionPending === `user-status:${u.id}`;
+                    const rolePending = actionPending === `user-role:${u.id}`;
+                    const draftRole = getRoleDraft(u);
+                    const canSaveRole = !isProtected && !actionPending && draftRole !== u.role;
+                    const nextStatus = u.status === "ACTIVE" ? "BLOCKED" : "ACTIVE";
                     return (
-                      <tr key={u.id} className="border-b last:border-0">
-                        <td className="py-2 pr-3">{u.name}</td><td className="py-2 pr-3">{u.email}</td><td className="py-2 pr-3">{u.role}</td>
-                        <td className="py-2 pr-3"><span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${u.status === "ACTIVE" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}>{u.status}</span></td>
-                        <td className="py-2">{u.role !== "ADMIN" ? <Button size="sm" variant="outline" disabled={!!actionPending} onClick={() => { if (!window.confirm(`${next === "BLOCKED" ? "Block" : "Unblock"} this user?`)) return; void act(`user:${u.id}`, () => api(`/api/users/${u.id}/status`, { method: "PATCH", body: JSON.stringify({ status: next }) }), "User status updated."); }}>{pending ? "Saving..." : (next === "BLOCKED" ? "Block" : "Unblock")}</Button> : <span className="text-xs text-muted">Protected</span>}</td>
+                      <tr key={u.id} className="border-b align-top last:border-0">
+                        <td className="py-3 pr-3"><div className="font-medium text-foreground">{u.name}</div>{isSelf ? <div className="mt-1 text-xs text-muted">Your account</div> : null}</td>
+                        <td className="py-3 pr-3 text-muted">{u.email}</td>
+                        <td className="py-3 pr-3">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge tone={u.role === "ADMIN" ? "warning" : u.role === "SELLER" ? "brand" : "neutral"}>{u.role}</Badge>
+                            {!isProtected ? (
+                              <div className="flex flex-wrap items-center gap-2">
+                                <select
+                                  className="h-9 rounded-md border border-border bg-surface px-2 text-sm text-foreground"
+                                  value={draftRole}
+                                  disabled={!!actionPending}
+                                  onChange={(e) => {
+                                    const value = e.target.value === "ADMIN" ? "ADMIN" : e.target.value === "SELLER" ? "SELLER" : "BUYER";
+                                    setRoleDrafts((prev) => ({ ...prev, [u.id]: value }));
+                                  }}
+                                  aria-label={`Change role for ${u.email}`}
+                                >
+                                  <option value="BUYER">BUYER</option>
+                                  <option value="SELLER">SELLER</option>
+                                  <option value="ADMIN">ADMIN</option>
+                                </select>
+                                <Button size="sm" variant="outline" disabled={!canSaveRole} onClick={() => void saveUserRole(u)}>
+                                  {rolePending ? "Saving..." : "Save"}
+                                </Button>
+                              </div>
+                            ) : (
+                              <span className="text-xs text-muted">Role locked</span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-3 pr-3"><Badge tone={u.status === "ACTIVE" ? "success" : "danger"}>{u.status}</Badge></td>
+                        <td className="py-3">
+                          {!isProtected ? (
+                            <Button
+                              size="sm"
+                              variant={nextStatus === "BLOCKED" ? "outline" : "default"}
+                              disabled={!!actionPending}
+                              onClick={() => setConfirmAction({ kind: nextStatus === "BLOCKED" ? "block" : "unblock", user: u })}
+                            >
+                              {statusPending ? "Saving..." : nextStatus === "BLOCKED" ? "Block" : "Unblock"}
+                            </Button>
+                          ) : (
+                            <span className="text-xs text-muted">Protected</span>
+                          )}
+                        </td>
                       </tr>
                     );
                   })}
@@ -412,7 +507,7 @@ export function AdminDashboard() {
                         <td className="py-2 pr-3">{fmtMoney(p.regularPrice, p.currency || "USD")}</td>
                         <td className="py-2"><div className="flex flex-wrap gap-2">
                           {p.status === "PENDING" && <Button size="sm" disabled={!!actionPending} onClick={() => { if (!window.confirm("Approve this product?")) return; void act(`product:${p.id}`, () => api(`/api/admin/products/${p.id}/approve`, { method: "PATCH" }), "Product approved."); }}>{pending ? "..." : "Approve"}</Button>}
-                          {p.status === "PENDING" && <Button size="sm" variant="outline" disabled={!!actionPending} onClick={() => { const reason = window.prompt("Enter rejection reason (required):", ""); if (reason === null) return; const trimmed = reason.trim(); if (!trimmed) { setError("Rejection reason is required."); return; } void act(`product:${p.id}`, () => api(`/api/admin/products/${p.id}/reject`, { method: "PATCH", body: JSON.stringify({ rejectionReason: trimmed }) }), "Product rejected."); }}>Reject</Button>}
+                          {p.status === "PENDING" && <Button size="sm" variant="outline" disabled={!!actionPending} onClick={() => { const reason = window.prompt("Enter rejection reason (required):", ""); if (reason === null) return; const trimmed = reason.trim(); if (!trimmed) { const msg = "Rejection reason is required."; setError(msg); toast.error(msg); return; } void act(`product:${p.id}`, () => api(`/api/admin/products/${p.id}/reject`, { method: "PATCH", body: JSON.stringify({ rejectionReason: trimmed }) }), "Product rejected."); }}>Reject</Button>}
                           {p.status !== "ARCHIVED" && <Button size="sm" variant="ghost" disabled={!!actionPending} onClick={() => { if (!window.confirm("Archive this product?")) return; void act(`product:${p.id}`, () => api(`/api/admin/products/${p.id}/archive`, { method: "PATCH" }), "Product archived."); }}>Archive</Button>}
                         </div></td>
                       </tr>
@@ -462,7 +557,7 @@ export function AdminDashboard() {
               <select className="h-10 rounded-md border border-border bg-surface px-3 text-sm" value={orderStatus} onChange={(e) => setOrderStatus(e.target.value)} aria-label="Order payment status filter"><option value="">All statuses</option><option value="PENDING_PAYMENT">PENDING_PAYMENT</option><option value="PAID">PAID</option><option value="FAILED">FAILED</option><option value="CANCELLED">CANCELLED</option><option value="REFUNDED">REFUNDED</option></select>
               <Input type="date" value={orderFrom} onChange={(e) => setOrderFrom(e.target.value)} aria-label="Orders from date" />
               <Input type="date" value={orderTo} onChange={(e) => setOrderTo(e.target.value)} aria-label="Orders to date" />
-              <Button variant="outline" onClick={() => { if (orderFrom && orderTo && orderFrom > orderTo) { setError("Orders date range is invalid: 'From' must be before or equal to 'To'."); return; } setError(null); setOrderPage(1); void load("orders", { page: 1 }); }}>Apply</Button>
+              <Button variant="outline" onClick={() => { if (orderFrom && orderTo && orderFrom > orderTo) { const msg = "Orders date range is invalid: 'From' must be before or equal to 'To'."; setError(msg); toast.error(msg); return; } setError(null); setOrderPage(1); void load("orders", { page: 1 }); }}>Apply</Button>
               <Button variant="ghost" onClick={() => { setOrderSearch(""); setOrderStatus(""); setOrderFrom(""); setOrderTo(""); setOrderPage(1); void load("orders", { page: 1, search: "", status: "", from: "", to: "" }); }}>Clear</Button>
             </div>
             <div className="overflow-x-auto">
@@ -505,7 +600,7 @@ export function AdminDashboard() {
               <select className="h-10 rounded-md border border-border bg-surface px-3 text-sm" value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value)} aria-label="Payment status filter"><option value="">All statuses</option><option value="INITIATED">INITIATED</option><option value="PENDING">PENDING</option><option value="SUCCEEDED">SUCCEEDED</option><option value="FAILED">FAILED</option><option value="CANCELLED">CANCELLED</option><option value="EXPIRED">EXPIRED</option><option value="REFUNDED">REFUNDED</option></select>
               <Input type="date" value={paymentFrom} onChange={(e) => setPaymentFrom(e.target.value)} aria-label="Payments from date" />
               <Input type="date" value={paymentTo} onChange={(e) => setPaymentTo(e.target.value)} aria-label="Payments to date" />
-              <Button variant="outline" onClick={() => { if (paymentFrom && paymentTo && paymentFrom > paymentTo) { setError("Payments date range is invalid: 'From' must be before or equal to 'To'."); return; } setError(null); setPaymentPage(1); void load("payments", { page: 1 }); }}>Apply</Button>
+              <Button variant="outline" onClick={() => { if (paymentFrom && paymentTo && paymentFrom > paymentTo) { const msg = "Payments date range is invalid: 'From' must be before or equal to 'To'."; setError(msg); toast.error(msg); return; } setError(null); setPaymentPage(1); void load("payments", { page: 1 }); }}>Apply</Button>
               <Button variant="ghost" onClick={() => { setPaymentStatus(""); setPaymentFrom(""); setPaymentTo(""); setPaymentPage(1); void load("payments", { page: 1, status: "", from: "", to: "" }); }}>Clear</Button>
             </div>
             <div className="overflow-x-auto">
@@ -563,7 +658,7 @@ export function AdminDashboard() {
                         <td className="py-2 pr-3">{r.visibilityStatus}</td>
                         <td className="py-2"><div className="flex flex-wrap gap-2">
                           <Button size="sm" variant="outline" disabled={!!actionPending} onClick={() => { const next = r.visibilityStatus === "VISIBLE" ? "HIDDEN" : "VISIBLE"; if (!window.confirm(`${next === "HIDDEN" ? "Hide" : "Show"} this review?`)) return; void act(`review:${r.id}`, () => api(`/api/reviews/${r.id}/visibility`, { method: "PATCH", body: JSON.stringify({ visibilityStatus: next }) }), "Review visibility updated."); }}>{pending ? "..." : (r.visibilityStatus === "VISIBLE" ? "Hide" : "Show")}</Button>
-                          <Button size="sm" variant="destructive" disabled={!!actionPending} onClick={() => { const reason = window.prompt("Enter moderation reason for removing this review (required):", ""); if (reason === null) return; const trimmed = reason.trim(); if (!trimmed) { setError("Moderation reason is required."); return; } void act(`review:${r.id}`, () => api(`/api/reviews/admin/${r.id}`, { method: "DELETE", body: JSON.stringify({ reason: trimmed }) }), "Review removed."); }}>Remove</Button>
+                          <Button size="sm" variant="destructive" disabled={!!actionPending} onClick={() => { const reason = window.prompt("Enter moderation reason for removing this review (required):", ""); if (reason === null) return; const trimmed = reason.trim(); if (!trimmed) { const msg = "Moderation reason is required."; setError(msg); toast.error(msg); return; } void act(`review:${r.id}`, () => api(`/api/reviews/admin/${r.id}`, { method: "DELETE", body: JSON.stringify({ reason: trimmed }) }), "Review removed."); }}>Remove</Button>
                         </div></td>
                       </tr>
                     );
@@ -586,6 +681,22 @@ export function AdminDashboard() {
       )}
 
       {!loading && tab === "overview" && !overview && !error && <Card><CardContent className="py-8 text-sm text-muted">No overview data available.</CardContent></Card>}
+
+      <ConfirmDialog
+        open={!!confirmAction}
+        title={confirmAction?.kind === "block" ? "Block user?" : "Unblock user?"}
+        description={
+          confirmAction?.kind === "block"
+            ? `"${confirmAction.user.name}" will be blocked and will lose access until an admin unblocks the account.`
+            : `"${confirmAction?.user.name ?? "This user"}" will be unblocked and can access their account again.`
+        }
+        confirmLabel={confirmAction?.kind === "block" ? "Block user" : "Unblock user"}
+        confirmingLabel={confirmAction?.kind === "block" ? "Blocking..." : "Unblocking..."}
+        confirmVariant={confirmAction?.kind === "block" ? "destructive" : "default"}
+        confirming={!!(confirmAction && actionPending === `user-status:${confirmAction.user.id}`)}
+        onCancel={() => { if (!actionPending) setConfirmAction(null); }}
+        onConfirm={() => { void confirmUserStatusChange(); }}
+      />
           </div>
         </DashboardSidebarInset>
       </div>

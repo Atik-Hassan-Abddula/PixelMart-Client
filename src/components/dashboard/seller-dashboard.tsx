@@ -567,7 +567,9 @@ export function SellerDashboard() {
       setOrderDetail(detail);
     } catch (e: unknown) {
       setOrderDetail(null);
-      setError(e instanceof Error ? e.message : "Failed to load order details.");
+      const msg = e instanceof Error ? e.message : "Failed to load order details.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setOrderDetailLoading(false);
     }
@@ -624,11 +626,13 @@ export function SellerDashboard() {
     if (kind === "preview") {
       const remaining = 10 - form.previewImageFileIds.length;
       if (remaining <= 0) {
-        setError("You can upload at most 10 preview images.");
+        const msg = "You can upload at most 10 preview images.";
+        setError(msg); toast.error(msg);
         return;
       }
       if (files.length > remaining) {
-        setError(`You can add ${remaining} more preview image(s) (max 10).`);
+        const msg = `You can add ${remaining} more preview image(s) (max 10).`;
+        setError(msg); toast.error(msg);
         return;
       }
     }
@@ -712,7 +716,8 @@ export function SellerDashboard() {
       return;
     }
     if (uploading) {
-      setError("Please wait for the current upload to finish.");
+      const msg = "Please wait for the current upload to finish.";
+      setError(msg); toast.error(msg);
       return;
     }
 

@@ -10,7 +10,9 @@ type ConfirmDialogProps = {
   description: string;
   confirmLabel?: string;
   cancelLabel?: string;
+  confirmingLabel?: string;
   confirming?: boolean;
+  confirmVariant?: "destructive" | "default" | "outline";
   onConfirm: () => void;
   onCancel: () => void;
 };
@@ -21,7 +23,9 @@ export function ConfirmDialog({
   description,
   confirmLabel = "Delete",
   cancelLabel = "Cancel",
+  confirmingLabel = "Removing...",
   confirming = false,
+  confirmVariant = "destructive",
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -61,7 +65,7 @@ export function ConfirmDialog({
         </div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Button ref={cancelRef} variant="outline" onClick={onCancel} disabled={confirming}>{cancelLabel}</Button>
-          <Button variant="destructive" onClick={onConfirm} disabled={confirming}>{confirming ? "Removing..." : confirmLabel}</Button>
+          <Button variant={confirmVariant} onClick={onConfirm} disabled={confirming}>{confirming ? confirmingLabel : confirmLabel}</Button>
         </div>
       </div>
     </div>
