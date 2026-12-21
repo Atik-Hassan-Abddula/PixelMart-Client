@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Heart, ShoppingCart, Star } from "lucide-react";
+import { Eye, Heart, ShoppingCart, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -78,7 +78,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
   return (
     <article
       className={cn(
-        "group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-sm",
+        "group flex h-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:border-border-strong/80 hover:shadow-md motion-reduce:transform-none motion-reduce:transition-none",
         className,
       )}
     >
@@ -90,7 +90,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
               src={getProductThumbnailUrl(product.id)}
               alt={`${product.name} thumbnail`}
               loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+              className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transform-none"
               onLoad={(e) => {
                 const img = e.currentTarget;
                 if (img.naturalWidth <= 2 || img.naturalHeight <= 2) setImgError(true);
@@ -100,7 +100,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-soft via-surface to-surface-muted">
               <div className="text-center">
-                <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-white/80 text-brand shadow-xs">
+                <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/85 text-brand shadow-xs ring-1 ring-border/60 dark:bg-slate-900/70">
                   <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M20 7.5 12 3 4 7.5 12 12l8-4.5ZM4 7.5V16.5L12 21l8-4.5V7.5" />
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 12v9" />
@@ -112,7 +112,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
           )}
         </Link>
         {hasDiscount ? (
-          <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-brand shadow-xs">
+          <span className="absolute left-3 top-3 inline-flex items-center rounded-full border border-white/60 bg-white/95 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-brand shadow-sm backdrop-blur-sm dark:border-border/60 dark:bg-slate-950/85">
             {discountPercent > 0 ? `-${discountPercent}%` : "Sale"}
           </span>
         ) : null}
@@ -122,8 +122,8 @@ export function ProductCard({ product, className }: ProductCardProps) {
           aria-label={saved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
           aria-pressed={saved}
           className={cn(
-            "absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-full border bg-white/95 shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            saved ? "border-rose-200 text-rose-500 hover:bg-rose-50" : "border-border text-muted hover:text-rose-500 hover:border-rose-200"
+            "absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-full border bg-white/95 shadow-sm backdrop-blur-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-slate-950/85",
+            saved ? "border-rose-200 text-rose-500 hover:bg-rose-50 dark:border-rose-500/30 dark:hover:bg-rose-500/10" : "border-border/70 text-muted hover:border-rose-200 hover:text-rose-500 dark:hover:border-rose-500/30"
           )}
         >
           <Heart className={cn("h-4 w-4", saved && "fill-current")} aria-hidden="true" />
@@ -143,47 +143,54 @@ export function ProductCard({ product, className }: ProductCardProps) {
             {product.name}
           </h3>
         </Link>
-        <p className="mt-1.5 line-clamp-2 min-h-[2.75rem] text-sm leading-6 text-muted">
+        <p className="mt-2 line-clamp-2 min-h-[2.75rem] text-sm leading-6 text-muted">
           {product.shortDescription}
         </p>
 
         <div className="mt-4 flex items-end justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-baseline gap-2">
-              <p className="text-lg font-semibold tracking-tight text-foreground">{formatPrice(product.effectivePrice)}</p>
+              <p className="text-xl font-semibold tracking-tight text-foreground">{formatPrice(product.effectivePrice)}</p>
               {hasDiscount ? (
                 <p className="text-sm text-muted-2 line-through">{formatPrice(product.regularPrice)}</p>
               ) : null}
             </div>
-            <p className="mt-1 text-xs text-muted-2">
-              {product.fileType.split("/").pop()?.toUpperCase() || "Digital"} file
-              {product.salesCount > 0 ? <span> · {product.salesCount} sold</span> : null}
+            <p className="mt-1.5 text-xs text-muted-2">
+              <span className="font-medium text-muted">{product.fileType.split("/").pop()?.toUpperCase() || "Digital"} file</span>
+              {product.salesCount > 0 ? <span> • {product.salesCount} sold</span> : null}
             </p>
           </div>
         </div>
 
-        <div className="mt-5 flex items-center justify-between gap-3 border-t border-border pt-4">
-          <p className="truncate text-xs text-muted">
-            By <span className="font-medium text-foreground/80">{product.seller?.name ?? "PixelMart seller"}</span>
+        <div className="mt-5 border-t border-border/80 pt-4">
+          <p className="mb-4 truncate text-xs text-muted">
+            By <span className="font-medium text-foreground/85">{product.seller?.name ?? "PixelMart seller"}</span>
           </p>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" className="h-9 px-3" onClick={handleAddToCart} aria-label={`Add ${product.name} to cart`}>
-              <ShoppingCart className="h-4 w-4" />
-              <span className="hidden lg:inline">Add to cart</span>
-              <span className="lg:hidden">Add</span>
-            </Button>
-            <Link
-              href={`/products/${product.id}`}
-              className="inline-flex h-9 shrink-0 items-center rounded-md px-1 text-sm font-medium text-brand transition-colors hover:text-brand-hover"
-              aria-label={`View details for ${product.name}`}
+          <div className="grid grid-cols-2 gap-2.5">
+            <Button
+              variant="default"
+              size="sm"
+              className="h-10 w-full rounded-xl px-3 shadow-xs"
+              onClick={handleAddToCart}
+              aria-label={`Add ${product.name} to cart`}
             >
-              View
-            </Link>
+              <ShoppingCart className="h-4 w-4" />
+              <span>Add to cart</span>
+            </Button>
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="h-10 w-full rounded-xl px-3 border-border-strong/80 bg-surface text-foreground hover:border-brand hover:bg-brand hover:text-white"
+            >
+              <Link href={`/products/${product.id}`} aria-label={`View details for ${product.name}`}>
+                <Eye className="h-4 w-4" />
+                <span>View Details</span>
+              </Link>
+            </Button>
           </div>
         </div>
       </div>
     </article>
   );
 }
-
-

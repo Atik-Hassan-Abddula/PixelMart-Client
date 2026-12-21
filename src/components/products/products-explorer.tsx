@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -231,7 +231,7 @@ export function ProductsExplorer() {
       </div>
 
       {showAi ? (
-        <div className="mt-6 rounded-xl border border-border bg-surface p-4 shadow-xs sm:p-6">
+        <div className="mt-6 rounded-2xl border border-border bg-surface p-4 shadow-xs sm:p-6">
           <AiRecommendations
             title="Find Products with AI"
             description="Describe what you need in plain language. AI will suggest matching products from PixelMart's approved catalog."
@@ -240,7 +240,7 @@ export function ProductsExplorer() {
         </div>
       ) : null}
 
-      <div className="mt-8 rounded-xl border border-border bg-surface p-4 shadow-xs sm:p-5">
+      <div className="mt-8 rounded-2xl border border-border bg-surface p-4 shadow-xs sm:p-5">
         <form onSubmit={onSearchSubmit} className="space-y-4">
           <div className="flex flex-col gap-3 lg:flex-row">
             <div className="relative flex-1">
@@ -339,11 +339,11 @@ export function ProductsExplorer() {
         {hasFilters ? (
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4 text-sm">
             <span className="inline-flex items-center gap-1 text-muted-2"><SlidersHorizontal className="h-4 w-4" aria-hidden="true" />Active filters:</span>
-            {search ? <span className="rounded-full bg-surface-muted px-2.5 py-1 text-foreground">Search: “{search}”</span> : null}
+            {search ? <span className="rounded-full bg-surface-muted px-2.5 py-1 text-foreground">Search: â€œ{search}â€</span> : null}
             {category ? <span className="rounded-full bg-surface-muted px-2.5 py-1 text-foreground">Category: {selectedCategoryName ?? "Selected"}</span> : null}
             {minPrice ? <span className="rounded-full bg-surface-muted px-2.5 py-1 text-foreground">Min: ${minPrice}</span> : null}
             {maxPrice ? <span className="rounded-full bg-surface-muted px-2.5 py-1 text-foreground">Max: ${maxPrice}</span> : null}
-            {minRating ? <span className="rounded-full bg-surface-muted px-2.5 py-1 text-foreground">Rating: {minRating}+★</span> : null}
+            {minRating ? <span className="rounded-full bg-surface-muted px-2.5 py-1 text-foreground">Rating: {minRating}+â˜…</span> : null}
             {fileType ? <span className="rounded-full bg-surface-muted px-2.5 py-1 text-foreground">File: {FILE_TYPE_OPTIONS.find((o) => o.value === fileType)?.label ?? fileType.toUpperCase()}</span> : null}
             {sort !== "newest" ? <span className="rounded-full bg-surface-muted px-2.5 py-1 text-foreground">Sort: {SORT_OPTIONS.find(s => s.value === sort)?.label}</span> : null}
             <button
@@ -361,7 +361,7 @@ export function ProductsExplorer() {
         {loading ? (
           <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="overflow-hidden rounded-xl border border-border bg-surface">
+              <div key={i} className="overflow-hidden rounded-2xl border border-border bg-surface">
                 <Skeleton className="aspect-[4/3] w-full rounded-none" />
                 <div className="space-y-3 p-5">
                   <Skeleton className="h-4 w-24" />
@@ -433,3 +433,4 @@ export function ProductsExplorer() {
     </div>
   );
 }
+

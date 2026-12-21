@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -13,7 +13,7 @@ function ProductGridSkeleton({ count = 6 }: { count?: number }) {
   return (
     <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="overflow-hidden rounded-xl border border-border bg-surface">
+        <div key={i} className="overflow-hidden rounded-2xl border border-border bg-surface">
           <Skeleton className="aspect-[4/3] w-full rounded-none" />
           <div className="space-y-3 p-5">
             <Skeleton className="h-4 w-24" />
@@ -106,3 +106,4 @@ export function FeaturedAndRecentProducts() {
     </div>
   );
 }
+
