@@ -1,6 +1,8 @@
 ﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
+import { BarChart3, Boxes, CreditCard, LayoutDashboard, MessageSquare, Package, ShoppingBag, Store, Users } from "lucide-react";
+import { DashboardBrand, DashboardSidebar, DashboardSidebarContent, DashboardSidebarFooter, DashboardSidebarHeader, DashboardSidebarInset, DashboardSidebarGroupLabel, DashboardSidebarNav, DashboardSidebarProvider, DashboardSidebarTrigger, type DashboardNavItem } from "@/components/ui/dashboard-shell";
 import { useRouter } from "next/navigation";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -254,28 +256,50 @@ export function AdminDashboard() {
   if (isPending) return <div className="container-shell py-10"><Skeleton className="h-10 w-64" /><Skeleton className="mt-4 h-64 w-full" /></div>;
   if (!isAuthenticated || user?.role !== "ADMIN") return null;
 
-  const tabs: { id: Tab; label: string }[] = [
-    { id: "overview", label: "Overview" }, { id: "users", label: "Users" }, { id: "sellers", label: "Sellers" },
-    { id: "products", label: "Products" }, { id: "categories", label: "Categories" }, { id: "orders", label: "Orders" },
-    { id: "payments", label: "Payments" }, { id: "reviews", label: "Reviews" }, { id: "analytics", label: "Analytics" },
-  ];
 
   const pagerDisabled = loading || !!actionPending;
 
-  return (
-    <div className="container-shell py-8 sm:py-10">
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-wide text-brand">Admin</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">Dashboard</h1>
-          <p className="mt-2 text-sm text-muted">Manage users, sellers, products, categories, orders, payments, and reviews.</p>
-        </div>
-        <Button variant="outline" size="sm" onClick={() => void load(tab)} disabled={loading || !!actionPending}>Refresh</Button>
-      </div>
+  const navItems: DashboardNavItem[] = [
+    { id: "overview", label: "Overview", icon: LayoutDashboard },
+    { id: "users", label: "Users", icon: Users },
+    { id: "sellers", label: "Sellers", icon: Store },
+    { id: "products", label: "Products", icon: Package },
+    { id: "categories", label: "Categories", icon: Boxes },
+    { id: "orders", label: "Orders", icon: ShoppingBag },
+    { id: "payments", label: "Payments", icon: CreditCard },
+    { id: "reviews", label: "Reviews", icon: MessageSquare },
+    { id: "analytics", label: "Analytics", icon: BarChart3 },
+  ];
 
-      <div className="mb-6 flex flex-wrap gap-2">
-        {tabs.map((t) => <Button key={t.id} variant={tab === t.id ? "default" : "outline"} size="sm" onClick={() => setTab(t.id)}>{t.label}</Button>)}
-      </div>
+  return (
+    <DashboardSidebarProvider>
+      <div className="min-h-[calc(100vh-4rem)] bg-background lg:flex">
+        <DashboardSidebar>
+          <DashboardSidebarHeader>
+            <DashboardBrand subtitle="Admin dashboard" />
+          </DashboardSidebarHeader>
+          <DashboardSidebarContent>
+            <DashboardSidebarGroupLabel>Management</DashboardSidebarGroupLabel>
+            <DashboardSidebarNav items={navItems} activeId={tab} onSelect={(id) => setTab(id as Tab)} />
+          </DashboardSidebarContent>
+          <DashboardSidebarFooter>
+            <p className="text-xs text-muted">Signed in as <span className="font-medium text-foreground">{user.name}</span></p>
+          </DashboardSidebarFooter>
+        </DashboardSidebar>
+
+        <DashboardSidebarInset>
+          <div className="container-shell py-6 sm:py-8">
+            <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex items-start gap-3">
+                <DashboardSidebarTrigger className="mt-1 shrink-0" />
+                <div>
+                  <p className="text-sm font-semibold uppercase tracking-wide text-brand">Admin</p>
+                  <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Dashboard</h1>
+                  <p className="mt-2 text-sm text-muted">Manage users, sellers, products, categories, orders, payments, and reviews.</p>
+                </div>
+              </div>
+              <Button variant="outline" size="sm" onClick={() => void load(tab)} disabled={loading || !!actionPending}>Refresh</Button>
+            </div>
 
       {error ? <Alert variant="destructive" className="mb-4"><AlertTitle>Error</AlertTitle><AlertDescription>{error}</AlertDescription></Alert> : null}
       {notice ? <Alert className="mb-4"><AlertTitle>Success</AlertTitle><AlertDescription>{notice}</AlertDescription></Alert> : null}
@@ -556,9 +580,14 @@ export function AdminDashboard() {
       )}
 
       {!loading && tab === "overview" && !overview && !error && <Card><CardContent className="py-8 text-sm text-muted">No overview data available.</CardContent></Card>}
-    </div>
+          </div>
+        </DashboardSidebarInset>
+      </div>
+    </DashboardSidebarProvider>
   );
 }
+
+
 
 
 

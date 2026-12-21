@@ -1,9 +1,9 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Star } from "lucide-react";
+import { DashboardBrand, DashboardSidebar, DashboardSidebarContent, DashboardSidebarFooter, DashboardSidebarGroupLabel, DashboardSidebarHeader, DashboardSidebarInset, DashboardSidebarNav, DashboardSidebarProvider, DashboardSidebarTrigger } from "@/components/ui/dashboard-shell";
 import {
   Alert,
   AlertDescription,
@@ -33,6 +33,7 @@ import {
   Settings,
   ShoppingBag,
   Store,
+  Star,
 } from "lucide-react";
 
 type Tab =
@@ -818,58 +819,44 @@ export function SellerDashboard() {
   const currency = overview?.totals?.currency || earnings?.currency || analytics?.currency || "USD";
 
   return (
-    <div className="container-shell py-8 sm:py-10">
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-wide text-brand">Seller</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">Seller Dashboard</h1>
-          <p className="mt-2 text-sm text-muted">
-            Manage your products, orders, earnings, and store profile.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="hidden text-right text-sm sm:block">
-            <p className="font-medium text-foreground">{user.name}</p>
-            <p className="text-muted-2">{user.email}</p>
-          </div>
-          <Button variant="outline" size="sm" onClick={() => void load(tab)} disabled={loading || uploading !== null || formSubmitting}>
-            Refresh
-          </Button>
-        </div>
-      </div>
+    <DashboardSidebarProvider>
+      <div className="min-h-[calc(100vh-4rem)] bg-background lg:flex">
+        <DashboardSidebar>
+          <DashboardSidebarHeader>
+            <DashboardBrand subtitle="Seller dashboard" />
+          </DashboardSidebarHeader>
+          <DashboardSidebarContent>
+            <DashboardSidebarGroupLabel>Seller workspace</DashboardSidebarGroupLabel>
+            <DashboardSidebarNav items={navItems} activeId={tab} onSelect={(id) => goTab(id as Tab)} />
+          </DashboardSidebarContent>
+          <DashboardSidebarFooter>
+            <p className="text-xs text-muted">Signed in as <span className="font-medium text-foreground">{user.name}</span></p>
+          </DashboardSidebarFooter>
+        </DashboardSidebar>
 
-      <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
-        <aside className="lg:sticky lg:top-20 lg:self-start">
-          <Card>
-            <CardContent className="p-3">
-              <nav className="flex gap-2 overflow-x-auto lg:flex-col" aria-label="Seller dashboard sections">
-                {navItems.map((item) => {
-                  const Icon = item.icon;
-                  const active = tab === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => goTab(item.id)}
-                      className={[
-                        "flex min-w-max items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors lg:w-full",
-                        active ? "bg-brand text-white" : "text-muted hover:bg-surface-muted hover:text-foreground",
-                      ].join(" ")}
-                    >
-                      <Icon className="h-4 w-4" aria-hidden="true" />
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
-              </nav>
-            </CardContent>
-          </Card>
-          <p className="mt-3 px-1 text-xs text-muted-2">
-            Signed in as <span className="font-medium text-muted">{user.name}</span> (Seller).
-          </p>
-        </aside>
+        <DashboardSidebarInset>
+          <div className="container-shell py-6 sm:py-8">
+            <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex items-start gap-3">
+                <DashboardSidebarTrigger className="mt-1 shrink-0" />
+                <div>
+                  <p className="text-sm font-semibold uppercase tracking-wide text-brand">Seller</p>
+                  <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Seller Dashboard</h1>
+                  <p className="mt-2 text-sm text-muted">Manage your products, orders, earnings, and store profile.</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="hidden text-right text-sm xl:block">
+                  <p className="font-medium text-foreground">{user.name}</p>
+                  <p className="text-muted-2">{user.email}</p>
+                </div>
+                <Button variant="outline" size="sm" onClick={() => void load(tab)} disabled={loading || uploading !== null || formSubmitting}>
+                  Refresh
+                </Button>
+              </div>
+            </div>
 
-        <main className="min-w-0 space-y-4">
+            <div className="space-y-4">
           {error ? (
             <Alert variant="destructive">
               <AlertTitle>Error</AlertTitle>
@@ -934,7 +921,7 @@ export function SellerDashboard() {
                             <div className="h-2 rounded-full bg-surface-muted">
                               <div className="h-2 rounded-full bg-brand" style={{ width: `${pct}%` }} />
                             </div>
-                            <p className="text-xs text-muted-2">{r.unitsSold} units Â· net {fmtMoney(r.estimatedSellerEarnings, currency)}</p>
+                            <p className="text-xs text-muted-2">{r.unitsSold} units Ã‚Â· net {fmtMoney(r.estimatedSellerEarnings, currency)}</p>
                           </div>
                         );
                       })
@@ -1009,7 +996,7 @@ export function SellerDashboard() {
                         <tr key={p.id} className="border-b align-top last:border-0">
                           <td className="py-2 pr-3">
                             <div className="font-medium text-foreground">{p.name}</div>
-                            <div className="text-xs text-muted-2">{p.fileType} Â· {fmtBytes(p.fileSize)}</div>
+                            <div className="text-xs text-muted-2">{p.fileType} Ã‚Â· {fmtBytes(p.fileSize)}</div>
                             {p.status === "REJECTED" && p.rejectionReason ? (
                               <p className="mt-1 text-xs text-danger">Reason: {p.rejectionReason}</p>
                             ) : null}
@@ -1219,7 +1206,7 @@ export function SellerDashboard() {
                   </div>
 
                   <div className="flex items-center justify-between gap-3 text-sm">
-                    <p className="text-muted">Total: {orders?.total ?? 0} · Page {orders?.currentPage ?? 1} of {Math.max(1, orders?.totalPages ?? 1)}</p>
+                    <p className="text-muted">Total: {orders?.total ?? 0} Â· Page {orders?.currentPage ?? 1} of {Math.max(1, orders?.totalPages ?? 1)}</p>
                     <div className="flex gap-2">
                       <Button size="sm" variant="outline" disabled={(orders?.currentPage ?? 1) <= 1} onClick={() => { const p = Math.max(1, (orders?.currentPage ?? 1) - 1); setOrderPage(p); void load("orders", { ordersPage: p }); }}>Previous</Button>
                       <Button size="sm" variant="outline" disabled={(orders?.currentPage ?? 1) >= (orders?.totalPages ?? 1)} onClick={() => { const p = (orders?.currentPage ?? 1) + 1; setOrderPage(p); void load("orders", { ordersPage: p }); }}>Next</Button>
@@ -1382,7 +1369,7 @@ export function SellerDashboard() {
                             <span className="font-medium text-foreground">{fmtMoney(r.grossSales, analytics.currency)}</span>
                           </div>
                           <div className="h-2 rounded-full bg-surface-muted"><div className="h-2 rounded-full bg-brand" style={{ width: `${pct}%` }} /></div>
-                          <p className="text-xs text-muted-2">{r.unitsSold} units · {r.orderCount} orders · net {fmtMoney(r.netEarnings, analytics.currency)}</p>
+                          <p className="text-xs text-muted-2">{r.unitsSold} units Â· {r.orderCount} orders Â· net {fmtMoney(r.netEarnings, analytics.currency)}</p>
                         </div>
                       );
                     })}
@@ -1528,9 +1515,15 @@ export function SellerDashboard() {
           {!loading && tab === "overview" && !overview && !error && (
             <Card><CardContent className="py-8 text-sm text-muted">No overview data available.</CardContent></Card>
           )}
-        </main>
+            </div>
+          </div>
+        </DashboardSidebarInset>
       </div>
-    </div>
+    </DashboardSidebarProvider>
   );
 }
+
+
+
+
 

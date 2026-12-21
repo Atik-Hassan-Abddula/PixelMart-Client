@@ -1,9 +1,10 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Star } from "lucide-react";
+import { DashboardBrand, DashboardSidebar, DashboardSidebarContent, DashboardSidebarFooter, DashboardSidebarGroupLabel, DashboardSidebarHeader, DashboardSidebarInset, DashboardSidebarNav, DashboardSidebarProvider, DashboardSidebarTrigger } from "@/components/ui/dashboard-shell";
 import { authClient } from "@/lib/auth-client";
 import {
   Alert,
@@ -653,56 +654,44 @@ export function BuyerDashboard() {
   const currency = overview?.totals?.currency || "USD";
 
   return (
-    <div className="container-shell py-8 sm:py-10">
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-wide text-brand">Buyer</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">My Dashboard</h1>
-          <p className="mt-2 text-sm text-muted">Track your purchases, orders, and seller application in one place.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="hidden text-right text-sm sm:block">
-            <p className="font-medium text-foreground">{user.name}</p>
-            <p className="text-muted-2">{user.email}</p>
-          </div>
-          <Button variant="outline" size="sm" onClick={() => void load(tab)} disabled={loading || appSubmitting}>
-            Refresh
-          </Button>
-        </div>
-      </div>
+    <DashboardSidebarProvider>
+      <div className="min-h-[calc(100vh-4rem)] bg-background lg:flex">
+        <DashboardSidebar>
+          <DashboardSidebarHeader>
+            <DashboardBrand subtitle="Buyer dashboard" />
+          </DashboardSidebarHeader>
+          <DashboardSidebarContent>
+            <DashboardSidebarGroupLabel>My account</DashboardSidebarGroupLabel>
+            <DashboardSidebarNav items={navItems} activeId={tab} onSelect={(id) => goTab(id as Tab)} />
+          </DashboardSidebarContent>
+          <DashboardSidebarFooter>
+            <p className="text-xs text-muted">Signed in as <span className="font-medium text-foreground">{user.name}</span></p>
+          </DashboardSidebarFooter>
+        </DashboardSidebar>
 
-      <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
-        <aside className="lg:sticky lg:top-20 lg:self-start">
-          <Card>
-            <CardContent className="p-3">
-              <nav className="flex gap-2 overflow-x-auto lg:flex-col" aria-label="Buyer dashboard sections">
-                {navItems.map((item) => {
-                  const Icon = item.icon;
-                  const active = tab === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => goTab(item.id)}
-                      className={[
-                        "flex min-w-max items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors lg:w-full",
-                        active ? "bg-brand text-white" : "text-muted hover:bg-surface-muted hover:text-foreground",
-                      ].join(" ")}
-                    >
-                      <Icon className="h-4 w-4" aria-hidden="true" />
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
-              </nav>
-            </CardContent>
-          </Card>
-          <p className="mt-3 px-1 text-xs text-muted-2">
-            Signed in as <span className="font-medium text-muted">{user.name}</span> (Buyer).
-          </p>
-        </aside>
+        <DashboardSidebarInset>
+          <div className="container-shell py-6 sm:py-8">
+            <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex items-start gap-3">
+                <DashboardSidebarTrigger className="mt-1 shrink-0" />
+                <div>
+                  <p className="text-sm font-semibold uppercase tracking-wide text-brand">Buyer</p>
+                  <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">My Dashboard</h1>
+                  <p className="mt-2 text-sm text-muted">Track your purchases, orders, and seller application in one place.</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="hidden text-right text-sm xl:block">
+                  <p className="font-medium text-foreground">{user.name}</p>
+                  <p className="text-muted-2">{user.email}</p>
+                </div>
+                <Button variant="outline" size="sm" onClick={() => void load(tab)} disabled={loading || appSubmitting}>
+                  Refresh
+                </Button>
+              </div>
+            </div>
 
-        <main className="min-w-0 space-y-4">
+            <div className="space-y-4">
           {error ? (
             <Alert variant="destructive">
               <AlertTitle>Error</AlertTitle>
@@ -833,7 +822,7 @@ export function BuyerDashboard() {
                                 {o.items.slice(0, 2).map((it, idx) => (
                                   <div key={`${o.id}-${it.productId}-${idx}`} className="text-xs">
                                     <span className="font-medium text-foreground">{it.productNameSnapshot}</span>
-                                    <span className="text-muted-2"> × {it.quantity}</span>
+                                    <span className="text-muted-2"> Ã— {it.quantity}</span>
                                   </div>
                                 ))}
                                 {o.items.length > 2 ? <div className="text-xs text-muted-2">+{o.items.length - 2} more</div> : null}
@@ -852,7 +841,7 @@ export function BuyerDashboard() {
                   </div>
 
                   <div className="flex items-center justify-between gap-3 text-sm">
-                    <p className="text-muted">Total: {orders?.total ?? 0} · Page {orders?.currentPage ?? 1} of {Math.max(1, orders?.totalPages ?? 1)}</p>
+                    <p className="text-muted">Total: {orders?.total ?? 0} Â· Page {orders?.currentPage ?? 1} of {Math.max(1, orders?.totalPages ?? 1)}</p>
                     <div className="flex gap-2">
                       <Button size="sm" variant="outline" disabled={(orders?.currentPage ?? 1) <= 1} onClick={() => { const p = Math.max(1, (orders?.currentPage ?? 1) - 1); setOrdersPage(p); void load("orders", { ordersPage: p }); }}>Previous</Button>
                       <Button size="sm" variant="outline" disabled={(orders?.currentPage ?? 1) >= (orders?.totalPages ?? 1)} onClick={() => { const p = (orders?.currentPage ?? 1) + 1; setOrdersPage(p); void load("orders", { ordersPage: p }); }}>Next</Button>
@@ -1043,7 +1032,7 @@ export function BuyerDashboard() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="text-sm font-medium text-foreground">Product ID: <span className="font-mono text-xs">{r.productId}</span></p>
-                      <p className="mt-1 text-xs text-muted-2">Order: <span className="font-mono">{shortId(r.orderId)}</span> • {fmtDate(r.createdAt)}</p>
+                      <p className="mt-1 text-xs text-muted-2">Order: <span className="font-mono">{shortId(r.orderId)}</span> â€¢ {fmtDate(r.createdAt)}</p>
                       <p className="mt-1 text-xs text-muted-2">Visibility: {r.visibilityStatus}</p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -1281,8 +1270,12 @@ export function BuyerDashboard() {
           {!loading && tab === "overview" && !overview && !error && (
             <Card><CardContent className="py-8 text-sm text-muted">No dashboard data available.</CardContent></Card>
           )}
-        </main>
+            </div>
+          </div>
+        </DashboardSidebarInset>
       </div>
-    </div>
+    </DashboardSidebarProvider>
   );
 }
+
+
