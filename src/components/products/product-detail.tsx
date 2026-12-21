@@ -587,8 +587,16 @@ export function ProductDetailView({ productId }: { productId: string }) {
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-border bg-surface p-4">
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-2">Seller</p>
-                <p className="mt-2 text-sm font-semibold text-foreground">{product.seller?.name ?? "PixelMart seller"}</p>
-                <p className="mt-1 text-xs text-muted-2">Verified marketplace creator</p>
+                <div className="mt-2 flex items-center gap-2">
+                  <p className="text-sm font-semibold text-foreground">{product.seller?.name ?? "PixelMart seller"}</p>
+                  {product.seller?.isVerified === true ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400" title="Verified Seller">
+                      <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Verified Seller</span>
+                    </span>
+                  ) : null}
+                </div>
+                <p className="mt-1 text-xs text-muted-2">{product.seller?.isVerified === true ? "Identity verified by PixelMart" : "Marketplace seller"}</p>
               </div>
               <div className="rounded-xl border border-border bg-surface p-4">
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-2">File details</p>

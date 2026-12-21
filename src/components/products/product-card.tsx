@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Eye, GitCompareArrows, Heart, ShoppingCart, Star } from "lucide-react";
+import { BadgeCheck, Eye, GitCompareArrows, Heart, ShoppingCart, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -200,8 +200,14 @@ export function ProductCard({ product, className }: ProductCardProps) {
         </div>
 
         <div className="mt-5 border-t border-border/80 pt-4">
-          <p className="mb-4 truncate text-xs text-muted">
-            By <span className="font-medium text-foreground/85">{product.seller?.name ?? "PixelMart seller"}</span>
+          <p className="mb-4 flex items-center gap-1.5 truncate text-xs text-muted">
+            <span className="truncate">By <span className="font-medium text-foreground/85">{product.seller?.name ?? "PixelMart seller"}</span></span>
+            {product.seller?.isVerified === true ? (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-400" title="Verified Seller" aria-label="Verified Seller">
+                <BadgeCheck className="h-3 w-3" aria-hidden="true" />
+                <span>Verified</span>
+              </span>
+            ) : null}
           </p>
           <div className="grid grid-cols-2 gap-2.5">
             <Button

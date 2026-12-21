@@ -25,7 +25,7 @@ export type PublicProduct = {
   fileSize: number;
   thumbnailAvailable: boolean;
   previewImageCount: number;
-  seller: { id: string; name: string } | null;
+  seller: { id: string; name: string; isVerified?: boolean } | null;
   category: { id: string; name: string; slug: string } | null;
   averageRating: number | null;
   reviewCount: number;

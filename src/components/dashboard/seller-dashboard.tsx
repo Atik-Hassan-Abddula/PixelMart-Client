@@ -23,6 +23,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuthSession } from "@/hooks/use-auth-session";
 import { getDashboardPathForRole } from "@/lib/auth-routes";
+import { SellerVerificationPanel } from "@/components/dashboard/seller-verification-panel";
 import { API_BASE_URL } from "@/lib/public-api";
 import { StatCard } from "@/components/dashboard/dashboard-ui";
 import { Clock3, PackageCheck, TrendingUp, UserCircle2, Users } from "lucide-react";
@@ -34,6 +35,7 @@ import {
   PlusCircle,
   Settings,
   ShoppingBag,
+  ShieldCheck,
   Store,
   Star,
   Wallet,
@@ -47,6 +49,7 @@ type Tab =
   | "earnings"
   | "analytics"
   | "reviews"
+  | "verification"
   | "profile"
   | "settings";
 
@@ -470,6 +473,11 @@ export function SellerDashboard() {
     reviewPage?: number;
     reviewRating?: string;
   }) => {
+    if (current === "verification") {
+      setError(null);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -789,6 +797,7 @@ export function SellerDashboard() {
     { id: "earnings", label: "Earnings", icon: DollarSign },
     { id: "analytics", label: "Analytics", icon: BarChart3 },
     { id: "reviews", label: "Reviews", icon: Star },
+    { id: "verification", label: "Verification", icon: ShieldCheck },
     { id: "profile", label: "Store Profile", icon: Store },
     { id: "settings", label: "Settings", icon: Settings },
     { id: "profile", label: "My Profile", icon: UserCircle2 },
@@ -1456,6 +1465,10 @@ export function SellerDashboard() {
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {!loading && tab === "verification" && (
+        <SellerVerificationPanel />
       )}
 
       {!loading && (tab === "profile" || tab === "settings") && (

@@ -16,8 +16,10 @@ import { useAuthSession } from "@/hooks/use-auth-session";
 import { getDashboardPathForRole } from "@/lib/auth-routes";
 import { API_BASE_URL } from "@/lib/public-api";
 import { toast } from "sonner";
+import { AdminSellerVerificationsPanel } from "@/components/dashboard/admin-seller-verifications-panel";
+import { ShieldCheck } from "lucide-react";
 
-type Tab = "overview" | "users" | "sellers" | "products" | "categories" | "orders" | "payments" | "reviews" | "analytics";
+type Tab = "overview" | "users" | "sellers" | "products" | "categories" | "orders" | "payments" | "reviews" | "analytics" | "verifications";
 
 type AdminUser = { id: string; name: string; email: string; role: string; status: string; createdAt?: string | null };
 type SellerApp = { id: string; storeName: string; storeDescription?: string; status: string; applicantId?: string; applicant?: { name?: string; email?: string } | null; createdAt?: string | null };
@@ -154,6 +156,11 @@ export function AdminDashboard() {
   }, [isPending, isAuthenticated, user?.role, router]);
 
   async function load(current: Tab, overrides?: Record<string, string | number>) {
+    if (current === "verifications") {
+      setLoading(false);
+      setError(null);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -311,6 +318,7 @@ export function AdminDashboard() {
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "users", label: "Users", icon: Users },
     { id: "sellers", label: "Sellers", icon: Store },
+    { id: "verifications", label: "Seller Verifications", icon: ShieldCheck },
     { id: "products", label: "Products", icon: Package },
     { id: "categories", label: "Categories", icon: Boxes },
     { id: "orders", label: "Orders", icon: ShoppingBag },
@@ -458,6 +466,10 @@ export function AdminDashboard() {
             <Pager page={users.currentPage} totalPages={users.totalPages} disabled={pagerDisabled} onPage={(p) => { setUserPage(p); void load("users", { page: p }); }} />
           </CardContent>
         </Card>
+      )}
+
+      {!loading && tab === "verifications" && (
+        <AdminSellerVerificationsPanel />
       )}
 
       {!loading && tab === "sellers" && (
