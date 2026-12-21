@@ -1,9 +1,12 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useState } from "react";
-import { Star } from "lucide-react";
+import { ShoppingCart, Star } from "lucide-react";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { useCart } from "@/components/cart/cart-provider";
 import { formatPrice, getProductThumbnailUrl, type PublicProduct } from "@/lib/public-api";
 import { cn } from "@/lib/utils";
 
@@ -27,8 +30,30 @@ function Rating({ value, count }: { value: number | null; count: number }) {
 
 export function ProductCard({ product, className }: ProductCardProps) {
   const [imgError, setImgError] = useState(false);
+  const { addItem } = useCart();
   const showImage = product.thumbnailAvailable && !imgError;
   const hasDiscount = typeof product.discountPrice === "number" && product.discountPrice < product.regularPrice;
+  const discountPercent = hasDiscount && product.regularPrice > 0
+    ? Math.round(((product.regularPrice - (product.discountPrice as number)) / product.regularPrice) * 100)
+    : 0;
+
+  function handleAddToCart() {
+    const result = addItem({
+      productId: product.id,
+      name: product.name,
+      shortDescription: product.shortDescription,
+      categoryName: product.category?.name ?? null,
+      sellerName: product.seller?.name ?? "PixelMart seller",
+      regularPrice: product.regularPrice,
+      discountPrice: product.discountPrice,
+      effectivePrice: product.effectivePrice,
+      thumbnailAvailable: product.thumbnailAvailable,
+      fileType: product.fileType,
+    });
+    if (result.added) toast.success("Added to cart.");
+    else if (result.reason === "duplicate") toast.info("This product is already in your cart.");
+    else toast.error("Could not add this item to cart.");
+  }
 
   return (
     <article
@@ -47,10 +72,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
             onLoad={(e) => {
               const img = e.currentTarget;
-              // Guard against placeholder/invalid tiny images that would render as a blank area.
-              if (img.naturalWidth <= 2 || img.naturalHeight <= 2) {
-                setImgError(true);
-              }
+              if (img.naturalWidth <= 2 || img.naturalHeight <= 2) setImgError(true);
             }}
             onError={() => setImgError(true)}
           />
@@ -69,7 +91,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
         )}
         {hasDiscount ? (
           <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-brand shadow-xs">
-            Sale
+            {discountPercent > 0 ? `-${discountPercent}%` : "Sale"}
           </span>
         ) : null}
       </div>
@@ -107,15 +129,22 @@ export function ProductCard({ product, className }: ProductCardProps) {
           <p className="truncate text-xs text-muted">
             By <span className="font-medium text-foreground/80">{product.seller?.name ?? "PixelMart seller"}</span>
           </p>
-          <Link
-            href={`/products/${product.id}`}
-            className="shrink-0 text-sm font-medium text-brand transition-colors hover:text-brand-hover"
-            aria-label={`View details for ${product.name}`}
-          >
-            View details
-          </Link>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" className="h-8 px-2.5" onClick={handleAddToCart} aria-label={`Add ${product.name} to cart`}>
+              <ShoppingCart className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Add</span>
+            </Button>
+            <Link
+              href={`/products/${product.id}`}
+              className="shrink-0 text-sm font-medium text-brand transition-colors hover:text-brand-hover"
+              aria-label={`View details for ${product.name}`}
+            >
+              View
+            </Link>
+          </div>
         </div>
       </div>
     </article>
   );
 }
+
