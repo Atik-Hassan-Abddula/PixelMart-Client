@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 
 const navLinks = [
   { href: "/products", label: "Explore products" },
@@ -144,6 +145,7 @@ export function SiteHeader() {
 
           <div className="hidden items-center gap-3 md:flex">
             <ThemeToggle />
+            {isAuthenticated ? <NotificationBell /> : null}
             <Link
               href="/compare"
               className="relative inline-flex h-10 w-10 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
@@ -258,6 +260,7 @@ export function SiteHeader() {
           </div>
 
           <div className="flex items-center gap-2 md:hidden">
+            {isAuthenticated ? <NotificationBell /> : null}
             <ThemeToggle />
             <button
               type="button"

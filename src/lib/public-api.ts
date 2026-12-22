@@ -424,3 +424,44 @@ export async function renameAiConversation(conversationId: string, title: string
 export async function deleteAiConversation(conversationId: string): Promise<{ id: string; deleted: boolean }> {
   return fetchJsonAuth<{ id: string; deleted: boolean }>(`/api/ai/chat/conversations/${encodeURIComponent(conversationId)}`, { method: 'DELETE' });
 }
+
+
+export type AppNotification = {
+  id: string;
+  type: "PRODUCT_UPDATED";
+  title: string;
+  message: string;
+  productId: string;
+  productName: string;
+  isRead: boolean;
+  readAt: string | null;
+  createdAt: string | null;
+};
+
+export type PaginatedNotifications = {
+  items: AppNotification[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+};
+
+export async function getMyNotifications(params: { page?: number; limit?: number } = {}): Promise<PaginatedNotifications> {
+  const sp = new URLSearchParams();
+  if (params.page) sp.set("page", String(params.page));
+  if (params.limit) sp.set("limit", String(params.limit));
+  const qs = sp.toString();
+  return fetchJsonAuth<PaginatedNotifications>(`/api/notifications${qs ? `?${qs}` : ""}`);
+}
+
+export async function getUnreadNotificationCount(): Promise<{ unreadCount: number }> {
+  return fetchJsonAuth<{ unreadCount: number }>("/api/notifications/unread-count");
+}
+
+export async function markNotificationRead(id: string): Promise<AppNotification> {
+  return fetchJsonAuth<AppNotification>(`/api/notifications/${encodeURIComponent(id)}/read`, { method: "PATCH" });
+}
+
+export async function markAllNotificationsRead(): Promise<{ modifiedCount: number }> {
+  return fetchJsonAuth<{ modifiedCount: number }>("/api/notifications/read-all", { method: "PATCH" });
+}
