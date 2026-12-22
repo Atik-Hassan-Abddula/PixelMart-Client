@@ -27,6 +27,7 @@ import { useAuthSession } from "@/hooks/use-auth-session";
 import { getDashboardPathForRole } from "@/lib/auth-routes";
 import { API_BASE_URL } from "@/lib/public-api";
 import { EmptyStateCard, StatCard } from "@/components/dashboard/dashboard-ui";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PackageCheck, Wallet } from "lucide-react";
 import {
   Download,
@@ -218,6 +219,7 @@ export function BuyerDashboard() {
   const [editRating, setEditRating] = useState(5);
   const [editComment, setEditComment] = useState("");
   const [reviewActionId, setReviewActionId] = useState<string | null>(null);
+  const [confirmDeleteReviewId, setConfirmDeleteReviewId] = useState<string | null>(null);
 
   const [application, setApplication] = useState<SellerApplication | null | undefined>(undefined); // undefined = not loaded
   const [storeName, setStoreName] = useState("");
@@ -524,11 +526,11 @@ export function BuyerDashboard() {
 
   async function deleteReview(reviewId: string) {
     if (reviewActionId) return;
-    if (!window.confirm("Delete this review? This action cannot be undone.")) return;
     setReviewActionId(reviewId);
     try {
       await api(`/api/reviews/${reviewId}`, { method: "DELETE" });
       toast.success("Review deleted.");
+      setConfirmDeleteReviewId(null);
       await load("reviews");
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : "Failed to delete review.");
@@ -1040,7 +1042,7 @@ export function BuyerDashboard() {
                       {!isEditing ? (
                         <>
                           <Button size="sm" variant="outline" disabled={busy} onClick={() => { setEditingReviewId(r.id); setEditRating(r.rating); setEditComment(r.comment ?? ""); }}>Edit</Button>
-                          <Button size="sm" variant="destructive" disabled={busy} onClick={() => void deleteReview(r.id)}>{busy ? "..." : "Delete"}</Button>
+                          <Button size="sm" variant="destructive" disabled={busy} onClick={() => setConfirmDeleteReviewId(r.id)}>{busy ? "..." : "Delete"}</Button>
                         </>
                       ) : null}
                     </div>
@@ -1267,6 +1269,18 @@ export function BuyerDashboard() {
           </div>
         </DashboardSidebarInset>
       </div>
+
+      <ConfirmDialog
+        open={!!confirmDeleteReviewId}
+        title="Delete this review?"
+        description="This action cannot be undone. The review will be permanently removed."
+        confirmLabel="Delete review"
+        confirmingLabel="Deleting..."
+        confirmVariant="destructive"
+        confirming={!!(confirmDeleteReviewId && reviewActionId === confirmDeleteReviewId)}
+        onCancel={() => { if (!reviewActionId) setConfirmDeleteReviewId(null); }}
+        onConfirm={() => { if (confirmDeleteReviewId) void deleteReview(confirmDeleteReviewId); }}
+      />
     </DashboardSidebarProvider>
   );
 }

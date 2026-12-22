@@ -93,6 +93,31 @@ export function AdminDashboard() {
   const [actionPending, setActionPending] = useState<string | null>(null);
   const [roleDrafts, setRoleDrafts] = useState<Record<string, "BUYER" | "SELLER" | "ADMIN">>({});
   const [confirmAction, setConfirmAction] = useState<null | { kind: "block" | "unblock"; user: AdminUser }>(null);
+  const [confirmDialog, setConfirmDialog] = useState<null | {
+    title: string;
+    description: string;
+    confirmLabel: string;
+    confirmingLabel?: string;
+    confirmVariant?: "default" | "destructive" | "outline";
+    actionKey: string;
+    run: () => Promise<void>;
+    successMessage: string;
+    errorMessage?: string;
+  }>(null);
+  const [reasonDialog, setReasonDialog] = useState<null | {
+    title: string;
+    description: string;
+    confirmLabel: string;
+    confirmingLabel?: string;
+    confirmVariant?: "default" | "destructive" | "outline";
+    placeholder: string;
+    actionKey: string;
+    submit: (reason: string) => Promise<void>;
+    successMessage: string;
+    errorMessage?: string;
+  }>(null);
+  const [reasonText, setReasonText] = useState("");
+  const [reasonError, setReasonError] = useState<string | null>(null);
   const authRedirectingRef = useRef(false);
 
   async function handleApiAuthError(err: unknown): Promise<boolean> {
@@ -485,7 +510,7 @@ export function AdminDashboard() {
                       <td className="py-2 pr-3"><div className="font-medium text-foreground">{a.storeName}</div>{a.storeDescription ? <div className="max-w-md text-xs text-muted">{a.storeDescription}</div> : null}</td>
                       <td className="py-2 pr-3">{a.applicant?.email ?? a.applicant?.name ?? a.applicantId ?? "-"}</td>
                       <td className="py-2 pr-3">{a.status}</td>
-                      <td className="py-2">{a.status === "PENDING" ? <div className="flex flex-wrap gap-2"><Button size="sm" disabled={!!actionPending} onClick={() => { if (!window.confirm("Approve this seller application?")) return; void act(`seller:${a.id}`, () => api(`/api/seller-applications/${a.id}/approve`, { method: "PATCH" }), "Seller application approved."); }}>{pending ? "..." : "Approve"}</Button><Button size="sm" variant="outline" disabled={!!actionPending} onClick={() => { if (!window.confirm("Reject this seller application?")) return; void act(`seller:${a.id}`, () => api(`/api/seller-applications/${a.id}/reject`, { method: "PATCH" }), "Seller application rejected."); }}>Reject</Button></div> : <span className="text-xs text-muted">No actions</span>}</td>
+                      <td className="py-2">{a.status === "PENDING" ? <div className="flex flex-wrap gap-2"><Button size="sm" disabled={!!actionPending} onClick={() => setConfirmDialog({ title: "Approve seller application?", description: "This will approve the seller application and allow the applicant to proceed as a seller (subject to existing backend rules).", confirmLabel: "Approve", confirmingLabel: "Approving...", confirmVariant: "default", actionKey: `seller:${a.id}`, run: () => api(`/api/seller-applications/${a.id}/approve`, { method: "PATCH" }), successMessage: "Seller application approved." })}>{pending ? "..." : "Approve"}</Button><Button size="sm" variant="outline" disabled={!!actionPending} onClick={() => setConfirmDialog({ title: "Reject seller application?", description: "This will reject the seller application. The applicant will not be approved by this action.", confirmLabel: "Reject", confirmingLabel: "Rejecting...", confirmVariant: "destructive", actionKey: `seller:${a.id}`, run: () => api(`/api/seller-applications/${a.id}/reject`, { method: "PATCH" }), successMessage: "Seller application rejected." })}>Reject</Button></div> : <span className="text-xs text-muted">No actions</span>}</td>
                     </tr>
                   );
                 })}
@@ -519,9 +544,9 @@ export function AdminDashboard() {
                         <td className="py-2 pr-3">{p.status}</td>
                         <td className="py-2 pr-3">{fmtMoney(p.regularPrice, p.currency || "USD")}</td>
                         <td className="py-2"><div className="flex flex-wrap gap-2">
-                          {p.status === "PENDING" && <Button size="sm" disabled={!!actionPending} onClick={() => { if (!window.confirm("Approve this product?")) return; void act(`product:${p.id}`, () => api(`/api/admin/products/${p.id}/approve`, { method: "PATCH" }), "Product approved."); }}>{pending ? "..." : "Approve"}</Button>}
-                          {p.status === "PENDING" && <Button size="sm" variant="outline" disabled={!!actionPending} onClick={() => { const reason = window.prompt("Enter rejection reason (required):", ""); if (reason === null) return; const trimmed = reason.trim(); if (!trimmed) { const msg = "Rejection reason is required."; setError(msg); toast.error(msg); return; } void act(`product:${p.id}`, () => api(`/api/admin/products/${p.id}/reject`, { method: "PATCH", body: JSON.stringify({ rejectionReason: trimmed }) }), "Product rejected."); }}>Reject</Button>}
-                          {p.status !== "ARCHIVED" && <Button size="sm" variant="ghost" disabled={!!actionPending} onClick={() => { if (!window.confirm("Archive this product?")) return; void act(`product:${p.id}`, () => api(`/api/admin/products/${p.id}/archive`, { method: "PATCH" }), "Product archived."); }}>Archive</Button>}
+                          {p.status === "PENDING" && <Button size="sm" disabled={!!actionPending} onClick={() => setConfirmDialog({ title: "Approve this product?", description: "This will approve the product and make it available according to existing marketplace rules.", confirmLabel: "Approve", confirmingLabel: "Approving...", confirmVariant: "default", actionKey: `product:${p.id}`, run: () => api(`/api/admin/products/${p.id}/approve`, { method: "PATCH" }), successMessage: "Product approved." })}>{pending ? "..." : "Approve"}</Button>}
+                           {p.status === "PENDING" && <Button size="sm" variant="outline" disabled={!!actionPending} onClick={() => { setReasonText(""); setReasonError(null); setReasonDialog({ title: "Reject product", description: "Provide a rejection reason. The seller will see this reason.", confirmLabel: "Reject product", confirmingLabel: "Rejecting...", confirmVariant: "destructive", placeholder: "Enter rejection reason...", actionKey: `product:${p.id}`, submit: (reason: string) => api(`/api/admin/products/${p.id}/reject`, { method: "PATCH", body: JSON.stringify({ rejectionReason: reason }) }), successMessage: "Product rejected." }); }}>Reject</Button>}
+                           {p.status !== "ARCHIVED" && <Button size="sm" variant="ghost" disabled={!!actionPending} onClick={() => setConfirmDialog({ title: "Archive this product?", description: "Archived products are removed from the active catalog. You can only archive when allowed by the current product state.", confirmLabel: "Archive", confirmingLabel: "Archiving...", confirmVariant: "destructive", actionKey: `product:${p.id}`, run: () => api(`/api/admin/products/${p.id}/archive`, { method: "PATCH" }), successMessage: "Product archived." })}>Archive</Button>}
                         </div></td>
                       </tr>
                     );
@@ -550,7 +575,7 @@ export function AdminDashboard() {
                   {categories.map((c) => { const id = c.id ?? c._id ?? ""; return (
                     <tr key={String(id)} className="border-b last:border-0">
                       <td className="py-2 pr-3">{c.name}</td><td className="py-2 pr-3">{c.slug}</td><td className="py-2 pr-3">{String(c.isActive)}</td>
-                      <td className="py-2">{c.isActive ? <Button size="sm" variant="outline" disabled={!!actionPending} onClick={() => { if (!window.confirm("Deactivate this category?")) return; void act(`cat:${String(id)}`, () => api(`/api/categories/${id}/deactivate`, { method: "PATCH" }), "Category deactivated."); }}>Deactivate</Button> : <span className="text-xs text-muted">Inactive</span>}</td>
+                      <td className="py-2">{c.isActive ? <Button size="sm" variant="outline" disabled={!!actionPending} onClick={() => setConfirmDialog({ title: "Deactivate this category?", description: "This will deactivate the category. Existing data remains unchanged, but the category will no longer be active.", confirmLabel: "Deactivate", confirmingLabel: "Deactivating...", confirmVariant: "destructive", actionKey: `cat:${String(id)}`, run: () => api(`/api/categories/${id}/deactivate`, { method: "PATCH" }), successMessage: "Category deactivated." })}>Deactivate</Button> : <span className="text-xs text-muted">Inactive</span>}</td>
                     </tr>
                   ); })}
                   {categories.length === 0 && <tr><td className="py-3 text-muted" colSpan={4}>No categories found.</td></tr>}
@@ -670,8 +695,8 @@ export function AdminDashboard() {
                         <td className="py-2 pr-3 max-w-md"><div>{r.comment || <span className="text-muted">No comment</span>}</div><div className="mt-1 text-xs text-muted-2">{fmtDate(r.createdAt)}</div></td>
                         <td className="py-2 pr-3">{r.visibilityStatus}</td>
                         <td className="py-2"><div className="flex flex-wrap gap-2">
-                          <Button size="sm" variant="outline" disabled={!!actionPending} onClick={() => { const next = r.visibilityStatus === "VISIBLE" ? "HIDDEN" : "VISIBLE"; if (!window.confirm(`${next === "HIDDEN" ? "Hide" : "Show"} this review?`)) return; void act(`review:${r.id}`, () => api(`/api/reviews/${r.id}/visibility`, { method: "PATCH", body: JSON.stringify({ visibilityStatus: next }) }), "Review visibility updated."); }}>{pending ? "..." : (r.visibilityStatus === "VISIBLE" ? "Hide" : "Show")}</Button>
-                          <Button size="sm" variant="destructive" disabled={!!actionPending} onClick={() => { const reason = window.prompt("Enter moderation reason for removing this review (required):", ""); if (reason === null) return; const trimmed = reason.trim(); if (!trimmed) { const msg = "Moderation reason is required."; setError(msg); toast.error(msg); return; } void act(`review:${r.id}`, () => api(`/api/reviews/admin/${r.id}`, { method: "DELETE", body: JSON.stringify({ reason: trimmed }) }), "Review removed."); }}>Remove</Button>
+                          <Button size="sm" variant="outline" disabled={!!actionPending} onClick={() => { const next = r.visibilityStatus === "VISIBLE" ? "HIDDEN" : "VISIBLE"; setConfirmDialog({ title: next === "HIDDEN" ? "Hide this review?" : "Show this review?", description: next === "HIDDEN" ? "This review will be hidden from public product pages." : "This review will be visible on public product pages.", confirmLabel: next === "HIDDEN" ? "Hide review" : "Show review", confirmingLabel: next === "HIDDEN" ? "Hiding..." : "Showing...", confirmVariant: next === "HIDDEN" ? "destructive" : "default", actionKey: `review:${r.id}`, run: () => api(`/api/reviews/${r.id}/visibility`, { method: "PATCH", body: JSON.stringify({ visibilityStatus: next }) }), successMessage: "Review visibility updated." }); }}>{pending ? "..." : (r.visibilityStatus === "VISIBLE" ? "Hide" : "Show")}</Button>
+                           <Button size="sm" variant="destructive" disabled={!!actionPending} onClick={() => { setReasonText(""); setReasonError(null); setReasonDialog({ title: "Remove review", description: "Enter a moderation reason. This action will remove the review from normal visibility.", confirmLabel: "Remove review", confirmingLabel: "Removing...", confirmVariant: "destructive", placeholder: "Enter moderation reason...", actionKey: `review:${r.id}`, submit: (reason: string) => api(`/api/reviews/admin/${r.id}`, { method: "DELETE", body: JSON.stringify({ reason }) }), successMessage: "Review removed." }); }}>Remove</Button>
                         </div></td>
                       </tr>
                     );
@@ -694,6 +719,54 @@ export function AdminDashboard() {
       )}
 
       {!loading && tab === "overview" && !overview && !error && <Card><CardContent className="py-8 text-sm text-muted">No overview data available.</CardContent></Card>}
+
+      <ConfirmDialog
+        open={!!confirmDialog}
+        title={confirmDialog?.title ?? "Confirm action"}
+        description={confirmDialog?.description ?? ""}
+        confirmLabel={confirmDialog?.confirmLabel ?? "Confirm"}
+        confirmingLabel={confirmDialog?.confirmingLabel ?? "Processing..."}
+        confirmVariant={confirmDialog?.confirmVariant ?? "default"}
+        confirming={!!(confirmDialog && actionPending === confirmDialog.actionKey)}
+        onCancel={() => { if (!actionPending) setConfirmDialog(null); }}
+        onConfirm={() => {
+          if (!confirmDialog) return;
+          const d = confirmDialog;
+          void (async () => {
+            await act(d.actionKey, d.run, d.successMessage, d.errorMessage);
+            setConfirmDialog((curr) => (curr?.actionKey === d.actionKey ? null : curr));
+          })();
+        }}
+      />
+
+      {reasonDialog ? (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={reasonDialog.title}>
+          <button type="button" className="absolute inset-0 bg-black/45 backdrop-blur-[2px]" aria-label="Close dialog" onClick={() => { if (!actionPending) { setReasonDialog(null); setReasonError(null); } }} />
+          <div className="relative w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-xl">
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">{reasonDialog.title}</h2>
+            <p className="mt-2 text-sm leading-6 text-muted">{reasonDialog.description}</p>
+            <div className="mt-4 space-y-2">
+              <label htmlFor="admin-reason" className="text-sm font-medium text-foreground">Reason</label>
+              <textarea id="admin-reason" className="flex min-h-[100px] w-full rounded-md border border-input-border bg-surface px-3 py-2 text-sm text-foreground" value={reasonText} onChange={(e) => { setReasonText(e.target.value); if (reasonError) setReasonError(null); }} placeholder={reasonDialog.placeholder} disabled={!!actionPending} />
+              {reasonError ? <p className="text-xs text-danger">{reasonError}</p> : null}
+            </div>
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <Button variant="outline" onClick={() => { if (!actionPending) { setReasonDialog(null); setReasonError(null); } }} disabled={!!actionPending}>Cancel</Button>
+              <Button variant={reasonDialog.confirmVariant ?? "destructive"} disabled={!!actionPending} onClick={() => {
+                const reason = reasonText.trim();
+                if (!reason) { setReasonError("Reason is required."); return; }
+                const d = reasonDialog;
+                void (async () => {
+                  await act(d.actionKey, () => d.submit(reason), d.successMessage, d.errorMessage);
+                  setReasonDialog((curr) => (curr?.actionKey === d.actionKey ? null : curr));
+                  setReasonText("");
+                  setReasonError(null);
+                })();
+              }}>{actionPending === reasonDialog.actionKey ? (reasonDialog.confirmingLabel ?? "Processing...") : reasonDialog.confirmLabel}</Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <ConfirmDialog
         open={!!confirmAction}

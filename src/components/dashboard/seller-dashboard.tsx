@@ -26,6 +26,7 @@ import { getDashboardPathForRole } from "@/lib/auth-routes";
 import { SellerVerificationPanel } from "@/components/dashboard/seller-verification-panel";
 import { API_BASE_URL } from "@/lib/public-api";
 import { StatCard } from "@/components/dashboard/dashboard-ui";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Clock3, PackageCheck, TrendingUp, UserCircle2, Users } from "lucide-react";
 import {
   BarChart3,
@@ -443,6 +444,8 @@ export function SellerDashboard() {
   const [formSubmitting, setFormSubmitting] = useState(false);
   const [uploading, setUploading] = useState<null | "thumbnail" | "preview" | "digital">(null);
   const [detailProduct, setDetailProduct] = useState<SellerProduct | null>(null);
+  const [confirmProductAction, setConfirmProductAction] = useState<null | { kind: "archive" | "delete"; product: SellerProduct }>(null);
+  const [actionPending, setActionPending] = useState(false);
 
   const isActiveSeller = isAuthenticated && user?.role === "SELLER" && user?.status === "ACTIVE";
 
@@ -596,18 +599,23 @@ export function SellerDashboard() {
     }
   }
 
-  async function act(fn: () => Promise<void>, success: string) {
+  async function act(fn: () => Promise<void>, success: string): Promise<boolean> {
     setError(null);
     setNotice(null);
+    setActionPending(true);
     try {
       await fn();
       setNotice(success);
       toast.success(success);
       await load(tab);
+      return true;
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "Action failed.";
       setError(msg);
       toast.error(msg);
+      return false;
+    } finally {
+      setActionPending(false);
     }
   }
 
@@ -768,13 +776,11 @@ export function SellerDashboard() {
   }
 
   async function confirmArchive(p: SellerProduct) {
-    if (!window.confirm(`Archive "${p.name}"? Archived products are removed from the active catalog.`)) return;
-    await act(() => api(`/api/seller/products/${p.id}/archive`, { method: "PATCH" }), "Product archived.");
+    return act(() => api(`/api/seller/products/${p.id}/archive`, { method: "PATCH" }), "Product archived.");
   }
 
   async function confirmDelete(p: SellerProduct) {
-    if (!window.confirm(`Delete "${p.name}" permanently? This cannot be undone. The server will only remove storage files that are not referenced elsewhere.`)) return;
-    await act(() => api(`/api/seller/products/${p.id}`, { method: "DELETE" }), "Product deleted.");
+    return act(() => api(`/api/seller/products/${p.id}`, { method: "DELETE" }), "Product deleted.");
   }
 
   async function viewProduct(id: string) {
@@ -1014,8 +1020,8 @@ export function SellerDashboard() {
                             <div className="flex flex-wrap gap-2">
                               <Button size="sm" variant="outline" onClick={() => void viewProduct(p.id)}>View</Button>
                               <Button size="sm" variant="outline" onClick={() => startEdit(p)}>Edit</Button>
-                              {p.status !== "ARCHIVED" ? <Button size="sm" variant="ghost" onClick={() => void confirmArchive(p)}>Archive</Button> : null}
-                              <Button size="sm" variant="ghost" className="text-danger hover:text-danger" onClick={() => void confirmDelete(p)}>Delete</Button>
+                              {p.status !== "ARCHIVED" ? <Button size="sm" variant="ghost" onClick={() => setConfirmProductAction({ kind: "archive", product: p })}>Archive</Button> : null}
+                              <Button size="sm" variant="ghost" className="text-danger hover:text-danger" onClick={() => setConfirmProductAction({ kind: "delete", product: p })}>Delete</Button>
                             </div>
                           </td>
                         </tr>
@@ -1520,6 +1526,27 @@ export function SellerDashboard() {
           </div>
         </DashboardSidebarInset>
       </div>
+
+      <ConfirmDialog
+        open={!!confirmProductAction}
+        title={confirmProductAction?.kind === "delete" ? "Delete product?" : "Archive product?"}
+        description={confirmProductAction?.kind === "delete"
+          ? `Delete "${confirmProductAction.product.name}" permanently? This cannot be undone. The server will only remove storage files that are not referenced elsewhere.`
+          : `Archive "${confirmProductAction?.product.name ?? "this product"}"? Archived products are removed from the active catalog.`}
+        confirmLabel={confirmProductAction?.kind === "delete" ? "Delete product" : "Archive product"}
+        confirmingLabel={confirmProductAction?.kind === "delete" ? "Deleting..." : "Archiving..."}
+        confirmVariant="destructive"
+        confirming={actionPending && !!confirmProductAction}
+        onCancel={() => { if (!actionPending) setConfirmProductAction(null); }}
+        onConfirm={() => {
+          if (!confirmProductAction || actionPending) return;
+          const target = confirmProductAction;
+          void (async () => {
+            const ok = target.kind === "delete" ? await confirmDelete(target.product) : await confirmArchive(target.product);
+            if (ok) setConfirmProductAction(null);
+          })();
+        }}
+      />
     </DashboardSidebarProvider>
   );
 }
