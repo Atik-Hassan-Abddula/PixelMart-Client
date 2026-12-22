@@ -1,211 +1,253 @@
-# PixelMart — Frontend
+# ✦ PIXELMART
+### THE CREATIVE DIGITAL MARKETPLACE
 
 <p align="center">
-  <strong>Premium Digital Products Marketplace</strong>
+  <img src="https://img.shields.io/badge/PIXELMART-DIGITAL%20MARKETPLACE-2563EB?style=for-the-badge&labelColor=0F172A" alt="PixelMart"/>
 </p>
 
 <p align="center">
-  Discover, Explore, and Purchase Digital Products.
+  <strong>Discover. Create. Sell. Grow.</strong>
+  <br/>
+  A modern destination for discovering and selling premium digital products.
 </p>
 
 <p align="center">
-  Next.js • React • TypeScript • Tailwind CSS
+  <a href="https://pixel-client-jade.vercel.app"><strong>✦ Live Experience</strong></a>
+  &nbsp; · &nbsp;
+  <a href="https://github.com/Atik-Hassan-Abddula/PixelMart-Server"><strong>Backend API</strong></a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Next.js-Framework-000000?style=flat-square&logo=next.js" alt="Next.js"/>
+  <img src="https://img.shields.io/badge/React-UI-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React"/>
+  <img src="https://img.shields.io/badge/TypeScript-Type%20Safe-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript"/>
+  <img src="https://img.shields.io/badge/Tailwind-CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind"/>
 </p>
 
 ---
 
-## 🌐 Live Website
+## ◈ THE EXPERIENCE
 
-**Production:** https://pixel-client-jade.vercel.app
+PixelMart is a premium digital marketplace designed to connect creative sellers with people looking for high-quality digital products.
 
-**Backend API:** https://pixelmart-server-orpin.vercel.app
+From discovering creative assets to managing a digital storefront, PixelMart brings the marketplace experience into one modern platform.
 
-## 📖 About The Project
+**One marketplace. Three experiences. Endless possibilities.**
 
-PixelMart is a modern digital products marketplace where creators can showcase and sell their digital products, while customers can discover and purchase digital resources.
+| Experience | What it offers |
+|---|---|
+| Buyer | Discover, compare, purchase and review |
+| Seller | Publish products, manage sales and earnings |
+| Admin | Manage users, products and marketplace operations |
 
-The frontend is designed to provide a premium, responsive, and user-friendly experience for Buyers, Sellers, and Administrators.
+---
 
-## ✨ Features
+## ✧ WHAT MAKES PIXELMART SPECIAL
 
-### 🏠 Public Marketplace
-- Premium and responsive homepage.
-- Explore digital products.
-- Product details pages.
-- Product search and filtering.
-- Product sorting and pagination.
-- Featured and trending products.
-- Seller profiles.
-- Verified Seller badges.
-- Product comparison.
-- Wishlist and shopping cart.
+### 01 — Discover
 
-### 🔐 Authentication
-- Email and password authentication.
-- Better Auth integration.
-- Protected routes.
-- Role-based navigation.
-- Secure session integration.
+- Dynamic product exploration
+- Search, filters and sorting
+- Featured and trending products
+- Product details and seller information
+- Responsive product collections
 
-### 🛒 Buyer Dashboard
-- Purchase history.
-- Purchased products.
-- Product reviews.
-- Wishlist management.
-- Profile management.
+### 02 — Shop Smarter
 
-### 💼 Seller Dashboard
-- Seller overview.
-- Product management.
-- Add and manage products.
-- Sales overview.
-- Earnings information.
-- Customer reviews.
-- Seller verification.
+- Shopping cart and wishlist
+- Product comparison — up to 3 products
+- Secure checkout integration
+- Purchase history
+- Product reviews
 
-### 🛡️ Admin Dashboard
-- Marketplace statistics.
-- User management.
-- Seller application management.
-- Seller verification reviews.
-- Product management.
-- Order management.
-- Payment management.
-- Review management.
+### 03 — Create & Sell
 
-### ⚖️ Product Comparison
-- Compare up to three products.
-- Compare product prices and details.
-- Remove individual products.
-- Clear comparison list.
+- Seller application workflow
+- Product management
+- Sales and earnings overview
+- Seller verification workflow
+- Verified Seller badges
 
-## 🎨 Design & UI
+### 04 — Marketplace Control
 
-PixelMart uses a premium, modern, and minimal design system.
+- Admin dashboard
+- User management
+- Seller application reviews
+- Seller verification reviews
+- Product, order and payment management
+- Marketplace analytics
 
-**Typography**
-- Inter — Primary Font.
-- Plus Jakarta Sans — Display Font.
+---
 
-**Primary Brand Color**
-- Blue: `#2563EB`
-- Indigo: `#4F46E5`
-- Violet: `#7C3AED`
+## ◈ A VISUAL LANGUAGE OF ITS OWN
 
-**Light Theme**
-- Background: `#F8FAFC`
-- Surface: `#FFFFFF`
-- Text: `#0F172A`
-- Border: `#E2E8F0`
+PixelMart follows a carefully structured design direction.
 
-**Dark Theme**
-- Background: `#080D1A`
-- Surface: `#111827`
-- Text: `#F8FAFC`
-- Border: `#263247`
+| Design Element | Direction |
+|---|---|
+| Identity | Premium & Minimal |
+| Primary Color | Electric Blue |
+| Accent | Indigo & Violet |
+| Display Typography | Plus Jakarta Sans |
+| UI Typography | Inter |
+| Layout | Responsive & Balanced |
+| Interaction | Smooth & Subtle |
+| Theme | Light & Dark |
 
-**UI Principles**
-- Premium typography.
-- Consistent spacing.
-- Modern product cards.
-- Smooth interactions.
-- Responsive layouts.
-- Light and dark theme support.
+### Color Identity
 
-## 🛠️ Technologies Used
+<p align="center">
+  <img src="https://img.shields.io/badge/Primary-2563EB-2563EB?style=for-the-badge" alt="Primary Blue"/>
+  <img src="https://img.shields.io/badge/Indigo-4F46E5-4F46E5?style=for-the-badge" alt="Indigo"/>
+  <img src="https://img.shields.io/badge/Violet-7C3AED-7C3AED?style=for-the-badge" alt="Violet"/>
+</p>
 
-- Next.js
-- React
-- TypeScript
-- Tailwind CSS
-- shadcn/ui
-- Lucide React
-- Better Auth
-- Sonner
-- Framer Motion (where used)
+| Theme | Background | Surface | Text |
+|---|---|---|---|
+| Light | `#F8FAFC` | `#FFFFFF` | `#0F172A` |
+| Dark | `#080D1A` | `#111827` | `#F8FAFC` |
 
-## 📂 Project Structure
+### Typography
+
+- **Plus Jakarta Sans** — Headlines and display content.
+- **Inter** — Navigation, body content, buttons and interface elements.
+
+---
+
+## ⚡ BUILT WITH
+
+| Technology | Purpose |
+|---|---|
+| Next.js | Application framework |
+| React | UI development |
+| TypeScript | Type safety |
+| Tailwind CSS | Styling |
+| shadcn/ui | UI components |
+| Lucide React | Icons |
+| Better Auth | Authentication integration |
+| Sonner | Notifications |
+| Framer Motion | Motion where used |
+
+---
+
+## ◈ APPLICATION ARCHITECTURE
 
 ```text
-client/
-├── public/
-├── src/
-│   ├── app/
-│   ├── components/
-│   │   ├── dashboard/
-│   │   ├── layout/
-│   │   ├── products/
-│   │   ├── compare/
-│   │   └── ui/
-│   ├── lib/
-│   └── ...
-├── package.json
-├── tsconfig.json
-└── README.md
+PIXELMART CLIENT
+│
+├── Public Marketplace
+│   ├── Homepage
+│   ├── Explore Products
+│   ├── Product Details
+│   └── Seller Information
+│
+├── Authentication
+│   ├── Login
+│   └── Registration
+│
+├── Buyer Experience
+│   ├── Purchases
+│   ├── Wishlist
+│   ├── Reviews
+│   └── Comparison
+│
+├── Seller Experience
+│   ├── Products
+│   ├── Sales
+│   ├── Earnings
+│   └── Verification
+│
+└── Admin Experience
+    ├── User Management
+    ├── Seller Reviews
+    ├── Product Management
+    └── Marketplace Analytics
 ```
 
-## 🚀 Getting Started
+---
 
-### Clone Repository
+## 🚀 GET STARTED
+
+### Requirements
+
+- Node.js
+- npm
+- Git
+
+### 01 — Clone
 
 ```bash
 git clone https://github.com/Atik-Hassan-Abddula/PixelMart-Client.git
 ```
 
-### Navigate to Project
+### 02 — Enter Project
 
 ```bash
 cd PixelMart-Client
 ```
 
-### Install Dependencies
+### 03 — Install
 
 ```bash
 npm install
 ```
 
-### Environment Configuration
+### 04 — Environment Setup
 
-Create a `.env.local` file and configure the required frontend environment variables.
+Create `.env.local` and configure the environment variables required by the application.
 
-Never expose private credentials or secret keys.
+Never expose private credentials.
 
-### Run Development Server
+### 05 — Run
 
 ```bash
 npm run dev
 ```
 
-Open http://localhost:3000 in your browser.
+Open `http://localhost:3000`.
 
-## 🔗 Backend Repository
+### Development Commands
 
-https://github.com/Atik-Hassan-Abddula/PixelMart-Server
+| Command | Action |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run build` | Production build |
+| `npm run start` | Production server |
+| `npm run lint` | Code linting |
 
-## 🚀 Deployment
+---
 
-The frontend is deployed using Vercel.
+## ◈ CONNECTED ECOSYSTEM
 
-Live Website: https://pixel-client-jade.vercel.app
+| Resource | Link |
+|---|---|
+| Live Website | [PixelMart](https://pixel-client-jade.vercel.app) |
+| Backend Repository | [PixelMart Server](https://github.com/Atik-Hassan-Abddula/PixelMart-Server) |
+| Production API | [Backend API](https://pixelmart-server-orpin.vercel.app) |
 
-## 📱 Responsive Design
+---
 
-PixelMart supports:
+## ✦ RESPONSIVE BY DESIGN
+
+Built to deliver a consistent experience across:
+
 - Desktop
 - Laptop
 - Tablet
 - Mobile
 
-## 🔒 Security
-
-- Protected application routes.
-- Role-aware interfaces.
-- Secure authentication integration.
-- Backend-controlled authorization.
-- Environment-based configuration.
+Light and dark themes are supported throughout the interface.
 
 ---
 
+## ◈ PROJECT PHILOSOPHY
+
+> Great marketplaces are not only about transactions. They are about creating meaningful connections between creators and customers.
+
+PixelMart aims to make digital commerce accessible, intuitive, and enjoyable.
+
 <p align="center">
-  <strong>PixelMart — Your Creative Digital Marketplace</strong>
+  <strong>PIXELMART</strong>
+  <br/>
+  <sub>Made for creators. Designed for discovery.</sub>
 </p>
