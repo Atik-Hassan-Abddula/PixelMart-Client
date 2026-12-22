@@ -131,129 +131,135 @@ export function LoginForm() {
     : "/login";
 
   return (
-    <Card className="border-border/80 shadow-md">
-      <CardHeader className="space-y-2 p-6 sm:p-8 sm:pb-4">
-        <p className="text-sm font-medium text-brand">Welcome back</p>
-        <h1 className="text-2xl font-semibold leading-none tracking-tight text-foreground">Sign in to PixelMart</h1>
-        <CardDescription className="text-sm leading-6">
-          Access your account to explore products and manage your marketplace experience.
-        </CardDescription>
+    <Card className="overflow-hidden border-border/80 shadow-lg shadow-slate-200/40 dark:shadow-none">
+      <CardHeader className="space-y-3 p-6 pb-2 sm:p-8 sm:pb-2">
+        <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-brand-soft text-brand ring-1 ring-brand/10">
+          <LogIn className="h-5 w-5" aria-hidden="true" />
+        </div>
+        <div className="space-y-1.5">
+          <p className="text-sm font-medium text-brand">Welcome back</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[1.7rem]">Sign in to PixelMart</h1>
+          <CardDescription className="text-sm leading-6 text-muted">
+            Access your account to explore products and manage your marketplace experience.
+          </CardDescription>
+        </div>
       </CardHeader>
-      <CardContent className="p-6 pt-0 sm:p-8 sm:pt-0">
+      <CardContent className="p-6 pt-4 sm:p-8 sm:pt-4">
         {sessionPending ? (
-          <div className="mb-4 flex items-center gap-2 rounded-md border border-border bg-surface-muted px-3 py-2 text-sm text-muted">
+          <div className="mb-5 flex items-center gap-2 rounded-lg border border-border bg-surface-muted/70 px-3 py-2.5 text-sm text-muted">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             Checking your session...
           </div>
         ) : null}
 
         {(formError ?? oauthErrorMessage) ? (
-          <Alert variant="destructive" className="mb-4">
+          <Alert variant="destructive" className="mb-5">
             <AlertDescription>{formError ?? oauthErrorMessage}</AlertDescription>
           </Alert>
         ) : null}
 
-        <div className="space-y-4">
+        <div className="space-y-5">
+          <form className="space-y-4" onSubmit={onSubmit} noValidate>
+            <div className="space-y-2">
+              <Label htmlFor="email">Email address</Label>
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: undefined }));
+                }}
+                aria-invalid={!!fieldErrors.email}
+                aria-describedby={fieldErrors.email ? "email-error" : undefined}
+                disabled={isSubmitting || isGooglePending}
+                required
+                className="h-11"
+              />
+              {fieldErrors.email ? (
+                <p id="email-error" className="text-sm text-danger" role="status">
+                  {fieldErrors.email}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <Label htmlFor="password">Password</Label>
+              </div>
+              <div className="relative">
+                <Input
+                  id="password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: undefined }));
+                  }}
+                  aria-invalid={!!fieldErrors.password}
+                  aria-describedby={fieldErrors.password ? "password-error" : undefined}
+                  disabled={isSubmitting || isGooglePending}
+                  required
+                  className="h-11 pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center rounded-r-md text-muted-2 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  disabled={isSubmitting || isGooglePending}
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                </button>
+              </div>
+              {fieldErrors.password ? (
+                <p id="password-error" className="text-sm text-danger" role="status">
+                  {fieldErrors.password}
+                </p>
+              ) : null}
+            </div>
+
+            <Button type="submit" className="h-11 w-full text-[15px]" size="lg" disabled={isSubmitting || isGooglePending || sessionPending}>
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Signing in...
+                </>
+              ) : (
+                <>
+                  <LogIn className="h-4 w-4" aria-hidden="true" />
+                  Sign in
+                </>
+              )}
+            </Button>
+          </form>
+
+          <div className="relative py-1">
+            <div className="absolute inset-0 flex items-center">
+              <Separator className="w-full" />
+            </div>
+            <div className="relative flex justify-center">
+              <span className="bg-surface px-3 text-[11px] font-medium uppercase tracking-[0.18em] text-muted-2">Or continue with</span>
+            </div>
+          </div>
+
           <GoogleAuthButton
             callbackURL={oauthCallbackURL}
             errorCallbackURL="/login?error=google_oauth_failed"
             disabled={isSubmitting || sessionPending}
             onPendingChange={setIsGooglePending}
           />
-
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <Separator className="w-full" />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-surface px-2 text-muted-2">Or continue with email</span>
-            </div>
-          </div>
-
-          <form className="space-y-4" onSubmit={onSubmit} noValidate>
-          <div className="space-y-2">
-            <Label htmlFor="email">Email address</Label>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: undefined }));
-              }}
-              aria-invalid={!!fieldErrors.email}
-              aria-describedby={fieldErrors.email ? "email-error" : undefined}
-              disabled={isSubmitting || isGooglePending}
-              required
-            />
-            {fieldErrors.email ? (
-              <p id="email-error" className="text-sm text-danger" role="status">
-                {fieldErrors.email}
-              </p>
-            ) : null}
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-3">
-              <Label htmlFor="password">Password</Label>
-            </div>
-            <div className="relative">
-              <Input
-                id="password"
-                name="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete="current-password"
-                placeholder="Enter your password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: undefined }));
-                }}
-                aria-invalid={!!fieldErrors.password}
-                aria-describedby={fieldErrors.password ? "password-error" : undefined}
-                disabled={isSubmitting || isGooglePending}
-                required
-                className="pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                className="absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center rounded-r-md text-muted-2 transition-colors hover:text-foreground"
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                aria-pressed={showPassword}
-                disabled={isSubmitting || isGooglePending}
-              >
-                {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
-              </button>
-            </div>
-            {fieldErrors.password ? (
-              <p id="password-error" className="text-sm text-danger" role="status">
-                {fieldErrors.password}
-              </p>
-            ) : null}
-          </div>
-
-          <Button type="submit" className="w-full" size="lg" disabled={isSubmitting || isGooglePending || sessionPending}>
-            {isSubmitting ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Signing in...
-              </>
-            ) : (
-              <>
-                <LogIn className="h-4 w-4" aria-hidden="true" />
-                Sign in
-              </>
-            )}
-          </Button>
-        </form>
         </div>
       </CardContent>
-      <CardFooter className="flex flex-col items-start gap-3 border-t border-border p-6 sm:px-8">
+      <CardFooter className="flex flex-col items-start gap-3 border-t border-border bg-surface-muted/20 p-6 sm:px-8">
         <p className="text-sm text-muted">
           Don&apos;t have an account?{" "}
           <Link href="/register" className="font-medium text-brand hover:text-brand-hover hover:underline">

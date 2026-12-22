@@ -175,29 +175,198 @@ export function RegisterForm() {
   };
 
   return (
-    <Card className="border-border/80 shadow-md">
-      <CardHeader className="space-y-2 p-6 sm:p-8 sm:pb-4">
-        <p className="text-sm font-medium text-brand">Get started</p>
-        <h1 className="text-2xl font-semibold leading-none tracking-tight text-foreground">Create your PixelMart account</h1>
-        <CardDescription className="text-sm leading-6">
-          Join the marketplace to discover premium digital products. Seller and admin access are managed separately.
-        </CardDescription>
+    <Card className="overflow-hidden border-border/80 shadow-lg shadow-slate-200/40 dark:shadow-none">
+      <CardHeader className="space-y-3 p-6 pb-2 sm:p-8 sm:pb-2">
+        <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-brand-soft text-brand ring-1 ring-brand/10">
+          <UserPlus className="h-5 w-5" aria-hidden="true" />
+        </div>
+        <div className="space-y-1.5">
+          <p className="text-sm font-medium text-brand">Get started</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[1.7rem]">Create your PixelMart account</h1>
+          <CardDescription className="text-sm leading-6 text-muted">
+            Join the marketplace to discover premium digital products. Seller and admin access are managed separately.
+          </CardDescription>
+        </div>
       </CardHeader>
-      <CardContent className="p-6 pt-0 sm:p-8 sm:pt-0">
+      <CardContent className="p-6 pt-4 sm:p-8 sm:pt-4">
         {sessionPending ? (
-          <div className="mb-4 flex items-center gap-2 rounded-md border border-border bg-surface-muted px-3 py-2 text-sm text-muted">
+          <div className="mb-5 flex items-center gap-2 rounded-lg border border-border bg-surface-muted/70 px-3 py-2.5 text-sm text-muted">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             Checking your session...
           </div>
         ) : null}
 
         {(formError ?? oauthErrorMessage) ? (
-          <Alert variant="destructive" className="mb-4">
+          <Alert variant="destructive" className="mb-5">
             <AlertDescription>{formError ?? oauthErrorMessage}</AlertDescription>
           </Alert>
         ) : null}
 
-        <div className="space-y-4">
+        <div className="space-y-5">
+          <form className="space-y-4" onSubmit={onSubmit} noValidate>
+            <div className="space-y-2">
+              <Label htmlFor="name">Full name</Label>
+              <Input
+                id="name"
+                name="name"
+                type="text"
+                autoComplete="name"
+                placeholder="Your name"
+                value={name}
+                onChange={(e) => setField("name", e.target.value)}
+                aria-invalid={!!fieldErrors.name}
+                aria-describedby={fieldErrors.name ? "name-error" : undefined}
+                disabled={isSubmitting || isGooglePending}
+                required
+                maxLength={50}
+                className="h-11"
+              />
+              {fieldErrors.name ? (
+                <p id="name-error" className="text-sm text-danger" role="status">{fieldErrors.name}</p>
+              ) : null}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="email">Email address</Label>
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setField("email", e.target.value)}
+                aria-invalid={!!fieldErrors.email}
+                aria-describedby={fieldErrors.email ? "email-error" : undefined}
+                disabled={isSubmitting || isGooglePending}
+                required
+                className="h-11"
+              />
+              {fieldErrors.email ? (
+                <p id="email-error" className="text-sm text-danger" role="status">{fieldErrors.email}</p>
+              ) : null}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="image">
+                Profile photo URL <span className="font-normal text-muted-2">(optional)</span>
+              </Label>
+              <Input
+                id="image"
+                name="image"
+                type="url"
+                inputMode="url"
+                autoComplete="photo"
+                placeholder="https://example.com/your-photo.jpg"
+                value={imageUrl}
+                onChange={(e) => setField("image", e.target.value)}
+                aria-invalid={!!fieldErrors.image}
+                aria-describedby={fieldErrors.image ? "image-error" : "image-hint"}
+                disabled={isSubmitting || isGooglePending}
+                className="h-11"
+              />
+              <p id="image-hint" className="text-xs leading-5 text-muted-2">
+                Use a direct image URL (https://). You can leave this blank for now.
+              </p>
+              {fieldErrors.image ? (
+                <p id="image-error" className="text-sm text-danger" role="status">{fieldErrors.image}</p>
+              ) : null}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <div className="relative">
+                <Input
+                  id="password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  placeholder="Create a strong password"
+                  value={password}
+                  onChange={(e) => setField("password", e.target.value)}
+                  aria-invalid={!!fieldErrors.password}
+                  aria-describedby="password-hint password-error"
+                  disabled={isSubmitting || isGooglePending}
+                  required
+                  className="h-11 pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center rounded-r-md text-muted-2 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  disabled={isSubmitting || isGooglePending}
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                </button>
+              </div>
+              <p id="password-hint" className="text-xs leading-5 text-muted-2">
+                At least 6 characters, with one uppercase letter, one lowercase letter, and one number.
+              </p>
+              {fieldErrors.password ? (
+                <p id="password-error" className="text-sm text-danger" role="status">{fieldErrors.password}</p>
+              ) : null}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="confirmPassword">Confirm password</Label>
+              <div className="relative">
+                <Input
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  type={showConfirmPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  placeholder="Re-enter your password"
+                  value={confirmPassword}
+                  onChange={(e) => setField("confirmPassword", e.target.value)}
+                  aria-invalid={!!fieldErrors.confirmPassword}
+                  aria-describedby={fieldErrors.confirmPassword ? "confirmPassword-error" : undefined}
+                  disabled={isSubmitting || isGooglePending}
+                  required
+                  className="h-11 pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((v) => !v)}
+                  className="absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center rounded-r-md text-muted-2 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                  aria-pressed={showConfirmPassword}
+                  disabled={isSubmitting || isGooglePending}
+                >
+                  {showConfirmPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                </button>
+              </div>
+              {fieldErrors.confirmPassword ? (
+                <p id="confirmPassword-error" className="text-sm text-danger" role="status">{fieldErrors.confirmPassword}</p>
+              ) : null}
+            </div>
+
+            <Button type="submit" className="h-11 w-full text-[15px]" size="lg" disabled={isSubmitting || sessionPending}>
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Creating account...
+                </>
+              ) : (
+                <>
+                  <UserPlus className="h-4 w-4" aria-hidden="true" />
+                  Create account
+                </>
+              )}
+            </Button>
+          </form>
+
+          <div className="relative py-1">
+            <div className="absolute inset-0 flex items-center">
+              <Separator className="w-full" />
+            </div>
+            <div className="relative flex justify-center">
+              <span className="bg-surface px-3 text-[11px] font-medium uppercase tracking-[0.18em] text-muted-2">Or continue with</span>
+            </div>
+          </div>
+
           <GoogleAuthButton
             callbackURL="/register"
             errorCallbackURL="/register?error=google_oauth_failed"
@@ -205,170 +374,9 @@ export function RegisterForm() {
             label="Continue with Google"
             onPendingChange={setIsGooglePending}
           />
-
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <Separator className="w-full" />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-surface px-2 text-muted-2">Or continue with email</span>
-            </div>
-          </div>
-
-          <form className="space-y-4" onSubmit={onSubmit} noValidate>
-          <div className="space-y-2">
-            <Label htmlFor="name">Full name</Label>
-            <Input
-              id="name"
-              name="name"
-              type="text"
-              autoComplete="name"
-              placeholder="Your name"
-              value={name}
-              onChange={(e) => setField("name", e.target.value)}
-              aria-invalid={!!fieldErrors.name}
-              aria-describedby={fieldErrors.name ? "name-error" : undefined}
-              disabled={isSubmitting || isGooglePending}
-              required
-              maxLength={50}
-            />
-            {fieldErrors.name ? (
-              <p id="name-error" className="text-sm text-danger" role="status">{fieldErrors.name}</p>
-            ) : null}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="email">Email address</Label>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setField("email", e.target.value)}
-              aria-invalid={!!fieldErrors.email}
-              aria-describedby={fieldErrors.email ? "email-error" : undefined}
-              disabled={isSubmitting || isGooglePending}
-              required
-            />
-            {fieldErrors.email ? (
-              <p id="email-error" className="text-sm text-danger" role="status">{fieldErrors.email}</p>
-            ) : null}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="image">
-              Profile photo URL <span className="font-normal text-muted-2">(optional)</span>
-            </Label>
-            <Input
-              id="image"
-              name="image"
-              type="url"
-              inputMode="url"
-              autoComplete="photo"
-              placeholder="https://example.com/your-photo.jpg"
-              value={imageUrl}
-              onChange={(e) => setField("image", e.target.value)}
-              aria-invalid={!!fieldErrors.image}
-              aria-describedby={fieldErrors.image ? "image-error" : "image-hint"}
-              disabled={isSubmitting || isGooglePending}
-            />
-            <p id="image-hint" className="text-xs leading-5 text-muted-2">
-              Use a direct image URL (https://). You can leave this blank for now.
-            </p>
-            {fieldErrors.image ? (
-              <p id="image-error" className="text-sm text-danger" role="status">{fieldErrors.image}</p>
-            ) : null}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
-            <div className="relative">
-              <Input
-                id="password"
-                name="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete="new-password"
-                placeholder="Create a strong password"
-                value={password}
-                onChange={(e) => setField("password", e.target.value)}
-                aria-invalid={!!fieldErrors.password}
-                aria-describedby="password-hint password-error"
-                disabled={isSubmitting || isGooglePending}
-                required
-                className="pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                className="absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center rounded-r-md text-muted-2 transition-colors hover:text-foreground"
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                aria-pressed={showPassword}
-                disabled={isSubmitting || isGooglePending}
-              >
-                {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
-              </button>
-            </div>
-            <p id="password-hint" className="text-xs leading-5 text-muted-2">
-              At least 6 characters, with one uppercase letter, one lowercase letter, and one number.
-            </p>
-            {fieldErrors.password ? (
-              <p id="password-error" className="text-sm text-danger" role="status">{fieldErrors.password}</p>
-            ) : null}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="confirmPassword">Confirm password</Label>
-            <div className="relative">
-              <Input
-                id="confirmPassword"
-                name="confirmPassword"
-                type={showConfirmPassword ? "text" : "password"}
-                autoComplete="new-password"
-                placeholder="Re-enter your password"
-                value={confirmPassword}
-                onChange={(e) => setField("confirmPassword", e.target.value)}
-                aria-invalid={!!fieldErrors.confirmPassword}
-                aria-describedby={fieldErrors.confirmPassword ? "confirmPassword-error" : undefined}
-                disabled={isSubmitting || isGooglePending}
-                required
-                className="pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirmPassword((v) => !v)}
-                className="absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center rounded-r-md text-muted-2 transition-colors hover:text-foreground"
-                aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
-                aria-pressed={showConfirmPassword}
-                disabled={isSubmitting || isGooglePending}
-              >
-                {showConfirmPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
-              </button>
-            </div>
-            {fieldErrors.confirmPassword ? (
-              <p id="confirmPassword-error" className="text-sm text-danger" role="status">{fieldErrors.confirmPassword}</p>
-            ) : null}
-          </div>
-
-          <Button type="submit" className="w-full" size="lg" disabled={isSubmitting || sessionPending}>
-            {isSubmitting ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Creating account...
-              </>
-            ) : (
-              <>
-                <UserPlus className="h-4 w-4" aria-hidden="true" />
-                Create account
-              </>
-            )}
-          </Button>
-        </form>
         </div>
       </CardContent>
-      <CardFooter className="flex flex-col items-start gap-3 border-t border-border p-6 sm:px-8">
+      <CardFooter className="flex flex-col items-start gap-3 border-t border-border bg-surface-muted/20 p-6 sm:px-8">
         <p className="text-sm text-muted">
           Already have an account?{" "}
           <Link href="/login" className="font-medium text-brand hover:text-brand-hover hover:underline">
@@ -382,5 +390,3 @@ export function RegisterForm() {
     </Card>
   );
 }
-
-

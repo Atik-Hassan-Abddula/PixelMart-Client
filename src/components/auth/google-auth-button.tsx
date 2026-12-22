@@ -7,9 +7,9 @@ import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 
 type GoogleAuthButtonProps = {
-  /** Where to send the user after successful OAuth. Must be a safe relative path. */
+  /** Where to send the user after successful OAuth. Relative paths are resolved to the current frontend origin. */
   callbackURL: string;
-  /** Where to return when OAuth fails. */
+  /** Where to return when OAuth fails. Relative paths are resolved to the current frontend origin. */
   errorCallbackURL?: string;
   /** Disables the button when the parent form is submitting. */
   disabled?: boolean;
@@ -47,6 +47,22 @@ function GoogleIcon({ className }: { className?: string }) {
   );
 }
 
+function resolveFrontendUrl(pathOrUrl: string): string {
+  // Preserve already-absolute URLs.
+  if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
+
+  const safePath = pathOrUrl.startsWith("/") ? pathOrUrl : `/${pathOrUrl}`;
+  // Prefer explicit frontend URL config when available; fall back to current browser origin.
+  const configuredOrigin = (process.env.NEXT_PUBLIC_CLIENT_URL || process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/$/, "");
+  if (configuredOrigin && /^https?:\/\//i.test(configuredOrigin)) {
+    return `${configuredOrigin}${safePath}`;
+  }
+  if (typeof window !== "undefined" && window.location?.origin) {
+    return `${window.location.origin}${safePath}`;
+  }
+  return safePath;
+}
+
 export function GoogleAuthButton({
   callbackURL,
   errorCallbackURL = "/login?error=google_oauth_failed",
@@ -64,8 +80,8 @@ export function GoogleAuthButton({
     try {
       const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL,
-        errorCallbackURL,
+        callbackURL: resolveFrontendUrl(callbackURL),
+        errorCallbackURL: resolveFrontendUrl(errorCallbackURL),
       });
 
       // On success, Better Auth redirects the browser to the provider.
