@@ -219,7 +219,7 @@ export function HeroCarousel() {
     >
       <div className="w-full">
         <div
-          className={`relative flex h-[400px] flex-col overflow-hidden border-y border-white/[0.06] shadow-sm sm:h-[440px] lg:h-[480px] ${activeSlide.theme.panel}`}
+          className={`relative flex min-h-[430px] flex-col overflow-hidden border-y border-white/[0.06] shadow-sm sm:h-[440px] sm:min-h-0 lg:h-[480px] ${activeSlide.theme.panel}`}
           onTouchStart={onTouchStart}
           onTouchMove={onTouchMove}
           onTouchEnd={onTouchEnd}
@@ -266,7 +266,7 @@ export function HeroCarousel() {
 
                         <div className={`${slide.id === "featured-products" ? "mt-3 sm:mt-4" : "mt-4 sm:mt-5"} max-w-xl`}>
                           <HeroSearch
-                            className="max-w-xl flex-row gap-2"
+                            className="max-w-xl flex-col gap-2 min-[420px]:flex-row"
                             iconClassName="text-slate-300"
                             inputClassName="h-10 border-white/15 bg-white/10 pl-9 text-sm text-white placeholder:text-slate-300/80 backdrop-blur-sm focus-visible:ring-white/30 sm:h-11 sm:pl-10"
                             buttonClassName="h-10 shrink-0 px-4 text-sm bg-white text-slate-900 hover:bg-slate-100 sm:h-11 sm:px-5"

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -686,7 +686,7 @@ export function BuyerDashboard() {
                   <p className="mt-2 text-sm text-muted">Track your purchases, orders, and seller application in one place.</p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 
                 <Button variant="outline" size="sm" onClick={() => void load(tab)} disabled={loading || appSubmitting}>
                   Refresh
@@ -754,7 +754,7 @@ export function BuyerDashboard() {
                   <Button size="sm" variant="outline" onClick={() => goTab("orders")}>View all orders</Button>
                 </CardHeader>
                 <CardContent className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <table className="w-full min-w-[680px] text-sm">
                     <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Items</th><th className="py-2 pr-3">Total</th><th className="py-2">Date</th></tr></thead>
                     <tbody>
                       {(overview?.recentPurchases ?? []).map((o) => (
@@ -809,7 +809,7 @@ export function BuyerDashboard() {
                   </div>
 
                   <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
+                    <table className="w-full min-w-[680px] text-sm">
                       <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Date</th><th className="py-2 pr-3">Items</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Total</th><th className="py-2">Action</th></tr></thead>
                       <tbody>
                         {(orders?.orders ?? []).map((o) => (
@@ -823,7 +823,7 @@ export function BuyerDashboard() {
                                 {o.items.slice(0, 2).map((it, idx) => (
                                   <div key={`${o.id}-${it.productId}-${idx}`} className="text-xs">
                                     <span className="font-medium text-foreground">{it.productNameSnapshot}</span>
-                                    <span className="text-muted-2"> Ã— {it.quantity}</span>
+                                    <span className="text-muted-2"> × {it.quantity}</span>
                                   </div>
                                 ))}
                                 {o.items.length > 2 ? <div className="text-xs text-muted-2">+{o.items.length - 2} more</div> : null}
@@ -842,8 +842,8 @@ export function BuyerDashboard() {
                   </div>
 
                   <div className="flex items-center justify-between gap-3 text-sm">
-                    <p className="text-muted">Total: {orders?.total ?? 0} Â· Page {orders?.currentPage ?? 1} of {Math.max(1, orders?.totalPages ?? 1)}</p>
-                    <div className="flex gap-2">
+                    <p className="text-muted">Total: {orders?.total ?? 0} · Page {orders?.currentPage ?? 1} of {Math.max(1, orders?.totalPages ?? 1)}</p>
+                    <div className="flex flex-wrap gap-2">
                       <Button size="sm" variant="outline" disabled={(orders?.currentPage ?? 1) <= 1} onClick={() => { const p = Math.max(1, (orders?.currentPage ?? 1) - 1); setOrdersPage(p); void load("orders", { ordersPage: p }); }}>Previous</Button>
                       <Button size="sm" variant="outline" disabled={(orders?.currentPage ?? 1) >= (orders?.totalPages ?? 1)} onClick={() => { const p = (orders?.currentPage ?? 1) + 1; setOrdersPage(p); void load("orders", { ordersPage: p }); }}>Next</Button>
                     </div>
@@ -871,7 +871,7 @@ export function BuyerDashboard() {
                     </div>
 
                     <div className="overflow-x-auto rounded-md border border-border">
-                      <table className="w-full text-sm">
+                      <table className="w-full min-w-[680px] text-sm">
                         <thead className="bg-surface-muted/40">
                           <tr className="border-b text-left text-muted">
                             <th className="px-3 py-2 pr-3">Product</th>
@@ -953,7 +953,7 @@ export function BuyerDashboard() {
                   return (
                     <div className="space-y-3">
                       <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
+                        <table className="w-full min-w-[680px] text-sm">
                           <thead>
                             <tr className="border-b text-left text-muted">
                               <th className="py-2 pr-3">Product</th>
@@ -992,7 +992,7 @@ export function BuyerDashboard() {
                           </tbody>
                         </table>
                       </div>
-                      <div className="flex items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
                         <p className="text-xs text-muted-2">Showing paid purchases loaded so far. {downloadHasMore ? "More paid orders may be available." : "No more paid orders to load."}</p>
                         {downloadHasMore ? (
                           <Button size="sm" variant="outline" onClick={() => void loadMoreDownloads()} disabled={downloadLoadingMore || loading || downloadLoadingKey !== null}>
@@ -1035,10 +1035,10 @@ export function BuyerDashboard() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="text-sm font-medium text-foreground">Product ID: <span className="font-mono text-xs">{r.productId}</span></p>
-                      <p className="mt-1 text-xs text-muted-2">Order: <span className="font-mono">{shortId(r.orderId)}</span> â€¢ {fmtDate(r.createdAt)}</p>
+                      <p className="mt-1 text-xs text-muted-2">Order: <span className="font-mono">{shortId(r.orderId)}</span> • {fmtDate(r.createdAt)}</p>
                       <p className="mt-1 text-xs text-muted-2">Visibility: {r.visibilityStatus}</p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {!isEditing ? (
                         <>
                           <Button size="sm" variant="outline" disabled={busy} onClick={() => { setEditingReviewId(r.id); setEditRating(r.rating); setEditComment(r.comment ?? ""); }}>Edit</Button>
@@ -1064,7 +1064,7 @@ export function BuyerDashboard() {
                         <label className="mb-1 block text-xs font-medium text-muted">Comment</label>
                         <textarea className="min-h-[90px] w-full rounded-md border border-border bg-surface px-3 py-2 text-sm" value={editComment} onChange={(e) => setEditComment(e.target.value)} maxLength={1000} disabled={busy} />
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
                         <Button size="sm" onClick={() => void saveEditedReview(r.id)} disabled={busy}>{busy ? "Saving..." : "Save"}</Button>
                         <Button size="sm" variant="outline" onClick={() => setEditingReviewId(null)} disabled={busy}>Cancel</Button>
                       </div>
@@ -1243,13 +1243,13 @@ export function BuyerDashboard() {
                 <CardContent className="space-y-3">
                   {application === undefined ? <Skeleton className="h-10 w-full" /> : null}
                   {application === null ? (
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
                       <p className="text-sm text-muted">You have not applied to become a seller yet.</p>
                       <Button size="sm" onClick={() => goTab("become-seller")}>Apply now</Button>
                     </div>
                   ) : null}
                   {application ? (
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="text-sm">
                         <p className="text-foreground"><span className="text-muted">Store:</span> {application.storeName}</p>
                         <div className="mt-1"><Badge tone={statusTone(application.status)}>{application.status}</Badge></div>

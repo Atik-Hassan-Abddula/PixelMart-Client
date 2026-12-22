@@ -59,7 +59,7 @@ export function SiteFooter() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-8">
+          <div className="grid grid-cols-1 gap-8 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:col-span-8">
             {footerGroups.map((group) => (
               <div key={group.title}>
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-white">

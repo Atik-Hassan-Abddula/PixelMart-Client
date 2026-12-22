@@ -201,32 +201,45 @@ export async function createCheckoutSession(
   return data as CheckoutSessionResponse;
 }
 
-async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE_URL}${path}`, {
-    ...init,
-    headers: {
-      Accept: "application/json",
-      ...(init?.headers || {}),
-    },
-    cache: "no-store",
-  });
-
-  let payload: unknown = null;
+async function fetchJson<T>(path: string, init?: RequestInit & { timeoutMs?: number }): Promise<T> {
+  const { timeoutMs = 15000, ...rest } = (init ?? {}) as RequestInit & { timeoutMs?: number };
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    payload = await res.json();
-  } catch {
-    // ignore parse error
-  }
+    const res = await fetch(`${API_BASE_URL}${path}`, {
+      ...rest,
+      headers: {
+        Accept: "application/json",
+        ...(rest.headers || {}),
+      },
+      cache: "no-store",
+      signal: controller.signal,
+    });
 
-  if (!res.ok) {
-    const message =
-      typeof payload === "object" && payload !== null && "message" in payload && typeof (payload as { message?: unknown }).message === "string"
-        ? ((payload as { message: string }).message)
-        : `Request failed (${res.status}).`;
-    throw new ApiError(message, res.status);
-  }
+    let payload: unknown = null;
+    try {
+      payload = await res.json();
+    } catch {
+      // ignore parse error
+    }
 
-  return (payload as ApiEnvelope<T>).data;
+    if (!res.ok) {
+      const message =
+        typeof payload === "object" && payload !== null && "message" in payload && typeof (payload as { message?: unknown }).message === "string"
+          ? ((payload as { message: string }).message)
+          : `Request failed (${res.status}).`;
+      throw new ApiError(message, res.status);
+    }
+
+    return (payload as ApiEnvelope<T>).data;
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") {
+      throw new ApiError("Request timed out. Please check your connection and try again.", 408);
+    }
+    throw e;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export function getProductThumbnailUrl(productId: string): string {

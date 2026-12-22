@@ -394,7 +394,7 @@ export function ProductsExplorer() {
           </div>
         ) : (
           <>
-            <div className="mb-5 flex items-center justify-between gap-4">
+            <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
               <p className="text-sm text-muted">
                 Showing <span className="font-medium text-foreground">{data.products.length}</span> of{" "}
                 <span className="font-medium text-foreground">{data.total}</span> products

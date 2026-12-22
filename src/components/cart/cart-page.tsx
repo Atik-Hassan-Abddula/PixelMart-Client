@@ -290,7 +290,7 @@ export function CartPage() {
                           ) : null}
                         </div>
 
-                        <div className="flex items-start justify-between gap-4 sm:flex-col sm:items-end">
+                        <div className="flex flex-col items-start gap-3 min-[420px]:flex-row min-[420px]:items-start min-[420px]:justify-between sm:flex-col sm:items-end">
                           <div className="text-left sm:text-right">
                             {loading ? (
                               <Skeleton className="h-6 w-20" />

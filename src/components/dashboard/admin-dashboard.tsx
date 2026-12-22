@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, useState } from "react";
 import { BarChart3, Boxes, Clock3, CreditCard, DollarSign, LayoutDashboard, MessageSquare, Package, PackageCheck, ShoppingBag, Store, UserCheck, UserCircle2, Users } from "lucide-react";
@@ -75,7 +75,7 @@ function Pager({ page, totalPages, onPage, disabled }: { page: number; totalPage
   return (
     <div className="mt-4 flex items-center justify-between gap-3">
       <p className="text-xs text-muted-2">Page {page} of {Math.max(1, totalPages)}</p>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="outline" disabled={page <= 1 || !!disabled} onClick={() => onPage(page - 1)}>Previous</Button>
         <Button size="sm" variant="outline" disabled={page >= totalPages || !!disabled} onClick={() => onPage(page + 1)}>Next</Button>
       </div>
@@ -400,7 +400,7 @@ export function AdminDashboard() {
           <Card className="sm:col-span-2 xl:col-span-4">
             <CardHeader><CardTitle>Recent orders</CardTitle><CardDescription>Latest platform orders.</CardDescription></CardHeader>
             <CardContent className="overflow-x-auto">
-              <table className="w-full text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Total</th><th className="py-2">Created</th></tr></thead>
+              <table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Total</th><th className="py-2">Created</th></tr></thead>
                 <tbody>
                   {(overview.recentOrders ?? []).map((o) => <tr key={o.id} className="border-b last:border-0"><td className="py-2 pr-3 font-mono text-xs">{o.id}</td><td className="py-2 pr-3">{o.paymentStatus}</td><td className="py-2 pr-3">{fmtMoney(o.total, o.currency || "USD")}</td><td className="py-2">{fmtDate(o.createdAt)}</td></tr>)}
                   {(overview.recentOrders ?? []).length === 0 && <tr><td className="py-3 text-muted" colSpan={4}>No orders yet.</td></tr>}
@@ -423,7 +423,7 @@ export function AdminDashboard() {
               <Button variant="ghost" onClick={() => { setUserSearch(""); setUserRole(""); setUserStatus(""); setUserPage(1); void load("users", { page: 1, search: "", role: "", status: "" }); }}>Clear</Button>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Name</th><th className="py-2 pr-3">Email</th><th className="py-2 pr-3">Role</th><th className="py-2 pr-3">Status</th><th className="py-2">Actions</th></tr></thead>
+              <table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Name</th><th className="py-2 pr-3">Email</th><th className="py-2 pr-3">Role</th><th className="py-2 pr-3">Status</th><th className="py-2">Actions</th></tr></thead>
                 <tbody>
                   {users.items.map((u) => {
                     const isSelf = user?.id === u.id;
@@ -501,7 +501,7 @@ export function AdminDashboard() {
         <Card>
           <CardHeader><CardTitle>Seller management</CardTitle><CardDescription>Review seller applications.</CardDescription></CardHeader>
           <CardContent className="overflow-x-auto">
-            <table className="w-full text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Store</th><th className="py-2 pr-3">Applicant</th><th className="py-2 pr-3">Status</th><th className="py-2">Actions</th></tr></thead>
+            <table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Store</th><th className="py-2 pr-3">Applicant</th><th className="py-2 pr-3">Status</th><th className="py-2">Actions</th></tr></thead>
               <tbody>
                 {sellerApps.map((a) => {
                   const pending = actionPending === `seller:${a.id}`;
@@ -532,7 +532,7 @@ export function AdminDashboard() {
               <Button variant="ghost" onClick={() => { setProductSearch(""); setProductStatus(""); setProductPage(1); void load("products", { page: 1, search: "", status: "" }); }}>Clear</Button>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Name</th><th className="py-2 pr-3">Category</th><th className="py-2 pr-3">Seller</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Price</th><th className="py-2">Actions</th></tr></thead>
+              <table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Name</th><th className="py-2 pr-3">Category</th><th className="py-2 pr-3">Seller</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Price</th><th className="py-2">Actions</th></tr></thead>
                 <tbody>
                   {products.items.map((p) => {
                     const pending = actionPending === `product:${p.id}`;
@@ -570,7 +570,7 @@ export function AdminDashboard() {
               <Button disabled={!!actionPending} onClick={() => void act("category:create", async () => { const name = newCatName.trim(); const slug = newCatSlug.trim(); if (!name || !slug) throw new Error("Category name and slug are required."); await api("/api/categories", { method: "POST", body: JSON.stringify({ name, slug }) }); setNewCatName(""); setNewCatSlug(""); }, "Category created.")}>Create</Button>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Name</th><th className="py-2 pr-3">Slug</th><th className="py-2 pr-3">Active</th><th className="py-2">Action</th></tr></thead>
+              <table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Name</th><th className="py-2 pr-3">Slug</th><th className="py-2 pr-3">Active</th><th className="py-2">Action</th></tr></thead>
                 <tbody>
                   {categories.map((c) => { const id = c.id ?? c._id ?? ""; return (
                     <tr key={String(id)} className="border-b last:border-0">
@@ -599,7 +599,7 @@ export function AdminDashboard() {
               <Button variant="ghost" onClick={() => { setOrderSearch(""); setOrderStatus(""); setOrderFrom(""); setOrderTo(""); setOrderPage(1); void load("orders", { page: 1, search: "", status: "", from: "", to: "" }); }}>Clear</Button>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Total</th><th className="py-2 pr-3">Items</th><th className="py-2 pr-3">Created</th><th className="py-2">Details</th></tr></thead>
+              <table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Total</th><th className="py-2 pr-3">Items</th><th className="py-2 pr-3">Created</th><th className="py-2">Details</th></tr></thead>
                 <tbody>
                   {orders.items.map((o) => (
                     <tr key={o.id} className="border-b last:border-0"><td className="py-2 pr-3 font-mono text-xs" title={o.id}>{shortId(o.id)}</td><td className="py-2 pr-3">{o.paymentStatus}</td><td className="py-2 pr-3">{fmtMoney(o.total, o.currency || "USD")}</td><td className="py-2 pr-3">{o.itemCount ?? "-"}</td><td className="py-2 pr-3">{fmtDate(o.createdAt)}</td><td className="py-2"><Button size="sm" variant="outline" onClick={() => { setSelectedOrder(o); setShowOrderTechIds(false); }}>View</Button></td></tr>
@@ -642,7 +642,7 @@ export function AdminDashboard() {
               <Button variant="ghost" onClick={() => { setPaymentStatus(""); setPaymentFrom(""); setPaymentTo(""); setPaymentPage(1); void load("payments", { page: 1, status: "", from: "", to: "" }); }}>Clear</Button>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Amount</th><th className="py-2 pr-3">Provider</th><th className="py-2 pr-3">Created</th><th className="py-2">Details</th></tr></thead>
+              <table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Amount</th><th className="py-2 pr-3">Provider</th><th className="py-2 pr-3">Created</th><th className="py-2">Details</th></tr></thead>
                 <tbody>
                   {payments.items.map((p) => (
                     <tr key={p.id} className="border-b last:border-0"><td className="py-2 pr-3">{p.status}</td><td className="py-2 pr-3">{fmtMoney(p.amount, p.currency || "USD")}</td><td className="py-2 pr-3">{p.provider ?? "-"}</td><td className="py-2 pr-3">{fmtDate(p.createdAt)}</td><td className="py-2"><Button size="sm" variant="outline" onClick={() => { setSelectedPayment(p); setShowPaymentTechIds(false); }}>View</Button></td></tr>
@@ -683,7 +683,7 @@ export function AdminDashboard() {
               <Button variant="ghost" onClick={() => { setReviewVisibility(""); setReviewPage(1); void load("reviews", { page: 1, visibility: "" }); }}>Clear</Button>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Product</th><th className="py-2 pr-3">Reviewer</th><th className="py-2 pr-3">Rating</th><th className="py-2 pr-3">Comment</th><th className="py-2 pr-3">Visibility</th><th className="py-2">Actions</th></tr></thead>
+              <table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Product</th><th className="py-2 pr-3">Reviewer</th><th className="py-2 pr-3">Rating</th><th className="py-2 pr-3">Comment</th><th className="py-2 pr-3">Visibility</th><th className="py-2">Actions</th></tr></thead>
                 <tbody>
                   {reviews.items.map((r) => {
                     const pending = actionPending === `review:${r.id}`;
@@ -714,7 +714,7 @@ export function AdminDashboard() {
         <div className="grid gap-4 lg:grid-cols-2">
           <Card><CardHeader><CardTitle>Monthly sales (paid)</CardTitle></CardHeader><CardContent><div className="space-y-2 text-sm">{(overview.charts?.monthlySales ?? []).map((r) => <div key={r.label} className="flex justify-between border-b py-1 last:border-0"><span>{r.label}</span><span className="font-medium">{r.sales}</span></div>)}{(overview.charts?.monthlySales ?? []).length === 0 && <p className="text-muted">No sales data yet.</p>}</div></CardContent></Card>
           <Card><CardHeader><CardTitle>Monthly revenue (paid)</CardTitle></CardHeader><CardContent><div className="space-y-2 text-sm">{(overview.charts?.monthlyRevenue ?? []).map((r) => <div key={r.label} className="flex justify-between border-b py-1 last:border-0"><span>{r.label}</span><span className="font-medium">{fmtMoney(r.revenue, overview.totals?.currency || "USD")}</span></div>)}{(overview.charts?.monthlyRevenue ?? []).length === 0 && <p className="text-muted">No revenue data yet.</p>}</div></CardContent></Card>
-          <Card className="lg:col-span-2"><CardHeader><CardTitle>Top selling products</CardTitle></CardHeader><CardContent className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Product</th><th className="py-2 pr-3">Units</th><th className="py-2">Gross sales</th></tr></thead><tbody>{(overview.topSellingProducts ?? []).map((p) => <tr key={String(p.productId)} className="border-b last:border-0"><td className="py-2 pr-3">{p.productName}</td><td className="py-2 pr-3">{p.unitsSold}</td><td className="py-2">{fmtMoney(p.grossSales, overview.totals?.currency || "USD")}</td></tr>)}{(overview.topSellingProducts ?? []).length === 0 && <tr><td className="py-3 text-muted" colSpan={3}>No sales yet.</td></tr>}</tbody></table></CardContent></Card>
+          <Card className="lg:col-span-2"><CardHeader><CardTitle>Top selling products</CardTitle></CardHeader><CardContent className="overflow-x-auto"><table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Product</th><th className="py-2 pr-3">Units</th><th className="py-2">Gross sales</th></tr></thead><tbody>{(overview.topSellingProducts ?? []).map((p) => <tr key={String(p.productId)} className="border-b last:border-0"><td className="py-2 pr-3">{p.productName}</td><td className="py-2 pr-3">{p.unitsSold}</td><td className="py-2">{fmtMoney(p.grossSales, overview.totals?.currency || "USD")}</td></tr>)}{(overview.topSellingProducts ?? []).length === 0 && <tr><td className="py-3 text-muted" colSpan={3}>No sales yet.</td></tr>}</tbody></table></CardContent></Card>
         </div>
       )}
 

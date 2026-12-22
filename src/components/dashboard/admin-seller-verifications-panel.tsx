@@ -282,9 +282,9 @@ export function AdminSellerVerificationsPanel() {
             </div>
           ) : null}
 
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-muted-2">Total: {data.total}</p>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button size="sm" variant="outline" disabled={loading || data.currentPage <= 1} onClick={() => { const p = Math.max(1, data.currentPage - 1); setPage(p); void load(p, statusFilter); }}>Previous</Button>
               <span className="text-xs text-muted">Page {data.currentPage} of {Math.max(1, data.totalPages)}</span>
               <Button size="sm" variant="outline" disabled={loading || data.currentPage >= data.totalPages} onClick={() => { const p = data.currentPage + 1; setPage(p); void load(p, statusFilter); }}>Next</Button>
@@ -296,12 +296,12 @@ export function AdminSellerVerificationsPanel() {
       {selectedId ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Seller verification details">
           <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-surface p-5 shadow-xl">
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
               <div>
                 <h2 className="text-lg font-semibold text-foreground">Verification request details</h2>
                 <p className="mt-1 text-sm text-muted">Review the seller&apos;s submitted information before taking action.</p>
               </div>
-              <Button variant="ghost" size="sm" onClick={closeDetail} disabled={!!actionPending}>Close</Button>
+              <Button variant="ghost" size="sm" className="self-start" onClick={closeDetail} disabled={!!actionPending}>Close</Button>
             </div>
 
             {detailLoading ? <div className="mt-4 space-y-2"><Skeleton className="h-5 w-48" /><Skeleton className="h-24 w-full" /><Skeleton className="h-24 w-full" /></div> : null}

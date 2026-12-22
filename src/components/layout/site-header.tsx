@@ -130,7 +130,7 @@ export function SiteHeader() {
               </span>
             </Link>
 
-            <nav className="hidden items-center gap-1 md:flex md:flex-nowrap" aria-label="Primary">
+            <nav className="hidden items-center gap-1 lg:flex lg:flex-nowrap" aria-label="Primary">
               {navLinks.map((link) => (
                 <Link
                   key={link.href}
@@ -143,7 +143,7 @@ export function SiteHeader() {
             </nav>
           </div>
 
-          <div className="hidden shrink-0 items-center gap-3 md:flex">
+          <div className="hidden shrink-0 items-center gap-2 lg:flex xl:gap-3">
             <ThemeToggle />
             {isAuthenticated ? <NotificationBell /> : null}
             <Link
@@ -259,7 +259,7 @@ export function SiteHeader() {
             )}
           </div>
 
-          <div className="flex items-center gap-2 md:hidden">
+          <div className="flex items-center gap-2 lg:hidden">
             {isAuthenticated ? <NotificationBell /> : null}
             <ThemeToggle />
             <button
@@ -298,7 +298,7 @@ export function SiteHeader() {
       </div>
 
       {open && (
-        <div id="mobile-nav" className="border-t border-border bg-surface md:hidden">
+        <div id="mobile-nav" className="border-t border-border bg-surface lg:hidden">
           <nav className="container-shell flex flex-col gap-1 py-4" aria-label="Mobile">
             {navLinks.map((link) => (
               <Link

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -869,7 +869,7 @@ export function SellerDashboard() {
                   <p className="mt-2 text-sm text-muted">Manage your products, orders, earnings, and store profile.</p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 
                 <Button variant="outline" size="sm" onClick={() => void load(tab)} disabled={loading || uploading !== null || formSubmitting}>
                   Refresh
@@ -933,7 +933,7 @@ export function SellerDashboard() {
                             <div className="h-2 rounded-full bg-surface-muted">
                               <div className="h-2 rounded-full bg-brand" style={{ width: `${pct}%` }} />
                             </div>
-                            <p className="text-xs text-muted-2">{r.unitsSold} units Ã‚Â· net {fmtMoney(r.estimatedSellerEarnings, currency)}</p>
+                            <p className="text-xs text-muted-2">{r.unitsSold} units Â· net {fmtMoney(r.estimatedSellerEarnings, currency)}</p>
                           </div>
                         );
                       })
@@ -947,7 +947,7 @@ export function SellerDashboard() {
                     <CardDescription>Top products by realized gross sales.</CardDescription>
                   </CardHeader>
                   <CardContent className="overflow-x-auto">
-                    <table className="w-full text-sm">
+                    <table className="w-full min-w-[680px] text-sm">
                       <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Product</th><th className="py-2 pr-3">Units</th><th className="py-2">Gross sales</th></tr></thead>
                       <tbody>
                         {(overview.bestSellingProducts ?? []).map((p) => (
@@ -970,7 +970,7 @@ export function SellerDashboard() {
                   <CardDescription>Orders containing your products (seller totals only).</CardDescription>
                 </CardHeader>
                 <CardContent className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <table className="w-full min-w-[680px] text-sm">
                     <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Units</th><th className="py-2 pr-3">Gross</th><th className="py-2">Paid at</th></tr></thead>
                     <tbody>
                       {(overview.recentOrders ?? []).map((o) => (
@@ -1001,14 +1001,14 @@ export function SellerDashboard() {
                   <Button size="sm" onClick={() => { resetForm(); goTab("add-product"); }}>Add product</Button>
                 </CardHeader>
                 <CardContent className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <table className="w-full min-w-[680px] text-sm">
                     <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Name</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Price</th><th className="py-2 pr-3">Updated</th><th className="py-2">Actions</th></tr></thead>
                     <tbody>
                       {products.map((p) => (
                         <tr key={p.id} className="border-b align-top last:border-0">
                           <td className="py-2 pr-3">
                             <div className="font-medium text-foreground">{p.name}</div>
-                            <div className="text-xs text-muted-2">{p.fileType} Ã‚Â· {fmtBytes(p.fileSize)}</div>
+                            <div className="text-xs text-muted-2">{p.fileType} Â· {fmtBytes(p.fileSize)}</div>
                             {p.status === "REJECTED" && p.rejectionReason ? (
                               <p className="mt-1 text-xs text-danger">Reason: {p.rejectionReason}</p>
                             ) : null}
@@ -1178,7 +1178,7 @@ export function SellerDashboard() {
                   </div>
 
                   <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
+                    <table className="w-full min-w-[680px] text-sm">
                       <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Buyer</th><th className="py-2 pr-3">Product(s)</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Gross / Net</th><th className="py-2 pr-3">Date</th><th className="py-2">Action</th></tr></thead>
                       <tbody>
                         {(orders?.orders ?? []).map((o) => {
@@ -1218,8 +1218,8 @@ export function SellerDashboard() {
                   </div>
 
                   <div className="flex items-center justify-between gap-3 text-sm">
-                    <p className="text-muted">Total: {orders?.total ?? 0} Â· Page {orders?.currentPage ?? 1} of {Math.max(1, orders?.totalPages ?? 1)}</p>
-                    <div className="flex gap-2">
+                    <p className="text-muted">Total: {orders?.total ?? 0} · Page {orders?.currentPage ?? 1} of {Math.max(1, orders?.totalPages ?? 1)}</p>
+                    <div className="flex flex-wrap gap-2">
                       <Button size="sm" variant="outline" disabled={(orders?.currentPage ?? 1) <= 1} onClick={() => { const p = Math.max(1, (orders?.currentPage ?? 1) - 1); setOrderPage(p); void load("orders", { ordersPage: p }); }}>Previous</Button>
                       <Button size="sm" variant="outline" disabled={(orders?.currentPage ?? 1) >= (orders?.totalPages ?? 1)} onClick={() => { const p = (orders?.currentPage ?? 1) + 1; setOrderPage(p); void load("orders", { ordersPage: p }); }}>Next</Button>
                     </div>
@@ -1259,7 +1259,7 @@ export function SellerDashboard() {
                         <div className="rounded-xl border border-border/80 bg-surface-muted/10 p-4 sm:p-5">
                           <p className="text-sm font-medium text-foreground">Purchased product(s) (your items only)</p>
                           <div className="mt-3 overflow-x-auto">
-                            <table className="w-full text-sm">
+                            <table className="w-full min-w-[680px] text-sm">
                               <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Product</th><th className="py-2 pr-3">Qty</th><th className="py-2 pr-3">Unit</th><th className="py-2 pr-3">Line total</th><th className="py-2 pr-3">Commission</th><th className="py-2">Net earnings</th></tr></thead>
                               <tbody>
                                 {orderDetail.items.map((it, idx) => (
@@ -1381,7 +1381,7 @@ export function SellerDashboard() {
                             <span className="font-medium text-foreground">{fmtMoney(r.grossSales, analytics.currency)}</span>
                           </div>
                           <div className="h-2 rounded-full bg-surface-muted"><div className="h-2 rounded-full bg-brand" style={{ width: `${pct}%` }} /></div>
-                          <p className="text-xs text-muted-2">{r.unitsSold} units Â· {r.orderCount} orders Â· net {fmtMoney(r.netEarnings, analytics.currency)}</p>
+                          <p className="text-xs text-muted-2">{r.unitsSold} units · {r.orderCount} orders · net {fmtMoney(r.netEarnings, analytics.currency)}</p>
                         </div>
                       );
                     })}
@@ -1393,7 +1393,7 @@ export function SellerDashboard() {
                   <CardContent className="space-y-2">
                     {Object.entries(analytics.orderStatusBreakdown).map(([status, count]) => (
                       <div key={status} className="flex items-center justify-between border-b py-2 text-sm last:border-0">
-                        <span className="flex items-center gap-2"><Badge tone={statusTone(status)}>{status}</Badge></span>
+                        <span className="flex flex-wrap items-center gap-2"><Badge tone={statusTone(status)}>{status}</Badge></span>
                         <span className="font-medium">{count}</span>
                       </div>
                     ))}
@@ -1404,7 +1404,7 @@ export function SellerDashboard() {
               <Card>
                 <CardHeader><CardTitle>Top products</CardTitle><CardDescription>Best-selling products by gross sales (paid orders).</CardDescription></CardHeader>
                 <CardContent className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <table className="w-full min-w-[680px] text-sm">
                     <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Product</th><th className="py-2 pr-3">Units</th><th className="py-2 pr-3">Gross</th><th className="py-2 pr-3">Commission</th><th className="py-2">Net</th></tr></thead>
                     <tbody>
                       {analytics.topProducts.map((p) => (
@@ -1446,7 +1446,7 @@ export function SellerDashboard() {
               <div className="rounded-md border border-border bg-surface-muted/30 p-6 text-sm text-muted">No reviews found for your products.</div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="w-full min-w-[680px] text-sm">
                   <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Product</th><th className="py-2 pr-3">Reviewer</th><th className="py-2 pr-3">Rating</th><th className="py-2 pr-3">Comment</th><th className="py-2">Date</th></tr></thead>
                   <tbody>
                     {sellerReviews.map((r) => (
@@ -1462,9 +1462,9 @@ export function SellerDashboard() {
                 </table>
               </div>
             )}
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-muted-2">Total: {sellerReviewsTotal}</p>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" disabled={sellerReviewsPage <= 1} onClick={() => { const p = Math.max(1, sellerReviewsPage - 1); setSellerReviewsPage(p); void load("reviews", { reviewPage: p }); }}>Previous</Button>
                 <Button size="sm" variant="outline" disabled={sellerReviews.length < 10} onClick={() => { const p = sellerReviewsPage + 1; setSellerReviewsPage(p); void load("reviews", { reviewPage: p }); }}>Next</Button>
               </div>
