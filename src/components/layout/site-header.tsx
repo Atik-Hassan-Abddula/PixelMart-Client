@@ -130,12 +130,12 @@ export function SiteHeader() {
               </span>
             </Link>
 
-            <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
+            <nav className="hidden items-center gap-1 md:flex md:flex-nowrap" aria-label="Primary">
               {navLinks.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="rounded-md px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+                  className="whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
                 >
                   {link.label}
                 </Link>
@@ -143,7 +143,7 @@ export function SiteHeader() {
             </nav>
           </div>
 
-          <div className="hidden items-center gap-3 md:flex">
+          <div className="hidden shrink-0 items-center gap-3 md:flex">
             <ThemeToggle />
             {isAuthenticated ? <NotificationBell /> : null}
             <Link
