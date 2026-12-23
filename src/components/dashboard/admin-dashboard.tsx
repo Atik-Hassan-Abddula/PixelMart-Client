@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { BarChart3, Boxes, Clock3, CreditCard, DollarSign, LayoutDashboard, MessageSquare, Package, PackageCheck, ShoppingBag, Store, UserCheck, UserCircle2, Users } from "lucide-react";
-import { StatCard } from "@/components/dashboard/dashboard-ui";
+import { AdminChartCard, AdminKpiCard, GlassAreaChart, GlassBarChart, GlassDonutChart, GlassHorizontalBars, compactMoney } from "@/components/dashboard/admin-charts";
+import { cn } from "@/lib/utils";
 import { DashboardBrand, DashboardSidebar, DashboardSidebarContent, DashboardSidebarFooter, DashboardSidebarHeader, DashboardSidebarInset, DashboardSidebarGroupLabel, DashboardSidebarNav, DashboardSidebarProvider, DashboardSidebarTrigger, type DashboardNavItem } from "@/components/ui/dashboard-shell";
 import { useRouter } from "next/navigation";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -364,6 +365,37 @@ export function AdminDashboard() {
 
   const pagerDisabled = loading || !!actionPending;
 
+  // Derived chart data - only from fields actually returned by /api/dashboard/admin.
+  const currency = overview?.totals?.currency || "USD";
+  const salesSeries = (overview?.charts?.monthlySales ?? []).map((r) => ({ label: r.label, value: r.sales }));
+  const revenueSeries = (overview?.charts?.monthlyRevenue ?? []).map((r) => ({ label: r.label, value: r.revenue }));
+  const statusColors: Record<string, string> = { PAID: "#3b82f6", PENDING_PAYMENT: "#8b5cf6", FAILED: "#ef4444", CANCELLED: "#64748b", REFUNDED: "#f59e0b" };
+  const recentOrderStatusData = Object.entries(
+    (overview?.recentOrders ?? []).reduce<Record<string, number>>((acc, o) => {
+      acc[o.paymentStatus] = (acc[o.paymentStatus] ?? 0) + 1;
+      return acc;
+    }, {}),
+  ).map(([label, value]) => ({ label, value, color: statusColors[label] ?? "#a855f7" }));
+  const topProductsData = (overview?.topSellingProducts ?? []).map((p) => ({
+    label: p.productName,
+    value: p.grossSales,
+    meta: `${p.unitsSold} units · ${fmtMoney(p.grossSales, currency)}`,
+  }));
+  const recentActivities = (overview?.recentOrders ?? [])
+    .flatMap((o) => {
+      const meta = `${fmtMoney(o.total, o.currency || currency)} · ${fmtDate(o.createdAt)}`;
+      const items: { id: string; kind: "order" | "payment"; title: string; meta: string }[] = [{ id: `order-${o.id}`, kind: "order", title: `New order ${shortId(o.id)}`, meta }];
+      if (o.paymentStatus === "PAID") items.push({ id: `paid-${o.id}`, kind: "payment", title: `Payment completed for ${shortId(o.id)}`, meta });
+      return items;
+    })
+    .slice(0, 6);
+  const managementItems: { label: string; value: number; tab: Tab; cta: string; icon: typeof Users }[] = [
+    { label: "Pending product approvals", value: overview?.totals?.pendingProductApprovals ?? 0, tab: "products", cta: "Review products", icon: Clock3 },
+    { label: "Seller verification", value: overview?.totals?.totalSellers ?? 0, tab: "verifications", cta: "Open verifications", icon: ShieldCheck },
+    { label: "Paid orders", value: overview?.totals?.paidOrders ?? 0, tab: "orders", cta: "View orders", icon: ShoppingBag },
+    { label: "Payment review", value: overview?.totals?.paidOrders ?? 0, tab: "payments", cta: "Review payments", icon: CreditCard },
+  ];
+
   const navItems: DashboardNavItem[] = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "users", label: "Users", icon: Users },
@@ -413,22 +445,87 @@ export function AdminDashboard() {
       {loading ? <div className="space-y-3"><Skeleton className="h-24 w-full" /><Skeleton className="h-24 w-full" /><Skeleton className="h-24 w-full" /></div> : null}
 
       {!loading && tab === "overview" && overview && (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard label="Total users" value={String(overview.totals?.totalUsers ?? 0)} icon={Users} tone="blue" />
-          <StatCard label="Sellers" value={String(overview.totals?.totalSellers ?? 0)} icon={Store} tone="violet" />
-          <StatCard label="Buyers" value={String(overview.totals?.totalBuyers ?? 0)} icon={UserCheck} tone="slate" />
-          <StatCard label="Products" value={String(overview.totals?.totalProducts ?? 0)} icon={Package} tone="amber" />
-          <StatCard label="Pending approvals" value={String(overview.totals?.pendingProductApprovals ?? 0)} icon={Clock3} tone="rose" description="Products awaiting review" />
-          <StatCard label="Orders" value={String(overview.totals?.totalOrders ?? 0)} icon={ShoppingBag} tone="blue" />
-          <StatCard label="Paid orders" value={String(overview.totals?.paidOrders ?? 0)} icon={PackageCheck} tone="emerald" />
-          <StatCard label="Verified gross revenue" value={fmtMoney(overview.totals?.verifiedGrossRevenue, overview.totals?.currency || "USD")} icon={DollarSign} tone="emerald" description="From paid orders" />
-          <Card className="min-w-0 sm:col-span-2 xl:col-span-4">
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <AdminKpiCard label="Total users" value={String(overview.totals?.totalUsers ?? 0)} icon={Users} tone="blue" />
+            <AdminKpiCard label="Sellers" value={String(overview.totals?.totalSellers ?? 0)} icon={Store} tone="violet" />
+            <AdminKpiCard label="Buyers" value={String(overview.totals?.totalBuyers ?? 0)} icon={UserCheck} tone="slate" />
+            <AdminKpiCard label="Products" value={String(overview.totals?.totalProducts ?? 0)} icon={Package} tone="amber" />
+            <AdminKpiCard label="Pending approvals" value={String(overview.totals?.pendingProductApprovals ?? 0)} icon={Clock3} tone="rose" description="Products awaiting review" />
+            <AdminKpiCard label="Orders" value={String(overview.totals?.totalOrders ?? 0)} icon={ShoppingBag} tone="blue" sparkline={salesSeries.length > 1 ? salesSeries.map((d) => d.value) : undefined} />
+            <AdminKpiCard label="Paid orders" value={String(overview.totals?.paidOrders ?? 0)} icon={PackageCheck} tone="emerald" />
+            <AdminKpiCard label="Verified gross revenue" value={fmtMoney(overview.totals?.verifiedGrossRevenue, currency)} icon={DollarSign} tone="emerald" description="From paid orders" sparkline={revenueSeries.length > 1 ? revenueSeries.map((d) => d.value) : undefined} />
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+            <AdminChartCard title="Sales performance" description="Paid units by month.">
+              <GlassBarChart data={salesSeries} ariaLabel="Monthly paid sales" emptyLabel="No monthly sales data yet." />
+            </AdminChartCard>
+            <AdminChartCard title="Revenue snapshot" description="Verified revenue by month.">
+              <GlassAreaChart
+                data={revenueSeries}
+                valueFormatter={(v) => fmtMoney(v, currency)}
+                axisFormatter={(v) => compactMoney(v, currency)}
+                ariaLabel="Monthly paid revenue"
+                emptyLabel="No monthly revenue data yet."
+              />
+            </AdminChartCard>
+            <AdminChartCard title="Recent order mix" description="Payment status of the latest orders." className="lg:col-span-2 xl:col-span-1">
+              <GlassDonutChart data={recentOrderStatusData} centerLabel="Orders" ariaLabel="Recent orders by payment status" emptyLabel="No recent orders to summarize yet." />
+            </AdminChartCard>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card className="min-w-0">
+              <CardHeader><CardTitle className="text-base">Management overview</CardTitle><CardDescription>Jump straight into the work that needs attention.</CardDescription></CardHeader>
+              <CardContent className="grid gap-3 sm:grid-cols-2">
+                {managementItems.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div key={item.label} className="flex flex-col gap-2 rounded-xl border border-border/70 bg-surface-muted/10 p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-brand-soft text-brand"><Icon className="h-4 w-4" aria-hidden="true" /></span>
+                        <span className="text-xl font-semibold tabular-nums text-foreground">{item.value}</span>
+                      </div>
+                      <p className="text-sm font-medium text-foreground">{item.label}</p>
+                      <Button size="sm" variant="outline" className="mt-auto self-start" onClick={() => setTab(item.tab)}>{item.cta}</Button>
+                    </div>
+                  );
+                })}
+              </CardContent>
+            </Card>
+
+            <Card className="min-w-0">
+              <CardHeader><CardTitle className="text-base">Recent activity</CardTitle><CardDescription>Derived from the latest platform orders.</CardDescription></CardHeader>
+              <CardContent>
+                {recentActivities.length === 0 ? (
+                  <p className="py-4 text-sm text-muted">No recent activity yet.</p>
+                ) : (
+                  <ul className="space-y-3">
+                    {recentActivities.map((activity) => (
+                      <li key={activity.id} className="flex items-start gap-3">
+                        <span className={cn("mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", activity.kind === "payment" ? "bg-emerald-500/10 text-emerald-500" : "bg-blue-500/10 text-blue-500")}>
+                          {activity.kind === "payment" ? <CreditCard className="h-4 w-4" aria-hidden="true" /> : <ShoppingBag className="h-4 w-4" aria-hidden="true" />}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="break-words text-sm text-foreground">{activity.title}</p>
+                          <p className="break-words text-xs text-muted-2">{activity.meta}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card className="min-w-0">
             <CardHeader><CardTitle>Recent orders</CardTitle><CardDescription>Latest platform orders.</CardDescription></CardHeader>
             <CardContent className="max-w-full overflow-x-auto overscroll-x-contain">
-              <table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Total</th><th className="py-2">Created</th></tr></thead>
+              <table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Total</th><th className="py-2 pr-3">Created</th><th className="py-2">Actions</th></tr></thead>
                 <tbody>
-                  {(overview.recentOrders ?? []).map((o) => <tr key={o.id} className="border-b align-top last:border-0"><td className="py-2 pr-3 font-mono text-xs"><span className="break-all" title={o.id}>{shortId(o.id)}</span></td><td className="py-2 pr-3"><Badge tone={o.paymentStatus === "PAID" ? "success" : o.paymentStatus === "PENDING_PAYMENT" ? "warning" : o.paymentStatus === "FAILED" || o.paymentStatus === "CANCELLED" ? "danger" : "neutral"}>{o.paymentStatus}</Badge></td><td className="py-2 pr-3 whitespace-nowrap tabular-nums">{fmtMoney(o.total, o.currency || "USD")}</td><td className="py-2">{fmtDate(o.createdAt)}</td></tr>)}
-                  {(overview.recentOrders ?? []).length === 0 && <tr><td className="py-3 text-muted" colSpan={4}>No orders yet.</td></tr>}
+                  {(overview.recentOrders ?? []).map((o) => <tr key={o.id} className="border-b align-top last:border-0"><td className="py-2 pr-3 font-mono text-xs"><span className="break-all" title={o.id}>{shortId(o.id)}</span></td><td className="py-2 pr-3"><Badge tone={o.paymentStatus === "PAID" ? "success" : o.paymentStatus === "PENDING_PAYMENT" ? "warning" : o.paymentStatus === "FAILED" || o.paymentStatus === "CANCELLED" ? "danger" : "neutral"}>{o.paymentStatus}</Badge></td><td className="py-2 pr-3 whitespace-nowrap tabular-nums">{fmtMoney(o.total, o.currency || "USD")}</td><td className="py-2 pr-3">{fmtDate(o.createdAt)}</td><td className="py-2"><Button size="sm" variant="outline" onClick={() => { setOrderSearch(o.id); setOrderPage(1); setTab("orders"); }}>View</Button></td></tr>)}
+                  {(overview.recentOrders ?? []).length === 0 && <tr><td className="py-3 text-muted" colSpan={5}>No orders yet.</td></tr>}
                 </tbody>
               </table>
             </CardContent>
@@ -736,10 +833,37 @@ export function AdminDashboard() {
       )}
 
       {!loading && tab === "analytics" && overview && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Card className="min-w-0"><CardHeader><CardTitle>Monthly sales (paid)</CardTitle></CardHeader><CardContent><div className="space-y-2 text-sm">{(overview.charts?.monthlySales ?? []).map((r) => <div key={r.label} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-b py-1 last:border-0"><span className="min-w-0 break-words">{r.label}</span><span className="shrink-0 font-medium tabular-nums">{r.sales}</span></div>)}{(overview.charts?.monthlySales ?? []).length === 0 && <p className="text-muted">No sales data yet.</p>}</div></CardContent></Card>
-          <Card className="min-w-0"><CardHeader><CardTitle>Monthly revenue (paid)</CardTitle></CardHeader><CardContent><div className="space-y-2 text-sm">{(overview.charts?.monthlyRevenue ?? []).map((r) => <div key={r.label} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-b py-1 last:border-0"><span className="min-w-0 break-words">{r.label}</span><span className="shrink-0 font-medium tabular-nums">{fmtMoney(r.revenue, overview.totals?.currency || "USD")}</span></div>)}{(overview.charts?.monthlyRevenue ?? []).length === 0 && <p className="text-muted">No revenue data yet.</p>}</div></CardContent></Card>
-          <Card className="min-w-0 lg:col-span-2"><CardHeader><CardTitle>Top selling products</CardTitle></CardHeader><CardContent className="max-w-full overflow-x-auto overscroll-x-contain"><table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Product</th><th className="py-2 pr-3">Units</th><th className="py-2">Gross sales</th></tr></thead><tbody>{(overview.topSellingProducts ?? []).map((p) => <tr key={String(p.productId)} className="border-b align-top last:border-0"><td className="py-2 pr-3 break-words">{p.productName}</td><td className="py-2 pr-3 tabular-nums">{p.unitsSold}</td><td className="py-2 tabular-nums">{fmtMoney(p.grossSales, overview.totals?.currency || "USD")}</td></tr>)}{(overview.topSellingProducts ?? []).length === 0 && <tr><td className="py-3 text-muted" colSpan={3}>No sales yet.</td></tr>}</tbody></table></CardContent></Card>
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <AdminKpiCard label="Verified gross revenue" value={fmtMoney(overview.totals?.verifiedGrossRevenue, currency)} icon={DollarSign} tone="emerald" description="From paid orders" />
+            <AdminKpiCard label="Paid orders" value={String(overview.totals?.paidOrders ?? 0)} icon={PackageCheck} tone="blue" sparkline={salesSeries.length > 1 ? salesSeries.map((d) => d.value) : undefined} />
+            <AdminKpiCard label="Total orders" value={String(overview.totals?.totalOrders ?? 0)} icon={ShoppingBag} tone="violet" />
+            <AdminKpiCard label="Products" value={String(overview.totals?.totalProducts ?? 0)} icon={Package} tone="amber" />
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <AdminChartCard title="Monthly sales" description="Paid units per month.">
+              <GlassBarChart data={salesSeries} height={240} ariaLabel="Monthly sales bar chart" emptyLabel="No monthly sales data yet." />
+            </AdminChartCard>
+            <AdminChartCard title="Monthly revenue" description="Verified revenue trend over the same months.">
+              <GlassAreaChart
+                data={revenueSeries}
+                height={240}
+                valueFormatter={(v) => fmtMoney(v, currency)}
+                axisFormatter={(v) => compactMoney(v, currency)}
+                ariaLabel="Monthly revenue area chart"
+                emptyLabel="No monthly revenue data yet."
+              />
+            </AdminChartCard>
+            <AdminChartCard title="Top selling products" description="Gross sales share by product.">
+              <GlassHorizontalBars data={topProductsData} ariaLabel="Top selling products by gross sales" emptyLabel="No product sales data yet." />
+            </AdminChartCard>
+            <AdminChartCard title="Order distribution" description="Payment status of the latest orders returned by the API.">
+              <GlassDonutChart data={recentOrderStatusData} centerLabel="Orders" ariaLabel="Order payment status distribution" emptyLabel="No recent orders to summarize yet." />
+            </AdminChartCard>
+          </div>
+
+          <Card className="min-w-0"><CardHeader><CardTitle>Top selling products</CardTitle></CardHeader><CardContent className="max-w-full overflow-x-auto overscroll-x-contain"><table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Product</th><th className="py-2 pr-3">Units</th><th className="py-2">Gross sales</th></tr></thead><tbody>{(overview.topSellingProducts ?? []).map((p) => <tr key={String(p.productId)} className="border-b align-top last:border-0"><td className="py-2 pr-3 break-words">{p.productName}</td><td className="py-2 pr-3 tabular-nums">{p.unitsSold}</td><td className="py-2 tabular-nums">{fmtMoney(p.grossSales, overview.totals?.currency || "USD")}</td></tr>)}{(overview.topSellingProducts ?? []).length === 0 && <tr><td className="py-3 text-muted" colSpan={3}>No sales yet.</td></tr>}</tbody></table></CardContent></Card>
         </div>
       )}
 

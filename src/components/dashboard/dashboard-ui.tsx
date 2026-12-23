@@ -88,7 +88,7 @@ export function EmptyStateCard({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-dashed border-border-strong/80 bg-surface-muted/20 px-6 py-10 text-center">
+    <div className="dg-empty rounded-2xl border border-dashed border-border-strong/80 bg-surface-muted/20 px-6 py-10 text-center">
       {Icon ? (
         <div className="mx-auto mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-surface text-muted ring-1 ring-border">
           <Icon className="h-5 w-5" aria-hidden="true" />
