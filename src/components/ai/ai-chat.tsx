@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bot, Copy, Loader2, Menu, MessageSquarePlus, Moon, PanelLeftClose, PanelLeftOpen, Pencil, Plus, Search, Send, Sparkles, Sun, Trash2, User, X } from "lucide-react";
+import { Bot, Copy, ExternalLink, Loader2, Menu, MessageSquarePlus, PanelLeftClose, PanelLeftOpen, Pencil, Plus, Search, Send, Sparkles, Trash2, User, X } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -178,14 +178,14 @@ function MarkdownContent({ content }: { content: string }) {
           </div>
         );
         if (b.type === "code") return (
-          <div key={idx} className="my-1 overflow-hidden rounded-lg border border-[#2a3652] bg-[#0f172a] shadow-sm">
-            <div className="flex items-center justify-between gap-2 border-b border-[#24314d] bg-[#111c33] px-3 py-1.5 text-[11px] text-slate-300">
+          <div key={idx} className="my-1 overflow-hidden rounded-lg border border-border bg-surface-muted shadow-sm">
+            <div className="flex items-center justify-between gap-2 border-b border-border bg-surface-muted px-3 py-1.5 text-[11px] text-muted">
               <span className="font-medium uppercase tracking-wide">{b.lang || "code"}</span>
-              <button type="button" className="inline-flex items-center gap-1 rounded px-2 py-1 hover:bg-white/10 hover:text-white" onClick={() => { void navigator.clipboard.writeText(b.code); toast.success("Code copied."); }}>
+              <button type="button" className="inline-flex items-center gap-1 rounded px-2 py-1 transition-colors hover:bg-foreground/10 hover:text-foreground" onClick={() => { void navigator.clipboard.writeText(b.code); toast.success("Code copied."); }}>
                 <Copy className="h-3 w-3" /> Copy code
               </button>
             </div>
-            <pre className="overflow-x-auto p-3 text-[12.5px] leading-6 text-slate-100"><code>{b.code}</code></pre>
+            <pre className="overflow-x-auto p-3 text-[12.5px] leading-6 text-foreground"><code>{b.code}</code></pre>
           </div>
         );
         return null;
@@ -218,10 +218,6 @@ export function AiChat({ variant = "page", onClose }: AiChatProps) {
   const [search, setSearch] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileSidebar, setMobileSidebar] = useState(false);
-  const [aiTheme, setAiTheme] = useState<"light" | "dark">(() => {
-    if (typeof window === "undefined") return "light";
-    try { const t = localStorage.getItem("pixelmart-ai-theme"); return t === "dark" ? "dark" : "light"; } catch { return "light"; }
-  });
   const [lastFailedMessage, setLastFailedMessage] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AiConversationSummary | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -232,7 +228,6 @@ export function AiChat({ variant = "page", onClose }: AiChatProps) {
   useEffect(() => {
     if (variant === "page" && !isPending && !isAuthenticated) router.replace("/login?next=/chat");
   }, [variant, isPending, isAuthenticated, router]);
-  useEffect(() => { try { localStorage.setItem("pixelmart-ai-theme", aiTheme); } catch {} }, [aiTheme]);
 
   async function refreshList(selectId?: string | null) {
     setLoadingList(true);
@@ -359,7 +354,7 @@ export function AiChat({ variant = "page", onClose }: AiChatProps) {
               <p className="text-[11px] text-muted-2">Smart assistant</p>
             </div>
           </div>
-          <button type="button" className="rounded-md p-2 text-muted hover:bg-surface-muted hover:text-foreground lg:hidden" onClick={() => setMobileSidebar(false)} aria-label="Close sidebar"><X className="h-4 w-4" /></button>
+          <button type="button" className={"rounded-md p-2 text-muted hover:bg-surface-muted hover:text-foreground " + (variant === "panel" ? "" : "lg:hidden")} onClick={() => setMobileSidebar(false)} aria-label="Close sidebar"><X className="h-4 w-4" /></button>
         </div>
         <Button className="mt-3 h-9 w-full justify-center" onClick={newChat}><Plus className="mr-2 h-4 w-4" />New chat</Button>
       </div>
@@ -367,7 +362,7 @@ export function AiChat({ variant = "page", onClose }: AiChatProps) {
       <div className="p-2.5">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-2" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search conversations" className="h-9 w-full rounded-md border border-input-border bg-surface px-9 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-brand/30" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search conversations" className="h-9 w-full rounded-md border border-input bg-surface px-9 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-brand/30" />
         </div>
       </div>
 
@@ -392,10 +387,6 @@ export function AiChat({ variant = "page", onClose }: AiChatProps) {
       </div>
 
       <div className="space-y-2 border-t border-border p-2.5">
-        <button type="button" onClick={() => setAiTheme((t) => t === "dark" ? "light" : "dark")} className="flex w-full items-center justify-between rounded-md border border-border bg-surface px-3 py-2 text-sm text-foreground hover:bg-surface-muted">
-          <span className="inline-flex items-center gap-2">{aiTheme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}{aiTheme === "dark" ? "Light mode" : "Dark mode"}</span>
-          <span className="text-[11px] text-muted-2">AI panel</span>
-        </button>
         <div className="rounded-md bg-surface-muted/60 px-3 py-2 text-xs text-muted-2">
           <p className="font-medium text-muted">{user.name}</p>
           <p className="truncate">{user.email}</p>
@@ -407,31 +398,56 @@ export function AiChat({ variant = "page", onClose }: AiChatProps) {
   const isPanel = variant === "panel";
 
   return (
-    <div className={aiTheme === "dark" ? "ai-theme-dark h-full" : "h-full"}>
-      <div className={isPanel ? "flex h-full min-h-0 flex-col bg-background text-foreground" : "bg-background text-foreground"}>
-        <div className={isPanel ? "flex h-full min-h-0 flex-col p-2.5 sm:p-3" : "container-shell py-1.5 sm:py-2"}>
-          <div className={isPanel ? "mb-2 flex items-center justify-between gap-2 border-b border-border pb-2.5" : "mb-1.5 flex items-center justify-between gap-2"}>
-            <div className="flex min-w-0 items-center gap-2">
-              <button type="button" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-muted hover:text-foreground lg:hidden" onClick={() => setMobileSidebar(true)} aria-label="Open conversations"><Menu className="h-4 w-4" /></button>
-              <button type="button" className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-muted hover:text-foreground lg:inline-flex" onClick={() => setSidebarOpen((v) => !v)} aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}>
-                {sidebarOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
-              </button>
+    <div className={isPanel ? "relative h-full" : "h-full"}>
+      <div className={isPanel ? "flex h-full min-h-0 flex-col overflow-hidden bg-surface text-foreground" : "bg-background text-foreground"}>
+        <div className={isPanel ? "flex h-full min-h-0 flex-col overflow-hidden" : "container-shell py-1.5 sm:py-2"}>
+          <div className={isPanel ? "flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2" : "mb-1.5 flex items-center justify-between gap-2"}>
+            <div className={isPanel ? "flex min-w-0 flex-1 items-center gap-2" : "flex min-w-0 items-center gap-2"}>
+              {!isPanel ? (
+                <>
+                  <button type="button" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-muted hover:text-foreground lg:hidden" onClick={() => setMobileSidebar(true)} aria-label="Open conversations"><Menu className="h-4 w-4" /></button>
+                  <button type="button" className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-muted hover:text-foreground lg:inline-flex" onClick={() => setSidebarOpen((v) => !v)} aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}>
+                    {sidebarOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
+                  </button>
+                </>
+              ) : null}
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand text-white shadow-sm">
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+              </div>
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand">PixelMart AI</p>
-                <h1 className={isPanel ? "truncate text-sm font-semibold tracking-tight text-foreground" : "text-sm font-semibold tracking-tight text-foreground sm:text-base"}>Your intelligent assistant</h1>
+                {isPanel ? (
+                  <>
+                    <p className="truncate text-sm font-semibold tracking-tight text-foreground">PixelMart AI Assistant</p>
+                    <p className="truncate text-[11px] text-muted-2">Your Smart Shopping Assistant</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand">PixelMart AI</p>
+                    <h1 className="truncate text-sm font-semibold tracking-tight text-foreground sm:text-base">PixelMart AI Assistant</h1>
+                  </>
+                )}
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="hidden items-center gap-2 sm:flex">
-                {activeId ? <Button variant="outline" size="sm" onClick={() => void onRename()}><Pencil className="mr-2 h-4 w-4" />Rename</Button> : null}
-                <Button variant="outline" size="sm" onClick={newChat}><MessageSquarePlus className="mr-2 h-4 w-4" />New chat</Button>
-              </div>
-              {onClose ? <button type="button" onClick={onClose} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30" aria-label="Close AI chat"><X className="h-4 w-4" /></button> : null}
+            <div className={isPanel ? "flex w-full items-center justify-end gap-1.5 md:w-auto" : "flex items-center gap-2"}>
+              {!isPanel ? (
+                <div className="hidden items-center gap-2 sm:flex">
+                  {activeId ? <Button variant="outline" size="sm" onClick={() => void onRename()}><Pencil className="mr-2 h-4 w-4" />Rename</Button> : null}
+                  <Button variant="outline" size="sm" onClick={newChat}><MessageSquarePlus className="mr-2 h-4 w-4" />New chat</Button>
+                </div>
+              ) : null}
+              {isPanel ? (
+                <>
+                  <button type="button" onClick={() => setMobileSidebar(true)} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-muted transition-colors hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 md:h-9 md:w-9" aria-label="Conversation history" aria-haspopup="dialog"><Menu className="h-4 w-4" aria-hidden="true" /></button>
+                  <button type="button" onClick={newChat} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-muted transition-colors hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 md:h-9 md:w-9" aria-label="Start a new chat"><MessageSquarePlus className="h-4 w-4" aria-hidden="true" /></button>
+                  <Link href="/chat" target="_blank" rel="noreferrer noopener" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-muted transition-colors hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 md:h-9 md:w-9" aria-label="Open AI chat in a new tab"><ExternalLink className="h-4 w-4" aria-hidden="true" /></Link>
+                </>
+              ) : null}
+              {onClose ? <button type="button" onClick={onClose} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-muted transition-colors hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 md:h-9 md:w-9" aria-label="Close AI chat"><X className="h-4 w-4" /></button> : null}
             </div>
           </div>
 
           {error ? (
-            <Alert variant="destructive" className="mb-3">
+            <Alert variant="destructive" className={isPanel ? "mx-3 mt-3" : "mb-3"}>
               <AlertTitle>Something went wrong</AlertTitle>
               <AlertDescription className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <span>{error}</span>
@@ -440,28 +456,32 @@ export function AiChat({ variant = "page", onClose }: AiChatProps) {
             </Alert>
           ) : null}
 
-          <div className={isPanel ? "relative grid min-h-0 flex-1 gap-2.5 lg:grid-cols-[250px_minmax(0,1fr)]" : "relative grid gap-2.5 lg:grid-cols-[270px_minmax(0,1fr)] lg:h-[calc(100dvh-8.25rem)] lg:min-h-[520px]"}>
-            {mobileSidebar ? (
+          <div className={isPanel ? "relative flex min-h-0 flex-1 flex-col" : "relative grid gap-2.5 lg:grid-cols-[270px_minmax(0,1fr)] lg:h-[calc(100dvh-8.25rem)] lg:min-h-[520px]"}>
+            {!isPanel && mobileSidebar ? (
               <div className="fixed inset-0 z-50 lg:hidden">
                 <div className="absolute inset-0 bg-black/40" onClick={() => setMobileSidebar(false)} />
                 <div className="absolute left-0 top-0 h-full w-[86%] max-w-[320px] border-r border-border bg-surface shadow-xl">{sidebar}</div>
               </div>
             ) : null}
 
-            <aside className={(sidebarOpen ? "hidden lg:block" : "hidden") + " min-h-0 overflow-hidden rounded-xl border border-border bg-surface shadow-sm"}>
-              {sidebar}
-            </aside>
+            {!isPanel ? (
+              <aside className={(sidebarOpen ? "hidden lg:block" : "hidden") + " min-h-0 overflow-hidden rounded-xl border border-border bg-surface shadow-sm"}>
+                {sidebar}
+              </aside>
+            ) : null}
 
-            <main className={isPanel ? "flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-sm" : "flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-sm h-[calc(100dvh-9.75rem)] min-h-[400px] lg:h-auto lg:min-h-0"}>
-              <div className="flex items-center justify-between gap-2 border-b border-border bg-surface/90 px-3 py-2">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-foreground">{title}</p>
-                  <p className="truncate text-[11px] text-muted-2">Coding, writing, learning, and PixelMart help.</p>
+            <main className={isPanel ? "flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface" : "flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-sm h-[calc(100dvh-9.75rem)] min-h-[400px] lg:h-auto lg:min-h-0"}>
+              {!isPanel ? (
+                <div className="flex items-center justify-between gap-2 border-b border-border bg-surface/90 px-3 py-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-foreground">{title}</p>
+                    <p className="truncate text-[11px] text-muted-2">Coding, writing, learning, and PixelMart help.</p>
+                  </div>
+                  <Button variant="ghost" size="sm" onClick={() => { const last = [...messages].reverse().find((m) => m.role === "assistant"); if (!last) return; void navigator.clipboard.writeText(last.content); toast.success("Last answer copied."); }}>Copy answer</Button>
                 </div>
-                <Button variant="ghost" size="sm" onClick={() => { const last = [...messages].reverse().find((m) => m.role === "assistant"); if (!last) return; void navigator.clipboard.writeText(last.content); toast.success("Last answer copied."); }}>Copy answer</Button>
-              </div>
+              ) : null}
 
-              <div ref={messagesRef} onScroll={(e) => { const el = e.currentTarget; const distance = el.scrollHeight - el.scrollTop - el.clientHeight; shouldStickToBottomRef.current = distance < 80; }} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-2.5 pb-2">
+              <div ref={messagesRef} onScroll={(e) => { const el = e.currentTarget; const distance = el.scrollHeight - el.scrollTop - el.clientHeight; shouldStickToBottomRef.current = distance < 80; }} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-5 sm:py-4">
                 {loadingMessages ? <div className="space-y-3"><Skeleton className="h-14 w-3/4" /><Skeleton className="ml-auto h-14 w-2/3" /><Skeleton className="h-14 w-4/5" /></div> : null}
 
                 {!loadingMessages && messages.length === 0 ? (
@@ -472,22 +492,29 @@ export function AiChat({ variant = "page", onClose }: AiChatProps) {
                       <h2 className="mt-1 text-center text-lg font-semibold tracking-tight text-foreground sm:text-xl">How can I help you today?</h2>
                       <p className="mt-1 max-w-md text-center text-[13px] leading-5 text-muted">Ask about code, writing, learning, or PixelMart products.</p>
                     </div>
-                    <div className="mt-2.5 grid w-full gap-2 sm:grid-cols-2">
+                    <div className={"mt-2.5 grid w-full gap-2 " + (isPanel ? "grid-cols-2" : "sm:grid-cols-2")}>
                       {SUGGESTIONS.map((s) => (
-                        <button key={s.title} type="button" onClick={() => { setInput(s.prompt); textareaRef.current?.focus(); }} className="group rounded-lg border border-border bg-background px-3 py-2 text-left transition-all hover:border-brand/30 hover:bg-surface-muted/50">
-                          <div className="flex items-start justify-between gap-2">
-                            <div>
-                              <p className="text-sm font-semibold text-foreground">{s.title}</p>
-                              <p className="mt-0.5 text-xs leading-5 text-muted">{s.desc}</p>
+                        isPanel ? (
+                          <button key={s.title} type="button" onClick={() => { setInput(s.prompt); textareaRef.current?.focus(); }} className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-background px-2.5 py-2 text-left transition-colors hover:border-brand/30 hover:bg-surface-muted/50">
+                            <Sparkles className="h-3.5 w-3.5 shrink-0 text-brand" />
+                            <span className="truncate text-[11px] font-medium text-foreground">{s.title}</span>
+                          </button>
+                        ) : (
+                          <button key={s.title} type="button" onClick={() => { setInput(s.prompt); textareaRef.current?.focus(); }} className="group rounded-lg border border-border bg-background px-3 py-2 text-left transition-all hover:border-brand/30 hover:bg-surface-muted/50">
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <p className="text-sm font-semibold text-foreground">{s.title}</p>
+                                <p className="mt-0.5 text-xs leading-5 text-muted">{s.desc}</p>
+                              </div>
+                              <span className="rounded-md bg-brand-soft p-1.5 text-brand"><Sparkles className="h-3.5 w-3.5" /></span>
                             </div>
-                            <span className="rounded-md bg-brand-soft p-1.5 text-brand"><Sparkles className="h-3.5 w-3.5" /></span>
-                          </div>
-                          <p className="mt-1 line-clamp-1 text-[11px] text-muted-2">{s.prompt}</p>
-                        </button>
+                            <p className="mt-1 line-clamp-1 text-[11px] text-muted-2">{s.prompt}</p>
+                          </button>
+                        )
                       ))}
                     </div>
-                    <div className="mt-3">
-                      <div className="rounded-xl border border-input-border bg-background shadow-xs focus-within:border-brand/40 focus-within:ring-2 focus-within:ring-brand/10">
+                    <div className={isPanel ? "mt-3 hidden" : "mt-3"}>
+                      <div className="rounded-2xl border border-input bg-background shadow-xs focus-within:border-brand/40 focus-within:ring-2 focus-within:ring-brand/10">
                         <textarea
                           ref={textareaRef}
                           value={input}
@@ -500,8 +527,8 @@ export function AiChat({ variant = "page", onClose }: AiChatProps) {
                           rows={1}
                         />
                         <div className="flex items-center justify-between gap-2 border-t border-border/70 px-2.5 py-1">
-                          <p className="text-[11px] text-muted-2">Enter to send · Shift+Enter for new line</p>
-                          <Button size="sm" onClick={() => void sendMessage()} disabled={!canSend} className="h-8 rounded-lg px-3">
+                          <p className="min-w-0 truncate text-[11px] text-muted-2">Enter to send · Shift+Enter for new line</p>
+                          <Button size="sm" onClick={() => void sendMessage()} disabled={!canSend} className="h-9 rounded-xl px-3">
                             {sending ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Send className="mr-1.5 h-3.5 w-3.5" />}Send
                           </Button>
                         </div>
@@ -515,11 +542,18 @@ export function AiChat({ variant = "page", onClose }: AiChatProps) {
                   {messages.map((m, i) => (
                     <div key={`${i}-${m.createdAt ?? ""}`} className={"flex gap-2.5 " + (m.role === "user" ? "justify-end" : "justify-start")}>
                       {m.role === "assistant" ? <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand ring-1 ring-brand/10"><Bot className="h-3.5 w-3.5" /></div> : null}
-                      <div className={"max-w-[90%] " + (m.role === "user" ? "order-1" : "")}>
-                        <div className={(m.role === "user" ? "rounded-2xl rounded-br-md bg-brand px-3.5 py-2.5 text-white shadow-sm" : "rounded-2xl rounded-bl-md border border-border bg-background px-3.5 py-3 shadow-xs")}>
+                      <div className={"max-w-[88%] sm:max-w-[80%] " + (m.role === "user" ? "order-1" : "")}>
+                        <div className={(m.role === "user" ? "rounded-2xl rounded-br-md bg-brand px-3.5 py-2.5 text-white shadow-sm sm:px-4 sm:py-3" : "rounded-2xl rounded-bl-md border border-border bg-surface-muted/50 px-3.5 py-3 shadow-xs sm:px-4")}>
                           {m.role === "assistant" ? <MarkdownContent content={m.content} /> : <div className="whitespace-pre-wrap break-words text-sm leading-6">{m.content}</div>}
                         </div>
-                        <p className={"mt-1 px-1 text-[10px] text-muted-2 " + (m.role === "user" ? "text-right" : "")}>{m.role === "user" ? "You" : "PixelMart AI"}</p>
+                        <div className={"mt-1 flex items-center gap-2 px-1 text-[10px] text-muted-2 " + (m.role === "user" ? "justify-end" : "justify-start")}>
+                          <span>{m.role === "user" ? "You" : "PixelMart AI"}</span>
+                          {m.role === "assistant" && m.content ? (
+                            <button type="button" onClick={() => { void navigator.clipboard.writeText(m.content); toast.success("Answer copied."); }} className="inline-flex items-center gap-0.5 rounded px-1 py-0.5 transition-colors hover:bg-surface-muted hover:text-foreground" aria-label="Copy answer">
+                              <Copy className="h-3 w-3" aria-hidden="true" /> Copy
+                            </button>
+                          ) : null}
+                        </div>
                       </div>
                       {m.role === "user" ? <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-muted text-muted ring-1 ring-border"><User className="h-3.5 w-3.5" /></div> : null}
                     </div>
@@ -528,7 +562,7 @@ export function AiChat({ variant = "page", onClose }: AiChatProps) {
                   {sending ? (
                     <div className="flex justify-start gap-2.5">
                       <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand ring-1 ring-brand/10"><Bot className="h-3.5 w-3.5" /></div>
-                      <div className="rounded-2xl rounded-bl-md border border-border bg-background px-4 py-2.5 shadow-xs">
+                      <div className="rounded-2xl rounded-bl-md border border-border bg-surface-muted/50 px-4 py-2.5 shadow-xs">
                         <div className="flex items-center gap-1.5" aria-label="AI is thinking">
                           <span className="h-2 w-2 animate-bounce rounded-full bg-brand/70 [animation-delay:-0.2s]" />
                           <span className="h-2 w-2 animate-bounce rounded-full bg-brand/70 [animation-delay:-0.1s]" />
@@ -542,10 +576,10 @@ export function AiChat({ variant = "page", onClose }: AiChatProps) {
                 </div>
               </div>
 
-              {messages.length > 0 ? (
+              {isPanel || messages.length > 0 ? (
               <div className="border-t border-border bg-surface/95 px-3 py-2 sm:px-4">
                 <div className="mx-auto max-w-3xl">
-                  <div className="rounded-xl border border-input-border bg-background shadow-xs focus-within:border-brand/40 focus-within:ring-2 focus-within:ring-brand/10">
+                  <div className="rounded-2xl border border-input bg-background shadow-xs focus-within:border-brand/40 focus-within:ring-2 focus-within:ring-brand/10">
                     <textarea
                       ref={textareaRef}
                       value={input}
@@ -558,8 +592,8 @@ export function AiChat({ variant = "page", onClose }: AiChatProps) {
                       rows={1}
                     />
                     <div className="flex items-center justify-between gap-2 border-t border-border/70 px-2.5 py-1">
-                      <p className="text-[11px] text-muted-2">Enter to send · Shift+Enter for new line</p>
-                      <Button size="sm" onClick={() => void sendMessage()} disabled={!canSend} className="h-8 rounded-lg px-3">
+                      <p className="min-w-0 truncate text-[11px] text-muted-2">Enter to send · Shift+Enter for new line</p>
+                      <Button size="sm" onClick={() => void sendMessage()} disabled={!canSend} className="h-9 rounded-xl px-3">
                         {sending ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Send className="mr-1.5 h-3.5 w-3.5" />}Send
                       </Button>
                     </div>
@@ -572,6 +606,13 @@ export function AiChat({ variant = "page", onClose }: AiChatProps) {
           </div>
         </div>
       </div>
+
+      {isPanel && mobileSidebar ? (
+        <div className="absolute inset-0 z-30">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setMobileSidebar(false)} />
+          <div className="absolute left-0 top-0 h-full w-[86%] max-w-[320px] border-r border-border bg-surface shadow-xl">{sidebar}</div>
+        </div>
+      ) : null}
 
       {deleteTarget ? (
         <div className="fixed inset-0 z-[60] flex items-center justify-center px-4" role="dialog" aria-modal="true" aria-labelledby="delete-conversation-title">
