@@ -114,11 +114,11 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 border-b border-border/80 bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85">
       <div className="container-shell">
-        <div className="flex h-16 items-center justify-between gap-4">
-          <div className="flex items-center gap-8">
+        <div className="flex h-16 min-w-0 items-center justify-between gap-3 sm:gap-4">
+          <div className="flex min-w-0 items-center gap-8">
             <Link
               href="/"
-              className="inline-flex items-center gap-2.5 rounded-md text-foreground"
+              className="inline-flex shrink-0 items-center gap-2.5 rounded-md text-foreground"
               aria-label="PixelMart home"
               onClick={closeMobile}
             >
@@ -130,7 +130,7 @@ export function SiteHeader() {
               </span>
             </Link>
 
-            <nav className="hidden items-center gap-1 xl:flex xl:flex-nowrap" aria-label="Primary">
+            <nav className="hidden min-w-0 items-center gap-1 xl:flex xl:flex-nowrap" aria-label="Primary">
               {navLinks.map((link) => (
                 <Link
                   key={link.href}
@@ -259,7 +259,7 @@ export function SiteHeader() {
             )}
           </div>
 
-          <div className="flex items-center gap-2 xl:hidden">
+          <div className="flex shrink-0 items-center gap-2 xl:hidden">
             {isAuthenticated ? <NotificationBell /> : null}
             <ThemeToggle />
             <button
@@ -299,7 +299,7 @@ export function SiteHeader() {
 
       {open && (
         <div id="mobile-nav" className="border-t border-border bg-surface xl:hidden">
-          <nav className="container-shell flex max-h-[calc(100dvh-4rem)] flex-col gap-1 overflow-y-auto py-4" aria-label="Mobile">
+          <nav className="container-shell flex max-h-[calc(100dvh-4rem)] flex-col gap-1 overflow-y-auto overscroll-contain py-4" aria-label="Mobile">
             {navLinks.map((link) => (
               <Link
                 key={link.href}

@@ -100,7 +100,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
   return (
     <article
       className={cn(
-        "group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:border-border-strong/80 hover:shadow-md motion-reduce:transform-none motion-reduce:transition-none",
+        "group flex h-full w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-sm transition-[transform,box-shadow,border-color,background-color,color] duration-300 ease-out hover:-translate-y-1 hover:border-border-strong/80 hover:shadow-md motion-reduce:transform-none motion-reduce:transition-none",
         className,
       )}
     >
@@ -167,7 +167,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
+      <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-start justify-between gap-2 sm:gap-3">
           <Badge tone="neutral" className="max-w-full truncate sm:max-w-[68%]">
             {product.category?.name ?? "Digital product"}
@@ -176,18 +176,18 @@ export function ProductCard({ product, className }: ProductCardProps) {
         </div>
 
         <Link href={`/products/${product.id}`} className="block">
-          <h3 className="line-clamp-2 text-base font-semibold tracking-tight text-foreground transition-colors group-hover:text-brand sm:min-h-[3rem]">
+          <h3 className="line-clamp-2 break-words text-base font-semibold tracking-tight text-foreground transition-colors group-hover:text-brand sm:min-h-[3rem]">
             {product.name}
           </h3>
         </Link>
-        <p className="mt-2 line-clamp-2 text-sm leading-6 text-muted sm:min-h-[2.75rem]">
+        <p className="mt-2 line-clamp-2 break-words text-sm leading-6 text-muted sm:min-h-[2.75rem]">
           {product.shortDescription}
         </p>
 
         <div className="mt-4 flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <div className="flex items-baseline gap-2">
-              <p className="text-xl font-semibold tracking-tight text-foreground">{formatPrice(product.effectivePrice)}</p>
+            <div className="flex flex-wrap items-baseline gap-2">
+              <p className="min-w-0 break-words text-xl font-semibold tracking-tight text-foreground">{formatPrice(product.effectivePrice)}</p>
               {hasDiscount ? (
                 <p className="text-sm text-muted-2 line-through">{formatPrice(product.regularPrice)}</p>
               ) : null}
@@ -209,11 +209,11 @@ export function ProductCard({ product, className }: ProductCardProps) {
               </span>
             ) : null}
           </p>
-          <div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2">
+          <div className="flex flex-wrap gap-2.5">
             <Button
               variant="default"
               size="sm"
-              className="h-10 w-full rounded-xl px-3 shadow-xs"
+              className="h-10 min-w-0 flex-1 basis-[9rem] rounded-xl px-3 shadow-xs"
               onClick={handleAddToCart}
               aria-label={`Add ${product.name} to cart`}
             >
@@ -224,7 +224,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
               asChild
               variant="outline"
               size="sm"
-              className="h-10 w-full rounded-xl px-3 border-border-strong/80 bg-surface text-foreground hover:border-brand hover:bg-brand hover:text-white"
+              className="h-10 min-w-0 flex-1 basis-[9rem] rounded-xl px-3 border-border-strong/80 bg-surface text-foreground hover:border-brand hover:bg-brand hover:text-white"
             >
               <Link href={`/products/${product.id}`} aria-label={`View details for ${product.name}`}>
                 <Eye className="h-4 w-4" />

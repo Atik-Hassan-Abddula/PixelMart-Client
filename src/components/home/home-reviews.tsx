@@ -92,7 +92,7 @@ export function HomeReviews() {
           </div>
         ) : (
           <>
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               {reviews.map((review) => (
                 <article key={review.id} className="flex h-full flex-col rounded-xl border border-border bg-surface p-6 shadow-xs">
                   <div className="flex items-start justify-between gap-4">

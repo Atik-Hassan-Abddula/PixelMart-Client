@@ -27,7 +27,10 @@ export function Reveal({ children, className, delayMs = 0 }: RevealProps) {
           obs.disconnect();
         }
       },
-      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" },
+      // Threshold 0: a percentage threshold can never be reached when the
+      // revealed section is taller than the viewport (e.g. single-column
+      // product grids on mobile), which left whole sections invisible.
+      { threshold: 0, rootMargin: "0px 0px -40px 0px" },
     );
     obs.observe(el);
     return () => obs.disconnect();
