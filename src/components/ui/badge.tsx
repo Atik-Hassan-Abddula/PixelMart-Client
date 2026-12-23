@@ -17,6 +17,8 @@ export type BadgeProps = HTMLAttributes<HTMLSpanElement> & {
 export function Badge({ tone = "neutral", className = "", ...props }: BadgeProps) {
   return (
     <span
+      data-slot="badge"
+      data-tone={tone}
       className={[
         "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium",
         toneStyles[tone],

@@ -661,7 +661,7 @@ export function BuyerDashboard() {
 
   return (
     <DashboardSidebarProvider>
-      <div className="min-h-[calc(100vh-4rem)] bg-background lg:flex">
+      <div className="dashboard-glass min-h-[calc(100dvh-4rem)] bg-background lg:flex">
         <DashboardSidebar>
           <DashboardSidebarHeader>
             <DashboardBrand subtitle="Buyer dashboard" />
@@ -678,7 +678,7 @@ export function BuyerDashboard() {
         <DashboardSidebarInset>
           <div className="container-shell py-6 pb-24 sm:py-8 sm:pb-8">
             <div className="mb-6 space-y-4">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <DashboardSidebarTrigger className="shrink-0" />
                 <Button variant="outline" size="sm" className="shrink-0" onClick={() => void load(tab)} disabled={loading || appSubmitting}>
                   Refresh
@@ -743,14 +743,14 @@ export function BuyerDashboard() {
               </div>
 
               <Card>
-                <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
+                <CardHeader className="flex-col gap-3 space-y-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                   <div>
                     <CardTitle>Recent purchases</CardTitle>
                     <CardDescription>Your latest orders.</CardDescription>
                   </div>
                   <Button size="sm" variant="outline" onClick={() => goTab("orders")}>View all orders</Button>
                 </CardHeader>
-                <CardContent className="overflow-x-auto">
+                <CardContent className="max-w-full overflow-x-auto overscroll-x-contain">
                   <table className="w-full min-w-[680px] text-sm">
                     <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Items</th><th className="py-2 pr-3">Total</th><th className="py-2">Date</th></tr></thead>
                     <tbody>
@@ -788,7 +788,7 @@ export function BuyerDashboard() {
           {!loading && tab === "orders" && (
             <div className="space-y-4">
               <Card>
-                <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
+                <CardHeader className="flex-col gap-3 space-y-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                   <div>
                     <CardTitle>My orders</CardTitle>
                     <CardDescription>Your order history and purchase details.</CardDescription>
@@ -797,7 +797,7 @@ export function BuyerDashboard() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                    <select className="flex h-10 w-full rounded-md border border-input-border bg-surface px-3 py-2 text-sm" value={orderStatus} onChange={(e) => { setOrderStatus(e.target.value); setOrdersPage(1); }}>
+                    <select className="flex h-10 w-full rounded-md border border-input bg-surface px-3 py-2 text-sm" value={orderStatus} onChange={(e) => { setOrderStatus(e.target.value); setOrdersPage(1); }}>
                       <option value="">All statuses</option>
                       {["PENDING_PAYMENT","PAID","FAILED","CANCELLED","REFUNDED"].map((s) => <option key={s} value={s}>{s}</option>)}
                     </select>
@@ -805,7 +805,7 @@ export function BuyerDashboard() {
                     <Button variant="ghost" onClick={() => { setOrderStatus(""); setOrdersPage(1); void load("orders", { ordersPage: 1, orderStatus: "" }); }}>Clear</Button>
                   </div>
 
-                  <div className="overflow-x-auto">
+                  <div className="max-w-full overflow-x-auto overscroll-x-contain">
                     <table className="w-full min-w-[680px] text-sm">
                       <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Date</th><th className="py-2 pr-3">Items</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Total</th><th className="py-2">Action</th></tr></thead>
                       <tbody>
@@ -838,7 +838,7 @@ export function BuyerDashboard() {
                     </table>
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 text-sm">
+                  <div className="flex flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                     <p className="text-muted">Total: {orders?.total ?? 0} · Page {orders?.currentPage ?? 1} of {Math.max(1, orders?.totalPages ?? 1)}</p>
                     <div className="flex flex-wrap gap-2">
                       <Button size="sm" variant="outline" disabled={(orders?.currentPage ?? 1) <= 1} onClick={() => { const p = Math.max(1, (orders?.currentPage ?? 1) - 1); setOrdersPage(p); void load("orders", { ordersPage: p }); }}>Previous</Button>
@@ -850,7 +850,7 @@ export function BuyerDashboard() {
 
               {selectedOrder ? (
                 <Card>
-                  <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
+                  <CardHeader className="flex-col gap-3 space-y-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                     <div className="min-w-0">
                       <CardTitle>Purchase details</CardTitle>
                       <CardDescription className="break-all">
@@ -867,7 +867,7 @@ export function BuyerDashboard() {
                       <div><p className="text-muted">Currency</p><p className="font-medium text-foreground">{selectedOrder.currency}</p></div>
                     </div>
 
-                    <div className="overflow-x-auto rounded-md border border-border">
+                    <div className="max-w-full overflow-x-auto overscroll-x-contain rounded-md border border-border">
                       <table className="w-full min-w-[680px] text-sm">
                         <thead className="bg-surface-muted/40">
                           <tr className="border-b text-left text-muted">
@@ -907,7 +907,7 @@ export function BuyerDashboard() {
 
           {!loading && tab === "downloads" && (
             <Card>
-              <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
+              <CardHeader className="flex-col gap-3 space-y-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                 <div>
                   <CardTitle>My downloads</CardTitle>
                   <CardDescription>Download digital products from your paid purchases. Download access is authorized by the server for paid, eligible orders only.</CardDescription>
@@ -949,7 +949,7 @@ export function BuyerDashboard() {
 
                   return (
                     <div className="space-y-3">
-                      <div className="overflow-x-auto">
+                      <div className="max-w-full overflow-x-auto overscroll-x-contain">
                         <table className="w-full min-w-[680px] text-sm">
                           <thead>
                             <tr className="border-b text-left text-muted">
@@ -1030,8 +1030,8 @@ export function BuyerDashboard() {
               return (
                 <div key={r.id} className="rounded-xl border border-border/80 bg-surface-muted/10 p-4 sm:p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-medium text-foreground">Product ID: <span className="font-mono text-xs">{r.productId}</span></p>
+                    <div className="min-w-0">
+                      <p className="break-words text-sm font-medium text-foreground">Product ID: <span className="break-all font-mono text-xs">{r.productId}</span></p>
                       <p className="mt-1 text-xs text-muted-2">Order: <span className="font-mono">{shortId(r.orderId)}</span> • {fmtDate(r.createdAt)}</p>
                       <p className="mt-1 text-xs text-muted-2">Visibility: {r.visibilityStatus}</p>
                     </div>
@@ -1122,7 +1122,7 @@ export function BuyerDashboard() {
                       <div className="mt-2 grid gap-2 sm:grid-cols-2">
                         <div><span className="text-muted">Store name:</span> <span className="text-foreground">{application.storeName}</span></div>
                         <div><span className="text-muted">Status:</span> <Badge tone={statusTone(application.status)}>{application.status}</Badge></div>
-                        <div className="sm:col-span-2"><span className="text-muted">Store description:</span> <p className="mt-1 whitespace-pre-wrap text-foreground">{application.storeDescription}</p></div>
+                        <div className="sm:col-span-2"><span className="text-muted">Store description:</span> <p className="mt-1 whitespace-pre-wrap break-words text-foreground">{application.storeDescription}</p></div>
                       </div>
                     </div>
                   ) : null}
@@ -1147,7 +1147,7 @@ export function BuyerDashboard() {
                         <Label htmlFor="storeDescription">Store description *</Label>
                         <textarea
                           id="storeDescription"
-                          className="flex min-h-[140px] w-full rounded-md border border-input-border bg-surface px-3 py-2 text-sm text-foreground"
+                          className="flex min-h-[140px] w-full rounded-md border border-input bg-surface px-3 py-2 text-sm text-foreground"
                           value={storeDescription}
                           onChange={(e) => { setStoreDescription(e.target.value); if (appErrors.storeDescription) setAppErrors((p) => ({ ...p, storeDescription: undefined })); }}
                           maxLength={1000}
@@ -1156,7 +1156,7 @@ export function BuyerDashboard() {
                           disabled={appSubmitting}
                           required
                         />
-                        <div className="flex items-center justify-between text-xs text-muted-2">
+                        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted-2">
                           <span>{appErrors.storeDescription ? <span className="text-danger">{appErrors.storeDescription}</span> : "Be clear and specific. This is reviewed by an admin."}</span>
                           <span>{storeDescription.trim().length}/1000</span>
                         </div>
@@ -1267,17 +1267,19 @@ export function BuyerDashboard() {
         </DashboardSidebarInset>
       </div>
 
-      <ConfirmDialog
-        open={!!confirmDeleteReviewId}
-        title="Delete this review?"
-        description="This action cannot be undone. The review will be permanently removed."
-        confirmLabel="Delete review"
-        confirmingLabel="Deleting..."
-        confirmVariant="destructive"
-        confirming={!!(confirmDeleteReviewId && reviewActionId === confirmDeleteReviewId)}
-        onCancel={() => { if (!reviewActionId) setConfirmDeleteReviewId(null); }}
-        onConfirm={() => { if (confirmDeleteReviewId) void deleteReview(confirmDeleteReviewId); }}
-      />
+      <div className="dashboard-glass">
+        <ConfirmDialog
+          open={!!confirmDeleteReviewId}
+          title="Delete this review?"
+          description="This action cannot be undone. The review will be permanently removed."
+          confirmLabel="Delete review"
+          confirmingLabel="Deleting..."
+          confirmVariant="destructive"
+          confirming={!!(confirmDeleteReviewId && reviewActionId === confirmDeleteReviewId)}
+          onCancel={() => { if (!reviewActionId) setConfirmDeleteReviewId(null); }}
+          onConfirm={() => { if (confirmDeleteReviewId) void deleteReview(confirmDeleteReviewId); }}
+        />
+      </div>
     </DashboardSidebarProvider>
   );
 }

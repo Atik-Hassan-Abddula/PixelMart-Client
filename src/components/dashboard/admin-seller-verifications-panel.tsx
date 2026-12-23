@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -83,6 +83,38 @@ export function AdminSellerVerificationsPanel() {
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
   const [rejectReasonError, setRejectReasonError] = useState<string | null>(null);
+  const actionPendingRef = useRef(actionPending);
+  useEffect(() => {
+    actionPendingRef.current = actionPending;
+  }, [actionPending]);
+
+  // Detail dialog: lock background scroll while open and restore it on close.
+  useEffect(() => {
+    if (!selectedId) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [selectedId]);
+
+  // Detail dialog: close on Escape unless a review action is in flight.
+  useEffect(() => {
+    if (!selectedId) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || actionPendingRef.current) return;
+      event.preventDefault();
+      setSelectedId(null);
+      setDetail(null);
+      setDetailError(null);
+      setRejectOpen(false);
+      setConfirmApproveOpen(false);
+      setRejectReason("");
+      setRejectReasonError(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedId]);
 
   const load = useCallback(async (nextPage = page, nextStatus = statusFilter) => {
     setLoading(true);
@@ -227,7 +259,7 @@ export function AdminSellerVerificationsPanel() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <div className="w-full sm:max-w-xs">
               <Label htmlFor="sv-filter">Status filter</Label>
-              <select id="sv-filter" className="mt-1 flex h-10 w-full rounded-md border border-input-border bg-surface px-3 py-2 text-sm text-foreground" value={statusFilter} onChange={(e) => { setPage(1); setStatusFilter(e.target.value as "" | VerificationStatus); }}>
+              <select id="sv-filter" className="mt-1 flex h-10 w-full rounded-md border border-input bg-surface px-3 py-2 text-sm text-foreground" value={statusFilter} onChange={(e) => { setPage(1); setStatusFilter(e.target.value as "" | VerificationStatus); }}>
                 <option value="">All</option>
                 <option value="PENDING">Pending</option>
                 <option value="APPROVED">Approved</option>
@@ -250,7 +282,7 @@ export function AdminSellerVerificationsPanel() {
           ) : null}
 
           {!loading && data.verifications.length > 0 ? (
-            <div className="overflow-x-auto">
+            <div className="max-w-full overflow-x-auto overscroll-x-contain">
               <table className="w-full min-w-[860px] text-sm">
                 <thead>
                   <tr className="border-b border-border/80 text-left text-muted-2">
@@ -294,11 +326,11 @@ export function AdminSellerVerificationsPanel() {
       </Card>
 
       {selectedId ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Seller verification details">
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-surface p-5 shadow-xl">
+        <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="sv-detail-title">
+          <div className="pm-dialog-panel max-h-[calc(100dvh-2rem)] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-surface p-5 shadow-xl">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
               <div>
-                <h2 className="text-lg font-semibold text-foreground">Verification request details</h2>
+                <h2 id="sv-detail-title" className="text-lg font-semibold text-foreground">Verification request details</h2>
                 <p className="mt-1 text-sm text-muted">Review the seller&apos;s submitted information before taking action.</p>
               </div>
               <Button variant="ghost" size="sm" className="self-start" onClick={closeDetail} disabled={!!actionPending}>Close</Button>
@@ -311,7 +343,7 @@ export function AdminSellerVerificationsPanel() {
               <div className="mt-4 space-y-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone={statusTone(detail.status)}>{detail.status}</Badge>
-                  <span className="text-xs text-muted-2">Request ID: <span className="font-mono">{detail.id}</span></span>
+                  <span className="break-all text-xs text-muted-2">Request ID: <span className="font-mono">{detail.id}</span></span>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -328,7 +360,7 @@ export function AdminSellerVerificationsPanel() {
                 {detail.status === "REJECTED" && detail.rejectionReason ? (
                   <div className="rounded-lg border border-red-500/20 bg-red-500/5 p-4 text-sm">
                     <p className="font-medium text-foreground">Previous rejection reason</p>
-                    <p className="mt-1 text-muted">{detail.rejectionReason}</p>
+                    <p className="mt-1 break-words text-muted">{detail.rejectionReason}</p>
                   </div>
                 ) : null}
 
@@ -350,14 +382,14 @@ export function AdminSellerVerificationsPanel() {
                   <div className="space-y-3 rounded-xl border border-border/80 bg-surface-muted/10 p-4">
                     <div className="space-y-2">
                       <Label htmlFor="reject-reason">Rejection reason *</Label>
-                      <textarea id="reject-reason" className="flex min-h-[100px] w-full rounded-md border border-input-border bg-surface px-3 py-2 text-sm text-foreground" value={rejectReason} onChange={(e) => { setRejectReason(e.target.value); if (rejectReasonError) setRejectReasonError(null); }} maxLength={500} placeholder="Explain why this verification request was rejected..." />
-                      <div className="flex items-center justify-between gap-2">
+                      <textarea id="reject-reason" className="flex min-h-[100px] w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-sm text-foreground" value={rejectReason} onChange={(e) => { setRejectReason(e.target.value); if (rejectReasonError) setRejectReasonError(null); }} maxLength={500} placeholder="Explain why this verification request was rejected..." />
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         {rejectReasonError ? <p className="text-xs text-danger">{rejectReasonError}</p> : <span />}
                         <p className={`text-xs ${rejectReason.length > 500 ? "text-danger" : "text-muted-2"}`}>{rejectReason.length}/500</p>
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      <Button variant="destructive" onClick={() => void handleReject()} disabled={!!actionPending}>{actionPending === "reject" ? "Rejecting..." : "Confirm rejection"}</Button>
+                      <Button variant="destructive" className="h-auto min-h-10 whitespace-normal" onClick={() => void handleReject()} disabled={!!actionPending}>{actionPending === "reject" ? "Rejecting..." : "Confirm rejection"}</Button>
                       <Button variant="outline" onClick={() => { if (actionPending) return; setRejectOpen(false); setRejectReason(""); setRejectReasonError(null); }} disabled={!!actionPending}>Cancel</Button>
                     </div>
                   </div>

@@ -38,6 +38,21 @@ export function DashboardSidebarProvider({ children }: { children: React.ReactNo
     return () => mql.removeEventListener("change", onChange);
   }, []);
 
+  // Lock page scroll while the mobile drawer is open and close it on Escape.
+  React.useEffect(() => {
+    if (!mobileOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileOpen]);
+
   return (
     <SidebarContext.Provider value={{ collapsed, setCollapsed, mobileOpen, setMobileOpen, isMobile }}>
       {children}
@@ -52,46 +67,88 @@ export function DashboardSidebar({
   children: React.ReactNode;
   className?: string;
 }) {
-  const { collapsed, mobileOpen, setMobileOpen, isMobile } = useDashboardSidebar();
+  const context = useDashboardSidebar();
+  const { collapsed, mobileOpen, setMobileOpen } = context;
+  const closeButtonRef = React.useRef<HTMLButtonElement | null>(null);
+  const drawerRef = React.useRef<HTMLElement | null>(null);
+  const lastFocusedRef = React.useRef<HTMLElement | null>(null);
 
-  const desktop = (
-    <aside
-      data-collapsed={collapsed ? "true" : "false"}
-      className={cn(
-        "hidden lg:flex lg:flex-col lg:shrink-0 border-r border-border bg-surface transition-[width] duration-200 ease-out",
-        collapsed ? "lg:w-[76px]" : "lg:w-[280px]",
-        className,
-      )}
-    >
-      {children}
-    </aside>
-  );
+  // Move focus into the drawer when it opens, restore it when it closes,
+  // and keep Tab focus inside the drawer while it is open.
+  React.useEffect(() => {
+    if (mobileOpen) {
+      lastFocusedRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      closeButtonRef.current?.focus();
+      return;
+    }
+    lastFocusedRef.current?.focus?.();
+    lastFocusedRef.current = null;
+  }, [mobileOpen]);
+
+  function trapFocus(event: React.KeyboardEvent<HTMLElement>) {
+    if (event.key !== "Tab") return;
+    const root = drawerRef.current;
+    if (!root) return;
+    const focusable = root.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    );
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || !root.contains(active))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (active === last || !root.contains(active))) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
 
   return (
     <>
-      {desktop}
-      {isMobile ? (
-        <div className={cn("fixed inset-0 z-[90] lg:hidden", mobileOpen ? "" : "pointer-events-none")} aria-hidden={!mobileOpen}>
-          <div
-            className={cn("absolute inset-0 bg-black/45 transition-opacity duration-200", mobileOpen ? "opacity-100" : "opacity-0")}
-            onClick={() => setMobileOpen(false)}
-          />
-          <aside
-            className={cn(
-              "absolute inset-y-0 left-0 flex w-[min(86vw,320px)] flex-col border-r border-border bg-surface shadow-xl transition-transform duration-200 ease-out",
-              mobileOpen ? "translate-x-0" : "-translate-x-full",
-            )}
-            aria-label="Dashboard navigation"
-          >
-            <div className="flex items-center justify-end p-3 border-b border-border">
-              <Button variant="ghost" size="icon" aria-label="Close menu" onClick={() => setMobileOpen(false)}>
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
+      <aside
+        data-collapsed={collapsed ? "true" : "false"}
+        className={cn(
+          "dg-sidebar hidden lg:flex lg:flex-col lg:shrink-0 border-r border-border bg-surface transition-[width] duration-200 ease-out",
+          collapsed ? "lg:w-[76px]" : "lg:w-[280px]",
+          className,
+        )}
+      >
+        {children}
+      </aside>
+      {/* Always rendered and controlled by CSS breakpoints, so browser zoom
+          or a stale JS viewport value can never remove mobile navigation. */}
+      <div
+        className={cn("fixed inset-0 z-[90] lg:hidden", mobileOpen ? "" : "pointer-events-none")}
+        aria-hidden={!mobileOpen}
+        inert={!mobileOpen}
+      >
+        <div
+          className={cn("absolute inset-0 bg-slate-900/30 transition-opacity duration-200 dark:bg-black/55", mobileOpen ? "opacity-100" : "opacity-0")}
+          onClick={() => setMobileOpen(false)}
+        />
+        <aside
+          ref={drawerRef}
+          onKeyDown={trapFocus}
+          className={cn(
+            "dg-sidebar absolute inset-y-0 left-0 flex w-[min(86vw,320px)] flex-col border-r border-border bg-surface shadow-xl transition-transform duration-200 ease-out",
+            mobileOpen ? "translate-x-0" : "-translate-x-full",
+          )}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Dashboard navigation"
+        >
+          <div className="flex items-center justify-end p-3 border-b border-border">
+            <Button ref={closeButtonRef} variant="ghost" size="icon" aria-label="Close menu" onClick={() => setMobileOpen(false)}>
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+          <SidebarContext.Provider value={{ ...context, isMobile: true, collapsed: false }}>
             {children}
-          </aside>
-        </div>
-      ) : null}
+          </SidebarContext.Provider>
+        </aside>
+      </div>
     </>
   );
 }
@@ -100,7 +157,7 @@ export function DashboardSidebarHeader({ className, children }: { className?: st
   return <div className={cn("border-b border-border px-4 py-4", className)}>{children}</div>;
 }
 export function DashboardSidebarContent({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={cn("flex-1 overflow-y-auto px-3 py-3", className)}>{children}</div>;
+  return <div className={cn("flex-1 overflow-y-auto overscroll-contain px-3 py-3", className)}>{children}</div>;
 }
 export function DashboardSidebarFooter({ className, children }: { className?: string; children: React.ReactNode }) {
   const { collapsed, isMobile } = useDashboardSidebar();
@@ -109,27 +166,29 @@ export function DashboardSidebarFooter({ className, children }: { className?: st
 }
 
 export function DashboardSidebarTrigger({ className }: { className?: string }) {
-  const { collapsed, setCollapsed, mobileOpen, setMobileOpen, isMobile } = useDashboardSidebar();
-  if (isMobile) {
-    return (
-      <Button variant="outline" size="sm" className={cn("gap-2", className)} onClick={() => setMobileOpen(!mobileOpen)} aria-label="Open menu" aria-expanded={mobileOpen}>
-        <PanelLeftOpen className="h-4 w-4" />
-        <span>Menu</span>
-      </Button>
-    );
-  }
+  const { collapsed, setCollapsed, mobileOpen, setMobileOpen } = useDashboardSidebar();
   return (
-    <Button
-      variant="outline"
-      size="icon"
-      className={className}
-      onClick={() => setCollapsed(!collapsed)}
-      aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-      aria-expanded={!collapsed}
-      title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-    >
-      {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-    </Button>
+    <>
+      <div className="shrink-0 lg:hidden">
+        <Button variant="outline" size="sm" className={cn("gap-2", className)} onClick={() => setMobileOpen(!mobileOpen)} aria-label="Open menu" aria-expanded={mobileOpen}>
+          <PanelLeftOpen className="h-4 w-4" />
+          <span>Menu</span>
+        </Button>
+      </div>
+      <div className="hidden shrink-0 lg:block">
+        <Button
+          variant="outline"
+          size="icon"
+          className={className}
+          onClick={() => setCollapsed(!collapsed)}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-expanded={!collapsed}
+          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+        >
+          {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+        </Button>
+      </div>
+    </>
   );
 }
 

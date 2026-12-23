@@ -34,7 +34,7 @@ export function StatCard({
       <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0 pb-3">
         <div className="min-w-0 space-y-1.5">
           <CardDescription className="text-[13px] font-medium text-muted">{label}</CardDescription>
-          <CardTitle className="text-2xl font-semibold tracking-tight text-foreground sm:text-[28px]">{value}</CardTitle>
+          <CardTitle className="min-w-0 break-words text-2xl font-semibold tracking-tight text-foreground sm:text-[28px]">{value}</CardTitle>
           {description ? <p className="text-xs leading-5 text-muted-2">{description}</p> : null}
         </div>
         {Icon ? (

@@ -795,7 +795,7 @@ export function SellerDashboard() {
     }
   }
 
-  const navItems: { id: Tab | "profile"; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  const navItems: { id: Tab | "my-profile"; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "products", label: "My Products", icon: Package },
     { id: "add-product", label: editingProductId ? "Edit Product" : "Add Product", icon: PlusCircle },
@@ -806,7 +806,7 @@ export function SellerDashboard() {
     { id: "verification", label: "Verification", icon: ShieldCheck },
     { id: "profile", label: "Store Profile", icon: Store },
     { id: "settings", label: "Settings", icon: Settings },
-    { id: "profile", label: "My Profile", icon: UserCircle2 },
+    { id: "my-profile", label: "My Profile", icon: UserCircle2 },
   ];
 
   const activeCategoryName = useCallback((id: string) => categories.find((c) => c.id === id)?.name ?? id, [categories]);
@@ -844,14 +844,14 @@ export function SellerDashboard() {
 
   return (
     <DashboardSidebarProvider>
-      <div className="min-h-[calc(100vh-4rem)] bg-background lg:flex">
+      <div className="dashboard-glass min-h-[calc(100dvh-4rem)] bg-background lg:flex">
         <DashboardSidebar>
           <DashboardSidebarHeader>
             <DashboardBrand subtitle="Seller dashboard" />
           </DashboardSidebarHeader>
           <DashboardSidebarContent>
             <DashboardSidebarGroupLabel>Seller workspace</DashboardSidebarGroupLabel>
-            <DashboardSidebarNav items={navItems} activeId={tab} onSelect={(id) => { if (id === "profile") { router.push("/dashboard/profile"); return; } goTab(id as Tab); }} />
+            <DashboardSidebarNav items={navItems} activeId={tab} onSelect={(id) => { if (id === "my-profile") { router.push("/dashboard/profile"); return; } goTab(id as Tab); }} />
           </DashboardSidebarContent>
           <DashboardSidebarFooter>
             <p className="text-xs text-muted">Seller workspace</p>
@@ -861,7 +861,7 @@ export function SellerDashboard() {
         <DashboardSidebarInset>
           <div className="container-shell py-6 pb-24 sm:py-8 sm:pb-8">
             <div className="mb-6 space-y-4">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <DashboardSidebarTrigger className="shrink-0" />
                 <Button variant="outline" size="sm" className="shrink-0" onClick={() => void load(tab)} disabled={loading || uploading !== null || formSubmitting}>
                   Refresh
@@ -923,7 +923,7 @@ export function SellerDashboard() {
                         const pct = Math.max(4, Math.round((r.grossSales / max) * 100));
                         return (
                           <div key={r.label} className="space-y-1">
-                            <div className="flex items-center justify-between gap-3 text-sm">
+                            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-sm">
                               <span className="text-muted">{r.label}</span>
                               <span className="font-medium text-foreground">{fmtMoney(r.grossSales, currency)}</span>
                             </div>
@@ -943,7 +943,7 @@ export function SellerDashboard() {
                     <CardTitle>Best-selling products</CardTitle>
                     <CardDescription>Top products by realized gross sales.</CardDescription>
                   </CardHeader>
-                  <CardContent className="overflow-x-auto">
+                  <CardContent className="max-w-full overflow-x-auto overscroll-x-contain">
                     <table className="w-full min-w-[680px] text-sm">
                       <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Product</th><th className="py-2 pr-3">Units</th><th className="py-2">Gross sales</th></tr></thead>
                       <tbody>
@@ -966,7 +966,7 @@ export function SellerDashboard() {
                   <CardTitle>Recent paid orders</CardTitle>
                   <CardDescription>Orders containing your products (seller totals only).</CardDescription>
                 </CardHeader>
-                <CardContent className="overflow-x-auto">
+                <CardContent className="max-w-full overflow-x-auto overscroll-x-contain">
                   <table className="w-full min-w-[680px] text-sm">
                     <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Units</th><th className="py-2 pr-3">Gross</th><th className="py-2">Paid at</th></tr></thead>
                     <tbody>
@@ -990,14 +990,14 @@ export function SellerDashboard() {
           {!loading && tab === "products" && (
             <div className="space-y-4">
               <Card>
-                <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
+                <CardHeader className="flex-col gap-3 space-y-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                   <div>
                     <CardTitle>My products</CardTitle>
                     <CardDescription>Create, review, edit, archive, or delete your products. Edits are resubmitted for admin review.</CardDescription>
                   </div>
                   <Button size="sm" onClick={() => { resetForm(); goTab("add-product"); }}>Add product</Button>
                 </CardHeader>
-                <CardContent className="overflow-x-auto">
+                <CardContent className="max-w-full overflow-x-auto overscroll-x-contain">
                   <table className="w-full min-w-[680px] text-sm">
                     <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Name</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Price</th><th className="py-2 pr-3">Updated</th><th className="py-2">Actions</th></tr></thead>
                     <tbody>
@@ -1031,7 +1031,7 @@ export function SellerDashboard() {
 
               {detailProduct ? (
                 <Card>
-                  <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
+                  <CardHeader className="flex-col gap-3 space-y-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                     <div>
                       <CardTitle>Product details</CardTitle>
                       <CardDescription>{detailProduct.name}</CardDescription>
@@ -1044,12 +1044,12 @@ export function SellerDashboard() {
                     <div><span className="text-muted">Regular price:</span> {fmtMoney(detailProduct.regularPrice, currency)}</div>
                     <div><span className="text-muted">Discount price:</span> {detailProduct.discountPrice == null ? "-" : fmtMoney(detailProduct.discountPrice, currency)}</div>
                     <div className="sm:col-span-2"><span className="text-muted">Short description:</span> <p className="mt-1 text-foreground">{detailProduct.shortDescription}</p></div>
-                    <div className="sm:col-span-2"><span className="text-muted">Full description:</span> <p className="mt-1 whitespace-pre-wrap text-foreground">{detailProduct.fullDescription}</p></div>
+                    <div className="sm:col-span-2"><span className="text-muted">Full description:</span> <p className="mt-1 whitespace-pre-wrap break-words text-foreground">{detailProduct.fullDescription}</p></div>
                     <div><span className="text-muted">Tags:</span> {detailProduct.tags.length ? detailProduct.tags.join(", ") : "-"}</div>
                     <div><span className="text-muted">File:</span> {detailProduct.fileType} ({fmtBytes(detailProduct.fileSize)})</div>
                     <div><span className="text-muted">Preview images:</span> {detailProduct.previewImageFileIds.length}</div>
                     <div><span className="text-muted">Created:</span> {fmtDate(detailProduct.createdAt)}</div>
-                    {detailProduct.rejectionReason ? <div className="sm:col-span-2 rounded-md border border-red-200 bg-red-50 p-3 text-danger"><span className="font-medium">Rejection reason:</span> {detailProduct.rejectionReason}</div> : null}
+                    {detailProduct.rejectionReason ? <div className="sm:col-span-2 rounded-md border border-red-200 bg-red-50 p-3 text-danger dark:border-red-500/30 dark:bg-red-500/10"><span className="font-medium">Rejection reason:</span> {detailProduct.rejectionReason}</div> : null}
                   </CardContent>
                 </Card>
               ) : null}
@@ -1074,7 +1074,7 @@ export function SellerDashboard() {
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="p-category">Category *</Label>
-                      <select id="p-category" className="flex h-10 w-full rounded-md border border-input-border bg-surface px-3 py-2 text-sm text-foreground" value={form.categoryId} onChange={(e) => setForm((f) => ({ ...f, categoryId: e.target.value }))} required>
+                      <select id="p-category" className="flex h-10 w-full rounded-md border border-input bg-surface px-3 py-2 text-sm text-foreground" value={form.categoryId} onChange={(e) => setForm((f) => ({ ...f, categoryId: e.target.value }))} required>
                         <option value="">Select an active category</option>
                         {categories.filter((c) => c.isActive || c.id === form.categoryId).map((c) => (
                           <option key={c.id} value={c.id}>{c.name}{!c.isActive ? " (inactive)" : ""}</option>
@@ -1096,11 +1096,11 @@ export function SellerDashboard() {
                     </div>
                     <div className="space-y-2 sm:col-span-2">
                       <Label htmlFor="p-short">Short description *</Label>
-                      <textarea id="p-short" className="flex min-h-[84px] w-full rounded-md border border-input-border bg-surface px-3 py-2 text-sm text-foreground" value={form.shortDescription} onChange={(e) => setForm((f) => ({ ...f, shortDescription: e.target.value }))} maxLength={300} required />
+                      <textarea id="p-short" className="flex min-h-[84px] w-full rounded-md border border-input bg-surface px-3 py-2 text-sm text-foreground" value={form.shortDescription} onChange={(e) => setForm((f) => ({ ...f, shortDescription: e.target.value }))} maxLength={300} required />
                     </div>
                     <div className="space-y-2 sm:col-span-2">
                       <Label htmlFor="p-full">Full description *</Label>
-                      <textarea id="p-full" className="flex min-h-[140px] w-full rounded-md border border-input-border bg-surface px-3 py-2 text-sm text-foreground" value={form.fullDescription} onChange={(e) => setForm((f) => ({ ...f, fullDescription: e.target.value }))} maxLength={5000} required />
+                      <textarea id="p-full" className="flex min-h-[140px] w-full rounded-md border border-input bg-surface px-3 py-2 text-sm text-foreground" value={form.fullDescription} onChange={(e) => setForm((f) => ({ ...f, fullDescription: e.target.value }))} maxLength={5000} required />
                     </div>
                   </div>
 
@@ -1108,12 +1108,12 @@ export function SellerDashboard() {
                     <div className="space-y-2 rounded-xl border border-border/80 bg-surface-muted/10 p-4 sm:p-5">
                       <Label htmlFor="p-thumb">Thumbnail image * (JPEG/PNG/WebP, max 5MB)</Label>
                       <Input id="p-thumb" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" disabled={uploading !== null} onChange={(e) => { void handleUpload("thumbnail", e.target.files); e.currentTarget.value = ""; }} />
-                      <p className="text-xs text-muted-2">{uploading === "thumbnail" ? "Uploading thumbnail..." : form.thumbnailName ? `Selected: ${form.thumbnailName}` : "No thumbnail uploaded."}</p>
+                      <p className="break-all text-xs text-muted-2">{uploading === "thumbnail" ? "Uploading thumbnail..." : form.thumbnailName ? `Selected: ${form.thumbnailName}` : "No thumbnail uploaded."}</p>
                     </div>
                     <div className="space-y-2 rounded-xl border border-border/80 bg-surface-muted/10 p-4 sm:p-5">
                       <Label htmlFor="p-digital">Digital product file * (PDF/ZIP/EPUB/PSD, max 500MB)</Label>
                       <Input id="p-digital" type="file" accept=".pdf,.zip,.epub,.psd,application/pdf,application/zip,application/x-zip-compressed,application/epub+zip,image/vnd.adobe.photoshop,application/x-photoshop" disabled={uploading !== null} onChange={(e) => { void handleUpload("digital", e.target.files); e.currentTarget.value = ""; }} />
-                      <p className="text-xs text-muted-2">{uploading === "digital" ? "Uploading digital file..." : form.digitalName ? `Selected: ${form.digitalName} (${form.fileType || "unknown"}, ${fmtBytes(form.fileSize)})` : "No digital file uploaded."}</p>
+                      <p className="break-all text-xs text-muted-2">{uploading === "digital" ? "Uploading digital file..." : form.digitalName ? `Selected: ${form.digitalName} (${form.fileType || "unknown"}, ${fmtBytes(form.fileSize)})` : "No digital file uploaded."}</p>
                       <p className="text-xs text-muted-2">The server validates file type/signature and uses stored metadata for product file type/size.</p>
                     </div>
                     <div className="space-y-2 rounded-xl border border-border/80 bg-surface-muted/10 p-4 sm:p-5 sm:col-span-2">
@@ -1124,8 +1124,8 @@ export function SellerDashboard() {
                         <ul className="space-y-1 text-xs text-muted">
                           {form.previewNames.map((name, i) => (
                              <li key={`${name}-${i}`} className="flex items-center justify-between gap-2 rounded border border-border px-2 py-1">
-                              <span className="truncate">{name}</span>
-                              <button type="button" className="text-danger hover:underline" onClick={() => removePreview(i)}>Remove</button>
+                              <span className="min-w-0 flex-1 truncate">{name}</span>
+                              <button type="button" className="shrink-0 text-danger hover:underline" onClick={() => removePreview(i)}>Remove</button>
                             </li>
                           ))}
                         </ul>
@@ -1164,7 +1164,7 @@ export function SellerDashboard() {
                 <CardContent className="space-y-4">
                   <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-6">
                     <Input placeholder="Search buyer name/email or order ID" value={orderSearch} onChange={(e) => setOrderSearch(e.target.value)} aria-label="Search orders" />
-                    <select className="flex h-10 w-full rounded-md border border-input-border bg-surface px-3 py-2 text-sm" value={orderStatus} onChange={(e) => { setOrderStatus(e.target.value); setOrderPage(1); }}>
+                    <select className="flex h-10 w-full rounded-md border border-input bg-surface px-3 py-2 text-sm" value={orderStatus} onChange={(e) => { setOrderStatus(e.target.value); setOrderPage(1); }}>
                       <option value="">All statuses</option>
                       {["PENDING_PAYMENT","PAID","FAILED","CANCELLED","REFUNDED"].map((s) => <option key={s} value={s}>{s}</option>)}
                     </select>
@@ -1174,7 +1174,7 @@ export function SellerDashboard() {
                     <Button variant="ghost" onClick={() => { setOrderSearch(""); setOrderStatus(""); setOrderFrom(""); setOrderTo(""); setOrderPage(1); setSelectedOrderId(null); setOrderDetail(null); void load("orders", { ordersPage: 1, orderStatus: "", orderSearch: "", orderFrom: "", orderTo: "" }); }}>Clear</Button>
                   </div>
 
-                  <div className="overflow-x-auto">
+                  <div className="max-w-full overflow-x-auto overscroll-x-contain">
                     <table className="w-full min-w-[680px] text-sm">
                       <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Buyer</th><th className="py-2 pr-3">Product(s)</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Gross / Net</th><th className="py-2 pr-3">Date</th><th className="py-2">Action</th></tr></thead>
                       <tbody>
@@ -1214,7 +1214,7 @@ export function SellerDashboard() {
                     </table>
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-sm">
                     <p className="text-muted">Total: {orders?.total ?? 0} · Page {orders?.currentPage ?? 1} of {Math.max(1, orders?.totalPages ?? 1)}</p>
                     <div className="flex flex-wrap gap-2">
                       <Button size="sm" variant="outline" disabled={(orders?.currentPage ?? 1) <= 1} onClick={() => { const p = Math.max(1, (orders?.currentPage ?? 1) - 1); setOrderPage(p); void load("orders", { ordersPage: p }); }}>Previous</Button>
@@ -1226,7 +1226,7 @@ export function SellerDashboard() {
 
               {(selectedOrderId || orderDetailLoading) && (
                 <Card>
-                  <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
+                  <CardHeader className="flex-col gap-3 space-y-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                     <div className="min-w-0">
                       <CardTitle>Customer order details</CardTitle>
                       <CardDescription className="break-all">{selectedOrderId ? `Order ${selectedOrderId}` : "Loading order..."}</CardDescription>
@@ -1245,7 +1245,7 @@ export function SellerDashboard() {
                           </div>
                           <div className="rounded-xl border border-border/80 bg-surface-muted/10 p-4 sm:p-5 text-sm">
                             <p className="font-medium text-foreground">Order information</p>
-                            <div className="mt-2 space-y-1 text-muted"><p><span className="text-muted-2">Order ID:</span> <span className="font-mono text-xs text-foreground">{orderDetail.orderId}</span></p><p><span className="text-muted-2">Purchase date:</span> <span className="text-foreground">{fmtDate(orderDetail.paidAt ?? orderDetail.createdAt)}</span></p><p><span className="text-muted-2">Payment status:</span> <Badge tone={statusTone(orderDetail.paymentStatus)}>{orderDetail.paymentStatus}</Badge></p></div>
+                            <div className="mt-2 space-y-1 text-muted"><p><span className="text-muted-2">Order ID:</span> <span className="break-all font-mono text-xs text-foreground">{orderDetail.orderId}</span></p><p><span className="text-muted-2">Purchase date:</span> <span className="text-foreground">{fmtDate(orderDetail.paidAt ?? orderDetail.createdAt)}</span></p><p><span className="text-muted-2">Payment status:</span> <Badge tone={statusTone(orderDetail.paymentStatus)}>{orderDetail.paymentStatus}</Badge></p></div>
                           </div>
                           <div className="rounded-xl border border-border/80 bg-surface-muted/10 p-4 sm:p-5 text-sm">
                             <p className="font-medium text-foreground">Payment / refund</p>
@@ -1255,7 +1255,7 @@ export function SellerDashboard() {
 
                         <div className="rounded-xl border border-border/80 bg-surface-muted/10 p-4 sm:p-5">
                           <p className="text-sm font-medium text-foreground">Purchased product(s) (your items only)</p>
-                          <div className="mt-3 overflow-x-auto">
+                          <div className="mt-3 max-w-full overflow-x-auto overscroll-x-contain">
                             <table className="w-full min-w-[680px] text-sm">
                               <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Product</th><th className="py-2 pr-3">Qty</th><th className="py-2 pr-3">Unit</th><th className="py-2 pr-3">Line total</th><th className="py-2 pr-3">Commission</th><th className="py-2">Net earnings</th></tr></thead>
                               <tbody>
@@ -1345,7 +1345,7 @@ export function SellerDashboard() {
                 <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
                   <Input type="date" value={analyticsFrom} onChange={(e) => setAnalyticsFrom(e.target.value)} aria-label="Analytics from" />
                   <Input type="date" value={analyticsTo} onChange={(e) => setAnalyticsTo(e.target.value)} aria-label="Analytics to" />
-                  <select className="flex h-10 w-full rounded-md border border-input-border bg-surface px-3 py-2 text-sm" value={analyticsMonths} onChange={(e) => setAnalyticsMonths(e.target.value)}>
+                  <select className="flex h-10 w-full rounded-md border border-input bg-surface px-3 py-2 text-sm" value={analyticsMonths} onChange={(e) => setAnalyticsMonths(e.target.value)}>
                     {[3,6,12,24].map((m) => <option key={m} value={String(m)}>Last {m} months</option>)}
                   </select>
                   <Button variant="outline" onClick={() => void load("analytics")}>Apply</Button>
@@ -1373,7 +1373,7 @@ export function SellerDashboard() {
                       const pct = Math.max(4, Math.round((r.grossSales / maxTrend) * 100));
                       return (
                         <div key={r.label} className="space-y-1">
-                          <div className="flex items-center justify-between gap-3 text-sm">
+                          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-sm">
                             <span className="text-muted">{r.label}</span>
                             <span className="font-medium text-foreground">{fmtMoney(r.grossSales, analytics.currency)}</span>
                           </div>
@@ -1400,7 +1400,7 @@ export function SellerDashboard() {
 
               <Card>
                 <CardHeader><CardTitle>Top products</CardTitle><CardDescription>Best-selling products by gross sales (paid orders).</CardDescription></CardHeader>
-                <CardContent className="overflow-x-auto">
+                <CardContent className="max-w-full overflow-x-auto overscroll-x-contain">
                   <table className="w-full min-w-[680px] text-sm">
                     <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Product</th><th className="py-2 pr-3">Units</th><th className="py-2 pr-3">Gross</th><th className="py-2 pr-3">Commission</th><th className="py-2">Net</th></tr></thead>
                     <tbody>
@@ -1442,7 +1442,7 @@ export function SellerDashboard() {
             {sellerReviews.length === 0 ? (
               <div className="rounded-md border border-border bg-surface-muted/30 p-6 text-sm text-muted">No reviews found for your products.</div>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="max-w-full overflow-x-auto overscroll-x-contain">
                 <table className="w-full min-w-[680px] text-sm">
                   <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Product</th><th className="py-2 pr-3">Reviewer</th><th className="py-2 pr-3">Rating</th><th className="py-2 pr-3">Comment</th><th className="py-2">Date</th></tr></thead>
                   <tbody>
@@ -1496,7 +1496,7 @@ export function SellerDashboard() {
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div><p className="text-sm text-muted">Store name</p><p className="font-medium text-foreground">{profile.storeName}</p></div>
                       <div><p className="text-sm text-muted">Application status</p><div className="mt-1"><Badge tone={statusTone(profile.status)}>{profile.status}</Badge></div></div>
-                      <div className="sm:col-span-2"><p className="text-sm text-muted">Store description</p><p className="mt-1 whitespace-pre-wrap text-foreground">{profile.storeDescription}</p></div>
+                      <div className="sm:col-span-2"><p className="text-sm text-muted">Store description</p><p className="mt-1 whitespace-pre-wrap break-words text-foreground">{profile.storeDescription}</p></div>
                       <div><p className="text-sm text-muted">Created</p><p className="text-foreground">{fmtDate(profile.createdAt)}</p></div>
                       <div><p className="text-sm text-muted">Reviewed</p><p className="text-foreground">{fmtDate(profile.reviewedAt)}</p></div>
                     </div>
@@ -1524,26 +1524,28 @@ export function SellerDashboard() {
         </DashboardSidebarInset>
       </div>
 
-      <ConfirmDialog
-        open={!!confirmProductAction}
-        title={confirmProductAction?.kind === "delete" ? "Delete product?" : "Archive product?"}
-        description={confirmProductAction?.kind === "delete"
-          ? `Delete "${confirmProductAction.product.name}" permanently? This cannot be undone. The server will only remove storage files that are not referenced elsewhere.`
-          : `Archive "${confirmProductAction?.product.name ?? "this product"}"? Archived products are removed from the active catalog.`}
-        confirmLabel={confirmProductAction?.kind === "delete" ? "Delete product" : "Archive product"}
-        confirmingLabel={confirmProductAction?.kind === "delete" ? "Deleting..." : "Archiving..."}
-        confirmVariant="destructive"
-        confirming={actionPending && !!confirmProductAction}
-        onCancel={() => { if (!actionPending) setConfirmProductAction(null); }}
-        onConfirm={() => {
-          if (!confirmProductAction || actionPending) return;
-          const target = confirmProductAction;
-          void (async () => {
-            const ok = target.kind === "delete" ? await confirmDelete(target.product) : await confirmArchive(target.product);
-            if (ok) setConfirmProductAction(null);
-          })();
-        }}
-      />
+      <div className="dashboard-glass">
+        <ConfirmDialog
+          open={!!confirmProductAction}
+          title={confirmProductAction?.kind === "delete" ? "Delete product?" : "Archive product?"}
+          description={confirmProductAction?.kind === "delete"
+            ? `Delete "${confirmProductAction.product.name}" permanently? This cannot be undone. The server will only remove storage files that are not referenced elsewhere.`
+            : `Archive "${confirmProductAction?.product.name ?? "this product"}"? Archived products are removed from the active catalog.`}
+          confirmLabel={confirmProductAction?.kind === "delete" ? "Delete product" : "Archive product"}
+          confirmingLabel={confirmProductAction?.kind === "delete" ? "Deleting..." : "Archiving..."}
+          confirmVariant="destructive"
+          confirming={actionPending && !!confirmProductAction}
+          onCancel={() => { if (!actionPending) setConfirmProductAction(null); }}
+          onConfirm={() => {
+            if (!confirmProductAction || actionPending) return;
+            const target = confirmProductAction;
+            void (async () => {
+              const ok = target.kind === "delete" ? await confirmDelete(target.product) : await confirmArchive(target.product);
+              if (ok) setConfirmProductAction(null);
+            })();
+          }}
+        />
+      </div>
     </DashboardSidebarProvider>
   );
 }

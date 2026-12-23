@@ -206,7 +206,7 @@ export function SellerVerificationPanel() {
                   <p className="font-medium text-foreground">Verification rejected</p>
                   <p className="text-sm text-muted">Your previous request was not approved. Please review the reason and submit a corrected application.</p>
                   <div className="rounded-md border border-red-500/20 bg-surface/60 px-3 py-2 text-sm text-foreground">
-                    <span className="font-medium">Reason: </span>{v.rejectionReason || "No reason provided."}
+                    <span className="font-medium">Reason: </span><span className="break-words">{v.rejectionReason || "No reason provided."}</span>
                   </div>
                   <p className="text-xs text-muted-2">Reviewed: {fmtDate(v.reviewedAt)}</p>
                   <Button variant="outline" onClick={() => setShowForm(true)} disabled={showForm}>Reapply</Button>
@@ -233,7 +233,7 @@ export function SellerVerificationPanel() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="sv-type">Verification type *</Label>
-                  <select id="sv-type" className="flex h-10 w-full rounded-md border border-input-border bg-surface px-3 py-2 text-sm text-foreground" value={form.verificationType} onChange={(e) => setForm((f) => ({ ...f, verificationType: e.target.value as VerificationType }))}>
+                  <select id="sv-type" className="flex h-10 w-full rounded-md border border-input bg-surface px-3 py-2 text-sm text-foreground" value={form.verificationType} onChange={(e) => setForm((f) => ({ ...f, verificationType: e.target.value as VerificationType }))}>
                     <option value="INDIVIDUAL">Individual</option>
                     <option value="BUSINESS">Business</option>
                   </select>

@@ -53,14 +53,14 @@ export function ConfirmDialog({
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descId}>
       <button type="button" className="absolute inset-0 bg-black/45 backdrop-blur-[2px]" aria-label="Close dialog" onClick={() => { if (!confirming) onCancel(); }} />
-      <div className="relative w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-xl">
+      <div className="pm-dialog-panel relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-border bg-surface p-6 shadow-xl">
         <div className="flex items-start gap-4">
           <div className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-danger-soft text-danger">
             <AlertTriangle className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
             <h2 id={titleId} className="text-lg font-semibold tracking-tight text-foreground">{title}</h2>
-            <p id={descId} className="mt-2 text-sm leading-6 text-muted">{description}</p>
+            <p id={descId} className="mt-2 break-words text-sm leading-6 text-muted">{description}</p>
           </div>
         </div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">

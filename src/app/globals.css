@@ -1,4 +1,4 @@
-﻿@import "tailwindcss";
+@import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -349,5 +349,359 @@ svg {
   .pm-route-progress {
     animation: none !important;
     opacity: 0 !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Dashboard-only glass theme (light + dark)                           */
+/* Scoped to .dashboard-glass so public pages keep their own theme.    */
+/* Reuses the project tokens; .dark follows the existing theme system. */
+/* ------------------------------------------------------------------ */
+.dashboard-glass {
+  /* Light glass defaults - project light tokens are inherited */
+  --glass-bg: #f6f8fc;
+  --glass-bg-image:
+    radial-gradient(900px 480px at 12% -10%, rgba(37, 99, 235, 0.1), transparent 60%),
+    radial-gradient(800px 420px at 92% 0%, rgba(139, 92, 246, 0.08), transparent 58%),
+    linear-gradient(180deg, #fbfcfe 0%, #f6f8fc 45%, #f1f4f9 100%);
+  --glass-card-bg: rgba(255, 255, 255, 0.72);
+  --glass-card-image: linear-gradient(155deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.55) 55%, rgba(37, 99, 235, 0.05));
+  --glass-card-border: rgba(15, 23, 42, 0.08);
+  --glass-card-border-hover: rgba(37, 99, 235, 0.28);
+  --glass-card-shadow: 0 18px 40px -24px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --glass-card-shadow-hover: 0 22px 46px -24px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(37, 99, 235, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --glass-sidebar-bg: rgba(255, 255, 255, 0.86);
+  --glass-sidebar-image: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(246, 248, 252, 0.86));
+  --glass-sidebar-border: rgba(15, 23, 42, 0.08);
+  --glass-nav-active-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.18), 0 10px 24px -14px rgba(37, 99, 235, 0.5);
+  --glass-panel-bg: rgba(255, 255, 255, 0.97);
+  --glass-panel-image: linear-gradient(160deg, rgba(255, 255, 255, 0.98), rgba(244, 247, 252, 0.98));
+  --glass-panel-border: rgba(15, 23, 42, 0.1);
+  --glass-panel-shadow: 0 30px 80px -30px rgba(15, 23, 42, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --glass-menu-bg: rgba(255, 255, 255, 0.96);
+  --glass-menu-border: rgba(15, 23, 42, 0.1);
+  --glass-menu-shadow: 0 20px 40px -12px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --glass-menu-item: #1f2937;
+  --glass-menu-item-focus-bg: rgba(37, 99, 235, 0.08);
+  --glass-menu-item-focus: #1e3a8a;
+  --glass-table-text: var(--foreground);
+  --glass-table-head: var(--muted-2);
+  --glass-table-border: var(--border);
+  --glass-table-row-border: rgba(15, 23, 42, 0.06);
+  --glass-table-hover: rgba(15, 23, 42, 0.03);
+  --glass-input-bg: rgba(255, 255, 255, 0.85);
+  --glass-input-border: rgba(15, 23, 42, 0.16);
+  --glass-input-focus-border: rgba(37, 99, 235, 0.6);
+  --glass-placeholder: #6b7280;
+  --glass-option-bg: #ffffff;
+  --glass-option-text: #111827;
+  --glass-file-text: #334155;
+  --glass-file-button-bg: rgba(15, 23, 42, 0.06);
+  --glass-file-button-text: #334155;
+  --glass-scrollbar: rgba(15, 23, 42, 0.22);
+  --glass-fallback: #f8fafc;
+
+  color: var(--foreground);
+  background-color: var(--glass-bg);
+  background-image: var(--glass-bg-image);
+  background-repeat: no-repeat;
+  scrollbar-width: thin;
+  scrollbar-color: var(--glass-scrollbar) transparent;
+}
+
+/* Deep navy glass palette for dark mode */
+.dark .dashboard-glass {
+  color-scheme: dark;
+
+  --background: #080d1a;
+  --foreground: #f8fafc;
+  --surface: #0e1628;
+  --surface-muted: #141f36;
+  --surface-inverse: #f8fafc;
+  --muted: #cbd5e1;
+  --muted-2: #94a3b8;
+  --muted-foreground: #94a3b8;
+  --on-inverse: #0f172a;
+  --on-inverse-muted: #475569;
+  --border: rgba(148, 163, 184, 0.18);
+  --border-strong: rgba(148, 163, 184, 0.32);
+  --input: rgba(148, 163, 184, 0.28);
+  --ring: #60a5fa;
+  --brand: #3b82f6;
+  --brand-hover: #60a5fa;
+  --brand-soft: rgba(59, 130, 246, 0.16);
+  --brand-ink: #bfdbfe;
+  --success: #34d399;
+  --success-soft: rgba(16, 185, 129, 0.14);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.14);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+  --destructive: #ef4444;
+  --destructive-foreground: #fef2f2;
+  --card: #0e1628;
+  --card-foreground: #f8fafc;
+  --popover: #0d1424;
+  --popover-foreground: #f8fafc;
+  --primary: #3b82f6;
+  --primary-foreground: #ffffff;
+  --secondary: #141f36;
+  --secondary-foreground: #f8fafc;
+  --accent: rgba(139, 92, 246, 0.16);
+  --accent-foreground: #e9d5ff;
+
+  --glass-bg: #080d1a;
+  --glass-bg-image:
+    radial-gradient(900px 480px at 12% -10%, rgba(59, 130, 246, 0.18), transparent 60%),
+    radial-gradient(800px 420px at 92% 0%, rgba(139, 92, 246, 0.14), transparent 58%),
+    linear-gradient(180deg, #0a1120 0%, #080d1a 45%, #070b16 100%);
+  --glass-card-bg: rgba(14, 22, 40, 0.72);
+  --glass-card-image: linear-gradient(155deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.025) 55%, rgba(59, 130, 246, 0.05));
+  --glass-card-border: rgba(148, 163, 184, 0.18);
+  --glass-card-border-hover: rgba(96, 165, 250, 0.35);
+  --glass-card-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --glass-card-shadow-hover: 0 22px 46px -24px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(59, 130, 246, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --glass-sidebar-bg: rgba(8, 13, 26, 0.9);
+  --glass-sidebar-image: linear-gradient(180deg, rgba(17, 26, 46, 0.92), rgba(8, 13, 26, 0.88));
+  --glass-sidebar-border: rgba(148, 163, 184, 0.14);
+  --glass-nav-active-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.22), 0 10px 24px -14px rgba(59, 130, 246, 0.8);
+  --glass-panel-bg: rgba(10, 16, 30, 0.96);
+  --glass-panel-image: linear-gradient(160deg, rgba(23, 34, 58, 0.96), rgba(8, 13, 26, 0.97));
+  --glass-panel-border: rgba(148, 163, 184, 0.22);
+  --glass-panel-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --glass-menu-bg: rgba(14, 22, 40, 0.92);
+  --glass-menu-border: rgba(148, 163, 184, 0.2);
+  --glass-menu-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --glass-menu-item: #e2e8f0;
+  --glass-menu-item-focus-bg: rgba(59, 130, 246, 0.12);
+  --glass-menu-item-focus: #bfdbfe;
+  --glass-table-text: #e2e8f0;
+  --glass-table-head: #94a3b8;
+  --glass-table-border: rgba(148, 163, 184, 0.18);
+  --glass-table-row-border: rgba(148, 163, 184, 0.12);
+  --glass-table-hover: rgba(148, 163, 184, 0.05);
+  --glass-input-bg: rgba(15, 23, 42, 0.6);
+  --glass-input-border: rgba(148, 163, 184, 0.22);
+  --glass-input-focus-border: rgba(96, 165, 250, 0.7);
+  --glass-placeholder: #7c8ba1;
+  --glass-option-bg: #0d1424;
+  --glass-option-text: #f8fafc;
+  --glass-file-text: #cbd5e1;
+  --glass-file-button-bg: rgba(148, 163, 184, 0.12);
+  --glass-file-button-text: #e2e8f0;
+  --glass-scrollbar: rgba(148, 163, 184, 0.35);
+  --glass-fallback: #0b1220;
+}
+
+/* Thin themed scrollbars inside dashboards */
+.dashboard-glass ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.dashboard-glass ::-webkit-scrollbar-thumb {
+  background-color: var(--glass-scrollbar);
+  border-radius: 999px;
+}
+
+/* Glass cards */
+.dashboard-glass .pm-card {
+  background-color: var(--glass-card-bg);
+  background-image: var(--glass-card-image);
+  border-color: var(--glass-card-border);
+  box-shadow: var(--glass-card-shadow);
+}
+.dashboard-glass .pm-card:hover {
+  border-color: var(--glass-card-border-hover);
+  box-shadow: var(--glass-card-shadow-hover);
+}
+
+/* Glass sidebar / drawer */
+.dashboard-glass .dg-sidebar {
+  background-color: var(--glass-sidebar-bg);
+  background-image: var(--glass-sidebar-image);
+  border-color: var(--glass-sidebar-border);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  backdrop-filter: blur(18px) saturate(130%);
+}
+.dashboard-glass .dg-sidebar nav button[aria-current="page"] {
+  box-shadow: var(--glass-nav-active-shadow);
+}
+.dark .dashboard-glass .dg-sidebar nav button[aria-current="page"] {
+  color: #dbeafe;
+}
+
+/* Glass dialogs */
+.dashboard-glass .pm-dialog-panel {
+  background-color: var(--glass-panel-bg);
+  background-image: var(--glass-panel-image);
+  border-color: var(--glass-panel-border);
+  box-shadow: var(--glass-panel-shadow);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+}
+
+/* Tables */
+.dashboard-glass table {
+  color: var(--glass-table-text);
+}
+.dashboard-glass thead tr {
+  color: var(--glass-table-head);
+  border-color: var(--glass-table-border);
+}
+.dashboard-glass tbody tr {
+  border-color: var(--glass-table-row-border);
+}
+.dashboard-glass tbody tr:hover {
+  background-color: var(--glass-table-hover);
+}
+.dashboard-glass th {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* Long IDs, slugs and dates must wrap inside table cells.
+   white-space is intentionally left to the cell so `whitespace-nowrap`
+   utilities (dates, amounts) still work; overflow-wrap handles long IDs. */
+.dashboard-glass td,
+.dashboard-glass th {
+  overflow-wrap: anywhere;
+}
+
+/* Keep fixed table widths contained inside scroll wrappers (never page-level overflow) */
+.dashboard-glass .overflow-x-auto table {
+  min-width: max-content;
+}
+
+/* Dropdown menus (Radix) */
+.dashboard-glass [data-slot="dropdown-menu"],
+.dashboard-glass [data-radix-dropdown-menu-content] {
+  background-color: var(--glass-menu-bg);
+  border-color: var(--glass-menu-border);
+  box-shadow: var(--glass-menu-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  backdrop-filter: blur(18px) saturate(130%);
+}
+.dashboard-glass [data-radix-dropdown-menu-item] {
+  color: var(--glass-menu-item);
+  outline: none;
+}
+.dashboard-glass [data-radix-dropdown-menu-item]:focus,
+.dashboard-glass [data-radix-dropdown-menu-item][data-highlighted] {
+  background-color: var(--glass-menu-item-focus-bg);
+  color: var(--glass-menu-item-focus);
+  outline: none;
+}
+.dashboard-glass [data-radix-dropdown-menu-sub] {
+  border-color: var(--glass-menu-border);
+}
+
+/* Remove the default outline for pointer focus only - keyboard focus must stay visible */
+.dashboard-glass [role="button"]:focus:not(:focus-visible),
+.dashboard-glass button:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Form controls */
+.dashboard-glass input:not([type="checkbox"]):not([type="radio"]),
+.dashboard-glass select,
+.dashboard-glass textarea {
+  background-color: var(--glass-input-bg);
+  border-color: var(--glass-input-border);
+  color: var(--foreground);
+}
+.dashboard-glass input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+.dashboard-glass select:focus-visible,
+.dashboard-glass textarea:focus-visible {
+  border-color: var(--glass-input-focus-border);
+}
+.dashboard-glass ::placeholder {
+  color: var(--glass-placeholder);
+}
+.dashboard-glass select option {
+  background-color: var(--glass-option-bg);
+  color: var(--glass-option-text);
+}
+.dashboard-glass input[type="file"] {
+  color: var(--glass-file-text);
+}
+.dashboard-glass input[type="file"]::file-selector-button {
+  margin-right: 10px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 6px;
+  background-color: var(--glass-file-button-bg);
+  color: var(--glass-file-button-text);
+  cursor: pointer;
+}
+.dashboard-glass input[type="checkbox"],
+.dashboard-glass input[type="radio"] {
+  accent-color: var(--brand);
+}
+
+/* Dark-mode badge tuning (light mode keeps the component's own tones) */
+.dark .dashboard-glass [data-slot="badge"] {
+  border-color: rgba(148, 163, 184, 0.25);
+  background-color: rgba(148, 163, 184, 0.12);
+  color: #dbe4f0;
+}
+.dark .dashboard-glass [data-slot="badge"][data-tone="brand"] {
+  border-color: rgba(96, 165, 250, 0.38);
+  background-color: rgba(59, 130, 246, 0.16);
+  color: #bfdbfe;
+}
+.dark .dashboard-glass [data-slot="badge"][data-tone="success"] {
+  border-color: rgba(52, 211, 153, 0.35);
+  background-color: rgba(16, 185, 129, 0.16);
+  color: #a7f3d0;
+}
+.dark .dashboard-glass [data-slot="badge"][data-tone="warning"] {
+  border-color: rgba(251, 191, 36, 0.35);
+  background-color: rgba(251, 191, 36, 0.16);
+  color: #fde68a;
+}
+.dark .dashboard-glass [data-slot="badge"][data-tone="danger"] {
+  border-color: rgba(248, 113, 113, 0.35);
+  background-color: rgba(248, 113, 113, 0.16);
+  color: #fecaca;
+}
+
+/* Dark-mode alert tuning (light mode keeps the component's own tones) */
+.dark .dashboard-glass [data-slot="alert"] {
+  border-color: rgba(148, 163, 184, 0.2);
+  background-color: rgba(148, 163, 184, 0.08);
+  color: #e2e8f0;
+}
+.dark .dashboard-glass [data-slot="alert"][data-variant="destructive"] {
+  border-color: rgba(248, 113, 113, 0.35);
+  background-color: rgba(127, 29, 29, 0.25);
+  color: #fecaca;
+}
+.dark .dashboard-glass [data-slot="alert"][data-variant="success"] {
+  border-color: rgba(52, 211, 153, 0.35);
+  background-color: rgba(6, 78, 59, 0.25);
+  color: #a7f3d0;
+}
+
+/* Fallback for browsers without backdrop-filter */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .dashboard-glass .dg-sidebar,
+  .dashboard-glass .pm-dialog-panel {
+    background-image: none;
+    background-color: var(--glass-fallback);
+  }
+  .dashboard-glass [data-slot="dropdown-menu"],
+  .dashboard-glass [data-radix-dropdown-menu-content] {
+    background-color: var(--glass-fallback);
+  }
+}
+
+/* Reduced motion inside dashboards */
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-glass *,
+  .dashboard-glass *::before,
+  .dashboard-glass *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }

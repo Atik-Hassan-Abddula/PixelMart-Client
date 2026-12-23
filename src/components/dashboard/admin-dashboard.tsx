@@ -73,7 +73,7 @@ function shortId(id: string) { if (!id) return "-"; return id.length > 12 ? `${i
 
 function Pager({ page, totalPages, onPage, disabled }: { page: number; totalPages: number; onPage: (p: number) => void; disabled?: boolean }) {
   return (
-    <div className="mt-4 flex items-center justify-between gap-3">
+    <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
       <p className="text-xs text-muted-2">Page {page} of {Math.max(1, totalPages)}</p>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="outline" disabled={page <= 1 || !!disabled} onClick={() => onPage(page - 1)}>Previous</Button>
@@ -118,7 +118,32 @@ export function AdminDashboard() {
   }>(null);
   const [reasonText, setReasonText] = useState("");
   const [reasonError, setReasonError] = useState<string | null>(null);
+  const reasonTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const authRedirectingRef = useRef(false);
+
+  // Reason dialog: lock background scroll and focus the textarea while open.
+  useEffect(() => {
+    if (!reasonDialog) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    reasonTextareaRef.current?.focus();
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [reasonDialog]);
+
+  // Reason dialog: close on Escape (unless an action is in flight).
+  useEffect(() => {
+    if (!reasonDialog) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || actionPending) return;
+      event.preventDefault();
+      setReasonDialog(null);
+      setReasonError(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [reasonDialog, actionPending]);
 
   async function handleApiAuthError(err: unknown): Promise<boolean> {
     const status = err instanceof ApiRequestError ? err.status : null;
@@ -355,7 +380,7 @@ export function AdminDashboard() {
 
   return (
     <DashboardSidebarProvider>
-      <div className="min-h-[calc(100vh-4rem)] bg-background lg:flex">
+      <div className="dashboard-glass min-h-[calc(100dvh-4rem)] bg-background lg:flex">
         <DashboardSidebar>
           <DashboardSidebarHeader>
             <DashboardBrand subtitle="Admin dashboard" />
@@ -372,7 +397,7 @@ export function AdminDashboard() {
         <DashboardSidebarInset>
           <div className="container-shell py-6 pb-24 sm:py-8 sm:pb-8">
             <div className="mb-6 space-y-4">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <DashboardSidebarTrigger className="shrink-0" />
                 <Button variant="outline" size="sm" className="shrink-0" onClick={() => void load(tab)} disabled={loading || !!actionPending}>Refresh</Button>
               </div>
@@ -383,8 +408,8 @@ export function AdminDashboard() {
               </div>
             </div>
 
-      {error ? <Alert variant="destructive" className="mb-4"><AlertTitle>Error</AlertTitle><AlertDescription>{error}</AlertDescription></Alert> : null}
-      {notice ? <Alert className="mb-4"><AlertTitle>Success</AlertTitle><AlertDescription>{notice}</AlertDescription></Alert> : null}
+      {error ? <Alert variant="destructive" className="mb-4"><AlertTitle>Error</AlertTitle><AlertDescription className="break-words">{error}</AlertDescription></Alert> : null}
+      {notice ? <Alert className="mb-4"><AlertTitle>Success</AlertTitle><AlertDescription className="break-words">{notice}</AlertDescription></Alert> : null}
       {loading ? <div className="space-y-3"><Skeleton className="h-24 w-full" /><Skeleton className="h-24 w-full" /><Skeleton className="h-24 w-full" /></div> : null}
 
       {!loading && tab === "overview" && overview && (
@@ -397,12 +422,12 @@ export function AdminDashboard() {
           <StatCard label="Orders" value={String(overview.totals?.totalOrders ?? 0)} icon={ShoppingBag} tone="blue" />
           <StatCard label="Paid orders" value={String(overview.totals?.paidOrders ?? 0)} icon={PackageCheck} tone="emerald" />
           <StatCard label="Verified gross revenue" value={fmtMoney(overview.totals?.verifiedGrossRevenue, overview.totals?.currency || "USD")} icon={DollarSign} tone="emerald" description="From paid orders" />
-          <Card className="sm:col-span-2 xl:col-span-4">
+          <Card className="min-w-0 sm:col-span-2 xl:col-span-4">
             <CardHeader><CardTitle>Recent orders</CardTitle><CardDescription>Latest platform orders.</CardDescription></CardHeader>
-            <CardContent className="overflow-x-auto">
+            <CardContent className="max-w-full overflow-x-auto overscroll-x-contain">
               <table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Total</th><th className="py-2">Created</th></tr></thead>
                 <tbody>
-                  {(overview.recentOrders ?? []).map((o) => <tr key={o.id} className="border-b last:border-0"><td className="py-2 pr-3 font-mono text-xs">{o.id}</td><td className="py-2 pr-3">{o.paymentStatus}</td><td className="py-2 pr-3">{fmtMoney(o.total, o.currency || "USD")}</td><td className="py-2">{fmtDate(o.createdAt)}</td></tr>)}
+                  {(overview.recentOrders ?? []).map((o) => <tr key={o.id} className="border-b align-top last:border-0"><td className="py-2 pr-3 font-mono text-xs"><span className="break-all" title={o.id}>{shortId(o.id)}</span></td><td className="py-2 pr-3"><Badge tone={o.paymentStatus === "PAID" ? "success" : o.paymentStatus === "PENDING_PAYMENT" ? "warning" : o.paymentStatus === "FAILED" || o.paymentStatus === "CANCELLED" ? "danger" : "neutral"}>{o.paymentStatus}</Badge></td><td className="py-2 pr-3 whitespace-nowrap tabular-nums">{fmtMoney(o.total, o.currency || "USD")}</td><td className="py-2">{fmtDate(o.createdAt)}</td></tr>)}
                   {(overview.recentOrders ?? []).length === 0 && <tr><td className="py-3 text-muted" colSpan={4}>No orders yet.</td></tr>}
                 </tbody>
               </table>
@@ -415,14 +440,14 @@ export function AdminDashboard() {
         <Card>
           <CardHeader><CardTitle>User management</CardTitle><CardDescription>Search, filter, manage roles, and block or unblock accounts. Admin accounts and your own account are protected.</CardDescription></CardHeader>
           <CardContent>
-            <div className="mb-4 grid gap-3 md:grid-cols-[1fr_180px_180px_auto_auto]">
-              <Input placeholder="Search name or email" value={userSearch} onChange={(e) => setUserSearch(e.target.value)} />
-              <select className="h-10 rounded-md border border-border bg-surface px-3 text-sm" value={userRole} onChange={(e) => setUserRole(e.target.value)} aria-label="Filter by role"><option value="">All roles</option><option value="BUYER">BUYER</option><option value="SELLER">SELLER</option><option value="ADMIN">ADMIN</option></select>
-              <select className="h-10 rounded-md border border-border bg-surface px-3 text-sm" value={userStatus} onChange={(e) => setUserStatus(e.target.value)} aria-label="Filter by status"><option value="">All statuses</option><option value="ACTIVE">ACTIVE</option><option value="BLOCKED">BLOCKED</option></select>
+            <div className="mb-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_180px_180px_auto_auto]">
+              <Input className="min-w-0" placeholder="Search name or email" value={userSearch} onChange={(e) => setUserSearch(e.target.value)} />
+              <select className="h-10 min-w-0 w-full rounded-md border border-border bg-surface px-3 text-sm" value={userRole} onChange={(e) => setUserRole(e.target.value)} aria-label="Filter by role"><option value="">All roles</option><option value="BUYER">BUYER</option><option value="SELLER">SELLER</option><option value="ADMIN">ADMIN</option></select>
+              <select className="h-10 min-w-0 w-full rounded-md border border-border bg-surface px-3 text-sm" value={userStatus} onChange={(e) => setUserStatus(e.target.value)} aria-label="Filter by status"><option value="">All statuses</option><option value="ACTIVE">ACTIVE</option><option value="BLOCKED">BLOCKED</option></select>
               <Button variant="outline" onClick={() => { setUserPage(1); void load("users", { page: 1 }); }}>Apply</Button>
               <Button variant="ghost" onClick={() => { setUserSearch(""); setUserRole(""); setUserStatus(""); setUserPage(1); void load("users", { page: 1, search: "", role: "", status: "" }); }}>Clear</Button>
             </div>
-            <div className="overflow-x-auto">
+            <div className="max-w-full overflow-x-auto overscroll-x-contain">
               <table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Name</th><th className="py-2 pr-3">Email</th><th className="py-2 pr-3">Role</th><th className="py-2 pr-3">Status</th><th className="py-2">Actions</th></tr></thead>
                 <tbody>
                   {users.items.map((u) => {
@@ -500,7 +525,7 @@ export function AdminDashboard() {
       {!loading && tab === "sellers" && (
         <Card>
           <CardHeader><CardTitle>Seller management</CardTitle><CardDescription>Review seller applications.</CardDescription></CardHeader>
-          <CardContent className="overflow-x-auto">
+          <CardContent className="max-w-full overflow-x-auto overscroll-x-contain">
             <table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Store</th><th className="py-2 pr-3">Applicant</th><th className="py-2 pr-3">Status</th><th className="py-2">Actions</th></tr></thead>
               <tbody>
                 {sellerApps.map((a) => {
@@ -525,13 +550,13 @@ export function AdminDashboard() {
         <Card>
           <CardHeader><CardTitle>Product approval</CardTitle><CardDescription>Search, filter, and moderate products. Rejection requires a reason.</CardDescription></CardHeader>
           <CardContent>
-            <div className="mb-4 grid gap-3 md:grid-cols-[1fr_200px_auto_auto]">
-              <Input placeholder="Search product or seller" value={productSearch} onChange={(e) => setProductSearch(e.target.value)} />
-              <select className="h-10 rounded-md border border-border bg-surface px-3 text-sm" value={productStatus} onChange={(e) => setProductStatus(e.target.value)}><option value="">All statuses</option><option value="PENDING">PENDING</option><option value="APPROVED">APPROVED</option><option value="REJECTED">REJECTED</option><option value="ARCHIVED">ARCHIVED</option></select>
+            <div className="mb-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_200px_auto_auto]">
+              <Input className="min-w-0" placeholder="Search product or seller" value={productSearch} onChange={(e) => setProductSearch(e.target.value)} />
+              <select className="h-10 min-w-0 w-full rounded-md border border-border bg-surface px-3 text-sm" value={productStatus} onChange={(e) => setProductStatus(e.target.value)}><option value="">All statuses</option><option value="PENDING">PENDING</option><option value="APPROVED">APPROVED</option><option value="REJECTED">REJECTED</option><option value="ARCHIVED">ARCHIVED</option></select>
               <Button variant="outline" onClick={() => { setProductPage(1); void load("products", { page: 1 }); }}>Apply</Button>
               <Button variant="ghost" onClick={() => { setProductSearch(""); setProductStatus(""); setProductPage(1); void load("products", { page: 1, search: "", status: "" }); }}>Clear</Button>
             </div>
-            <div className="overflow-x-auto">
+            <div className="max-w-full overflow-x-auto overscroll-x-contain">
               <table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Name</th><th className="py-2 pr-3">Category</th><th className="py-2 pr-3">Seller</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Price</th><th className="py-2">Actions</th></tr></thead>
                 <tbody>
                   {products.items.map((p) => {
@@ -564,17 +589,17 @@ export function AdminDashboard() {
         <Card>
           <CardHeader><CardTitle>Category management</CardTitle><CardDescription>Create and manage categories.</CardDescription></CardHeader>
           <CardContent>
-            <div className="mb-4 flex flex-col gap-2 sm:flex-row">
-              <Input placeholder="Category name" value={newCatName} onChange={(e) => setNewCatName(e.target.value)} />
-              <Input placeholder="slug-example" value={newCatSlug} onChange={(e) => setNewCatSlug(e.target.value)} />
-              <Button disabled={!!actionPending} onClick={() => void act("category:create", async () => { const name = newCatName.trim(); const slug = newCatSlug.trim(); if (!name || !slug) throw new Error("Category name and slug are required."); await api("/api/categories", { method: "POST", body: JSON.stringify({ name, slug }) }); setNewCatName(""); setNewCatSlug(""); }, "Category created.")}>Create</Button>
+            <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              <Input className="min-w-0 sm:flex-1" placeholder="Category name" aria-label="New category name" value={newCatName} onChange={(e) => setNewCatName(e.target.value)} />
+              <Input className="min-w-0 sm:flex-1" placeholder="slug-example" aria-label="New category slug" value={newCatSlug} onChange={(e) => setNewCatSlug(e.target.value)} />
+              <Button className="sm:shrink-0" disabled={!!actionPending} onClick={() => void act("category:create", async () => { const name = newCatName.trim(); const slug = newCatSlug.trim(); if (!name || !slug) throw new Error("Category name and slug are required."); await api("/api/categories", { method: "POST", body: JSON.stringify({ name, slug }) }); setNewCatName(""); setNewCatSlug(""); }, "Category created.")}>Create</Button>
             </div>
-            <div className="overflow-x-auto">
+            <div className="max-w-full overflow-x-auto overscroll-x-contain">
               <table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Name</th><th className="py-2 pr-3">Slug</th><th className="py-2 pr-3">Active</th><th className="py-2">Action</th></tr></thead>
                 <tbody>
                   {categories.map((c) => { const id = c.id ?? c._id ?? ""; return (
-                    <tr key={String(id)} className="border-b last:border-0">
-                      <td className="py-2 pr-3">{c.name}</td><td className="py-2 pr-3">{c.slug}</td><td className="py-2 pr-3">{String(c.isActive)}</td>
+                    <tr key={String(id)} className="border-b align-top last:border-0">
+                      <td className="py-2 pr-3 break-words">{c.name}</td><td className="py-2 pr-3 break-words">{c.slug}</td><td className="py-2 pr-3">{String(c.isActive)}</td>
                       <td className="py-2">{c.isActive ? <Button size="sm" variant="outline" disabled={!!actionPending} onClick={() => setConfirmDialog({ title: "Deactivate this category?", description: "This will deactivate the category. Existing data remains unchanged, but the category will no longer be active.", confirmLabel: "Deactivate", confirmingLabel: "Deactivating...", confirmVariant: "destructive", actionKey: `cat:${String(id)}`, run: () => api(`/api/categories/${id}/deactivate`, { method: "PATCH" }), successMessage: "Category deactivated." })}>Deactivate</Button> : <span className="text-xs text-muted">Inactive</span>}</td>
                     </tr>
                   ); })}
@@ -590,15 +615,15 @@ export function AdminDashboard() {
         <Card>
           <CardHeader><CardTitle>Order management</CardTitle><CardDescription>Read-only orders. Search by Order ID or buyer email, filter by status/date, and review safe order details.</CardDescription></CardHeader>
           <CardContent>
-            <div className="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-[1fr_180px_180px_180px_auto_auto]">
-              <Input placeholder="Search Order ID or buyer email" value={orderSearch} onChange={(e) => setOrderSearch(e.target.value)} aria-label="Search orders by order ID or buyer email" />
-              <select className="h-10 rounded-md border border-border bg-surface px-3 text-sm" value={orderStatus} onChange={(e) => setOrderStatus(e.target.value)} aria-label="Order payment status filter"><option value="">All statuses</option><option value="PENDING_PAYMENT">PENDING_PAYMENT</option><option value="PAID">PAID</option><option value="FAILED">FAILED</option><option value="CANCELLED">CANCELLED</option><option value="REFUNDED">REFUNDED</option></select>
-              <Input type="date" value={orderFrom} onChange={(e) => setOrderFrom(e.target.value)} aria-label="Orders from date" />
-              <Input type="date" value={orderTo} onChange={(e) => setOrderTo(e.target.value)} aria-label="Orders to date" />
+            <div className="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_180px_180px_180px_auto_auto]">
+              <Input className="min-w-0" placeholder="Search Order ID or buyer email" value={orderSearch} onChange={(e) => setOrderSearch(e.target.value)} aria-label="Search orders by order ID or buyer email" />
+              <select className="h-10 min-w-0 w-full rounded-md border border-border bg-surface px-3 text-sm" value={orderStatus} onChange={(e) => setOrderStatus(e.target.value)} aria-label="Order payment status filter"><option value="">All statuses</option><option value="PENDING_PAYMENT">PENDING_PAYMENT</option><option value="PAID">PAID</option><option value="FAILED">FAILED</option><option value="CANCELLED">CANCELLED</option><option value="REFUNDED">REFUNDED</option></select>
+              <Input className="min-w-0" type="date" value={orderFrom} onChange={(e) => setOrderFrom(e.target.value)} aria-label="Orders from date" />
+              <Input className="min-w-0" type="date" value={orderTo} onChange={(e) => setOrderTo(e.target.value)} aria-label="Orders to date" />
               <Button variant="outline" onClick={() => { if (orderFrom && orderTo && orderFrom > orderTo) { const msg = "Orders date range is invalid: 'From' must be before or equal to 'To'."; setError(msg); toast.error(msg); return; } setError(null); setOrderPage(1); void load("orders", { page: 1 }); }}>Apply</Button>
               <Button variant="ghost" onClick={() => { setOrderSearch(""); setOrderStatus(""); setOrderFrom(""); setOrderTo(""); setOrderPage(1); void load("orders", { page: 1, search: "", status: "", from: "", to: "" }); }}>Clear</Button>
             </div>
-            <div className="overflow-x-auto">
+            <div className="max-w-full overflow-x-auto overscroll-x-contain">
               <table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Total</th><th className="py-2 pr-3">Items</th><th className="py-2 pr-3">Created</th><th className="py-2">Details</th></tr></thead>
                 <tbody>
                   {orders.items.map((o) => (
@@ -611,10 +636,10 @@ export function AdminDashboard() {
             <Pager page={orders.currentPage} totalPages={orders.totalPages} disabled={pagerDisabled} onPage={(p) => { setOrderPage(p); void load("orders", { page: p }); }} />
             {selectedOrder && (
               <div className="mt-4 rounded-xl border border-border/80 bg-surface-muted/10 p-4 sm:p-5 text-sm">
-                <div className="mb-2 flex items-center justify-between gap-3"><p className="font-medium text-foreground">Order details</p><Button size="sm" variant="ghost" onClick={() => setSelectedOrder(null)}>Close</Button></div>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><p className="font-medium text-foreground">Order details</p><Button size="sm" variant="ghost" onClick={() => setSelectedOrder(null)}>Close</Button></div>
                 <div className="grid gap-2 sm:grid-cols-2"><p><span className="text-muted">Order:</span> <span className="font-mono text-xs">{shortId(selectedOrder.id)}</span></p><p><span className="text-muted">Status:</span> {selectedOrder.paymentStatus}</p><p><span className="text-muted">Total:</span> {fmtMoney(selectedOrder.total, selectedOrder.currency || "USD")}</p><p><span className="text-muted">Items:</span> {selectedOrder.itemCount ?? "-"}</p><p><span className="text-muted">Created:</span> {fmtDate(selectedOrder.createdAt)}</p><p><span className="text-muted">Paid at:</span> {fmtDate(selectedOrder.paidAt)}</p></div>
                 <div className="mt-3">
-                  <Button size="sm" variant="ghost" onClick={() => setShowOrderTechIds((v) => !v)}>{showOrderTechIds ? "Hide technical IDs" : "Show technical IDs"}</Button>
+                  <Button size="sm" variant="ghost" className="h-auto min-h-9 whitespace-normal" onClick={() => setShowOrderTechIds((v) => !v)}>{showOrderTechIds ? "Hide technical IDs" : "Show technical IDs"}</Button>
                   {showOrderTechIds && (
                     <div className="mt-2 grid gap-2 rounded-lg border border-border/80 bg-surface p-3 text-xs sm:grid-cols-2">
                       <p><span className="text-muted">Order ID:</span> <span className="font-mono break-all">{selectedOrder.id}</span></p>
@@ -635,13 +660,13 @@ export function AdminDashboard() {
           <CardHeader><CardTitle>Payment management</CardTitle><CardDescription>Read-only payments. Stripe identifiers are hidden. No manual payment verification/refund actions.</CardDescription></CardHeader>
           <CardContent>
             <div className="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-[180px_180px_180px_auto_auto]">
-              <select className="h-10 rounded-md border border-border bg-surface px-3 text-sm" value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value)} aria-label="Payment status filter"><option value="">All statuses</option><option value="INITIATED">INITIATED</option><option value="PENDING">PENDING</option><option value="SUCCEEDED">SUCCEEDED</option><option value="FAILED">FAILED</option><option value="CANCELLED">CANCELLED</option><option value="EXPIRED">EXPIRED</option><option value="REFUNDED">REFUNDED</option></select>
-              <Input type="date" value={paymentFrom} onChange={(e) => setPaymentFrom(e.target.value)} aria-label="Payments from date" />
-              <Input type="date" value={paymentTo} onChange={(e) => setPaymentTo(e.target.value)} aria-label="Payments to date" />
+              <select className="h-10 min-w-0 w-full rounded-md border border-border bg-surface px-3 text-sm" value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value)} aria-label="Payment status filter"><option value="">All statuses</option><option value="INITIATED">INITIATED</option><option value="PENDING">PENDING</option><option value="SUCCEEDED">SUCCEEDED</option><option value="FAILED">FAILED</option><option value="CANCELLED">CANCELLED</option><option value="EXPIRED">EXPIRED</option><option value="REFUNDED">REFUNDED</option></select>
+              <Input className="min-w-0" type="date" value={paymentFrom} onChange={(e) => setPaymentFrom(e.target.value)} aria-label="Payments from date" />
+              <Input className="min-w-0" type="date" value={paymentTo} onChange={(e) => setPaymentTo(e.target.value)} aria-label="Payments to date" />
               <Button variant="outline" onClick={() => { if (paymentFrom && paymentTo && paymentFrom > paymentTo) { const msg = "Payments date range is invalid: 'From' must be before or equal to 'To'."; setError(msg); toast.error(msg); return; } setError(null); setPaymentPage(1); void load("payments", { page: 1 }); }}>Apply</Button>
               <Button variant="ghost" onClick={() => { setPaymentStatus(""); setPaymentFrom(""); setPaymentTo(""); setPaymentPage(1); void load("payments", { page: 1, status: "", from: "", to: "" }); }}>Clear</Button>
             </div>
-            <div className="overflow-x-auto">
+            <div className="max-w-full overflow-x-auto overscroll-x-contain">
               <table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Amount</th><th className="py-2 pr-3">Provider</th><th className="py-2 pr-3">Created</th><th className="py-2">Details</th></tr></thead>
                 <tbody>
                   {payments.items.map((p) => (
@@ -654,10 +679,10 @@ export function AdminDashboard() {
             <Pager page={payments.currentPage} totalPages={payments.totalPages} disabled={pagerDisabled} onPage={(p) => { setPaymentPage(p); void load("payments", { page: p }); }} />
             {selectedPayment && (
               <div className="mt-4 rounded-xl border border-border/80 bg-surface-muted/10 p-4 sm:p-5 text-sm">
-                <div className="mb-2 flex items-center justify-between gap-3"><p className="font-medium text-foreground">Payment details (safe fields)</p><Button size="sm" variant="ghost" onClick={() => setSelectedPayment(null)}>Close</Button></div>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><p className="font-medium text-foreground">Payment details (safe fields)</p><Button size="sm" variant="ghost" onClick={() => setSelectedPayment(null)}>Close</Button></div>
                 <div className="grid gap-2 sm:grid-cols-2"><p><span className="text-muted">Status:</span> {selectedPayment.status}</p><p><span className="text-muted">Provider:</span> {selectedPayment.provider ?? "-"}</p><p><span className="text-muted">Amount:</span> {fmtMoney(selectedPayment.amount, selectedPayment.currency || "USD")}</p><p><span className="text-muted">Currency:</span> {selectedPayment.currency || "USD"}</p><p><span className="text-muted">Created:</span> {fmtDate(selectedPayment.createdAt)}</p><p><span className="text-muted">Verified at:</span> {fmtDate(selectedPayment.verifiedAt)}</p><p><span className="text-muted">Paid at:</span> {fmtDate(selectedPayment.paidAt)}</p></div>
                 <div className="mt-3">
-                  <Button size="sm" variant="ghost" onClick={() => setShowPaymentTechIds((v) => !v)}>{showPaymentTechIds ? "Hide technical IDs" : "Show technical IDs"}</Button>
+                  <Button size="sm" variant="ghost" className="h-auto min-h-9 whitespace-normal" onClick={() => setShowPaymentTechIds((v) => !v)}>{showPaymentTechIds ? "Hide technical IDs" : "Show technical IDs"}</Button>
                   {showPaymentTechIds && (
                     <div className="mt-2 grid gap-2 rounded-lg border border-border/80 bg-surface p-3 text-xs sm:grid-cols-2">
                       <p><span className="text-muted">Payment ID:</span> <span className="font-mono break-all">{selectedPayment.id}</span></p>
@@ -678,11 +703,11 @@ export function AdminDashboard() {
           <CardHeader><CardTitle>Review management</CardTitle><CardDescription>Moderate reviews. Removal requires a reason (server-audited). Visibility changes are confirmed.</CardDescription></CardHeader>
           <CardContent>
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end">
-              <select className="h-10 rounded-md border border-border bg-surface px-3 text-sm" value={reviewVisibility} onChange={(e) => setReviewVisibility(e.target.value)}><option value="">All visibility</option><option value="VISIBLE">VISIBLE</option><option value="HIDDEN">HIDDEN</option></select>
+              <select className="h-10 min-w-0 w-full rounded-md border border-border bg-surface px-3 text-sm sm:w-auto" value={reviewVisibility} onChange={(e) => setReviewVisibility(e.target.value)}><option value="">All visibility</option><option value="VISIBLE">VISIBLE</option><option value="HIDDEN">HIDDEN</option></select>
               <Button variant="outline" onClick={() => { setReviewPage(1); void load("reviews", { page: 1 }); }}>Apply</Button>
               <Button variant="ghost" onClick={() => { setReviewVisibility(""); setReviewPage(1); void load("reviews", { page: 1, visibility: "" }); }}>Clear</Button>
             </div>
-            <div className="overflow-x-auto">
+            <div className="max-w-full overflow-x-auto overscroll-x-contain">
               <table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Product</th><th className="py-2 pr-3">Reviewer</th><th className="py-2 pr-3">Rating</th><th className="py-2 pr-3">Comment</th><th className="py-2 pr-3">Visibility</th><th className="py-2">Actions</th></tr></thead>
                 <tbody>
                   {reviews.items.map((r) => {
@@ -712,13 +737,14 @@ export function AdminDashboard() {
 
       {!loading && tab === "analytics" && overview && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <Card><CardHeader><CardTitle>Monthly sales (paid)</CardTitle></CardHeader><CardContent><div className="space-y-2 text-sm">{(overview.charts?.monthlySales ?? []).map((r) => <div key={r.label} className="flex justify-between border-b py-1 last:border-0"><span>{r.label}</span><span className="font-medium">{r.sales}</span></div>)}{(overview.charts?.monthlySales ?? []).length === 0 && <p className="text-muted">No sales data yet.</p>}</div></CardContent></Card>
-          <Card><CardHeader><CardTitle>Monthly revenue (paid)</CardTitle></CardHeader><CardContent><div className="space-y-2 text-sm">{(overview.charts?.monthlyRevenue ?? []).map((r) => <div key={r.label} className="flex justify-between border-b py-1 last:border-0"><span>{r.label}</span><span className="font-medium">{fmtMoney(r.revenue, overview.totals?.currency || "USD")}</span></div>)}{(overview.charts?.monthlyRevenue ?? []).length === 0 && <p className="text-muted">No revenue data yet.</p>}</div></CardContent></Card>
-          <Card className="lg:col-span-2"><CardHeader><CardTitle>Top selling products</CardTitle></CardHeader><CardContent className="overflow-x-auto"><table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Product</th><th className="py-2 pr-3">Units</th><th className="py-2">Gross sales</th></tr></thead><tbody>{(overview.topSellingProducts ?? []).map((p) => <tr key={String(p.productId)} className="border-b last:border-0"><td className="py-2 pr-3">{p.productName}</td><td className="py-2 pr-3">{p.unitsSold}</td><td className="py-2">{fmtMoney(p.grossSales, overview.totals?.currency || "USD")}</td></tr>)}{(overview.topSellingProducts ?? []).length === 0 && <tr><td className="py-3 text-muted" colSpan={3}>No sales yet.</td></tr>}</tbody></table></CardContent></Card>
+          <Card className="min-w-0"><CardHeader><CardTitle>Monthly sales (paid)</CardTitle></CardHeader><CardContent><div className="space-y-2 text-sm">{(overview.charts?.monthlySales ?? []).map((r) => <div key={r.label} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-b py-1 last:border-0"><span className="min-w-0 break-words">{r.label}</span><span className="shrink-0 font-medium tabular-nums">{r.sales}</span></div>)}{(overview.charts?.monthlySales ?? []).length === 0 && <p className="text-muted">No sales data yet.</p>}</div></CardContent></Card>
+          <Card className="min-w-0"><CardHeader><CardTitle>Monthly revenue (paid)</CardTitle></CardHeader><CardContent><div className="space-y-2 text-sm">{(overview.charts?.monthlyRevenue ?? []).map((r) => <div key={r.label} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-b py-1 last:border-0"><span className="min-w-0 break-words">{r.label}</span><span className="shrink-0 font-medium tabular-nums">{fmtMoney(r.revenue, overview.totals?.currency || "USD")}</span></div>)}{(overview.charts?.monthlyRevenue ?? []).length === 0 && <p className="text-muted">No revenue data yet.</p>}</div></CardContent></Card>
+          <Card className="min-w-0 lg:col-span-2"><CardHeader><CardTitle>Top selling products</CardTitle></CardHeader><CardContent className="max-w-full overflow-x-auto overscroll-x-contain"><table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Product</th><th className="py-2 pr-3">Units</th><th className="py-2">Gross sales</th></tr></thead><tbody>{(overview.topSellingProducts ?? []).map((p) => <tr key={String(p.productId)} className="border-b align-top last:border-0"><td className="py-2 pr-3 break-words">{p.productName}</td><td className="py-2 pr-3 tabular-nums">{p.unitsSold}</td><td className="py-2 tabular-nums">{fmtMoney(p.grossSales, overview.totals?.currency || "USD")}</td></tr>)}{(overview.topSellingProducts ?? []).length === 0 && <tr><td className="py-3 text-muted" colSpan={3}>No sales yet.</td></tr>}</tbody></table></CardContent></Card>
         </div>
       )}
 
       {!loading && tab === "overview" && !overview && !error && <Card><CardContent className="py-8 text-sm text-muted">No overview data available.</CardContent></Card>}
+      {!loading && tab === "analytics" && !overview && !error && <Card><CardContent className="py-8 text-sm text-muted">No analytics data available.</CardContent></Card>}
 
       <ConfirmDialog
         open={!!confirmDialog}
@@ -740,14 +766,14 @@ export function AdminDashboard() {
       />
 
       {reasonDialog ? (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={reasonDialog.title}>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="admin-reason-title">
           <button type="button" className="absolute inset-0 bg-black/45 backdrop-blur-[2px]" aria-label="Close dialog" onClick={() => { if (!actionPending) { setReasonDialog(null); setReasonError(null); } }} />
-          <div className="relative w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-xl">
-            <h2 className="text-lg font-semibold tracking-tight text-foreground">{reasonDialog.title}</h2>
+          <div className="pm-dialog-panel relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-border bg-surface p-6 shadow-xl">
+            <h2 id="admin-reason-title" className="text-lg font-semibold tracking-tight text-foreground">{reasonDialog.title}</h2>
             <p className="mt-2 text-sm leading-6 text-muted">{reasonDialog.description}</p>
             <div className="mt-4 space-y-2">
               <label htmlFor="admin-reason" className="text-sm font-medium text-foreground">Reason</label>
-              <textarea id="admin-reason" className="flex min-h-[100px] w-full rounded-md border border-input-border bg-surface px-3 py-2 text-sm text-foreground" value={reasonText} onChange={(e) => { setReasonText(e.target.value); if (reasonError) setReasonError(null); }} placeholder={reasonDialog.placeholder} disabled={!!actionPending} />
+              <textarea ref={reasonTextareaRef} id="admin-reason" className="flex min-h-[100px] w-full min-w-0 rounded-md border border-input bg-surface px-3 py-2 text-sm text-foreground" value={reasonText} onChange={(e) => { setReasonText(e.target.value); if (reasonError) setReasonError(null); }} placeholder={reasonDialog.placeholder} disabled={!!actionPending} />
               {reasonError ? <p className="text-xs text-danger">{reasonError}</p> : null}
             </div>
             <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
