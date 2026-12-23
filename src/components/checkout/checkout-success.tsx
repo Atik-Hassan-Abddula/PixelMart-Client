@@ -172,11 +172,11 @@ export function CheckoutSuccess() {
 
             {state.status === "verified" ? (
               <div className="space-y-4" aria-live="polite">
-                <div className="flex items-start gap-3 rounded-lg border border-green-200 bg-green-50 p-4">
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 text-green-700" aria-hidden="true" />
+                <div className="flex items-start gap-3 rounded-lg border border-green-200 bg-green-50 p-4 dark:border-emerald-500/30 dark:bg-emerald-500/10">
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 text-green-700 dark:text-emerald-400" aria-hidden="true" />
                   <div>
-                    <p className="font-medium text-green-900">Your payment has been confirmed.</p>
-                    <p className="mt-1 text-sm leading-6 text-green-800">
+                    <p className="font-medium text-green-900 dark:text-emerald-200">Your payment has been confirmed.</p>
+                    <p className="mt-1 text-sm leading-6 text-green-800 dark:text-emerald-300/90">
                       Thank you for your purchase. Your order is marked as paid in PixelMart.
                     </p>
                   </div>
@@ -189,7 +189,7 @@ export function CheckoutSuccess() {
                   <Separator className="my-3" />
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <span className="text-muted">Payment status</span>
-                    <span className="font-medium text-green-700">Confirmed</span>
+                    <span className="font-medium text-green-700 dark:text-emerald-400">Confirmed</span>
                   </div>
                   {paidAtLabel ? (
                     <>

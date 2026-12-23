@@ -5,6 +5,8 @@ import { CartProvider } from "@/components/cart/cart-provider";
 import { WishlistProvider } from "@/components/wishlist/wishlist-provider";
 import { CompareProvider } from "@/components/compare/compare-provider";
 import { AiFloatingButton } from "@/components/ai/ai-floating-button";
+import { AiChatPanel } from "@/components/ai/ai-chat-panel";
+import { AiChatProvider } from "@/components/ai/ai-chat-provider";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { InitialLoadingScreen } from "@/components/ui/initial-loading-screen";
@@ -79,15 +81,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <WishlistProvider>
             <CompareProvider>
               <CartProvider>
-                <SiteHeader />
-              <main id="main-content" className="flex-1">
-                {children}
-              </main>
-              <SiteFooter />
-              <Suspense fallback={null}>
-                <AiFloatingButton />
-              </Suspense>
-              <AppToaster />
+                <AiChatProvider>
+                  <SiteHeader />
+                  <main id="main-content" className="flex-1">
+                    {children}
+                  </main>
+                  <SiteFooter />
+                  <Suspense fallback={null}>
+                    <AiChatPanel />
+                  </Suspense>
+                  <Suspense fallback={null}>
+                    <AiFloatingButton />
+                  </Suspense>
+                  <AppToaster />
+                </AiChatProvider>
               </CartProvider>
             </CompareProvider>
           </WishlistProvider>

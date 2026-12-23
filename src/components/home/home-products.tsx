@@ -11,7 +11,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 
 function ProductGridSkeleton({ count = 6 }: { count?: number }) {
   return (
-    <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="overflow-hidden rounded-2xl border border-border bg-surface">
           <Skeleton className="aspect-[4/3] w-full rounded-none" />
@@ -84,7 +84,7 @@ export function FeaturedAndRecentProducts() {
               <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">Approved product listings will appear here as creators publish to the marketplace.</p>
             </div>
           ) : (
-            <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {featured.map((p) => <ProductCard key={p.id} product={p} />)}
             </div>
           )}
@@ -98,7 +98,7 @@ export function FeaturedAndRecentProducts() {
             title="New arrivals"
             description="More recently approved products you may have missed."
           />
-          <div className="mt-10 grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {recent.map((p) => <ProductCard key={p.id} product={p} />)}
           </div>
         </section>

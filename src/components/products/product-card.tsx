@@ -100,7 +100,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
   return (
     <article
       className={cn(
-        "group flex h-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:border-border-strong/80 hover:shadow-md motion-reduce:transform-none motion-reduce:transition-none",
+        "group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:border-border-strong/80 hover:shadow-md motion-reduce:transform-none motion-reduce:transition-none",
         className,
       )}
     >
@@ -167,20 +167,20 @@ export function ProductCard({ product, className }: ProductCardProps) {
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col p-5">
-        <div className="mb-3 flex items-start justify-between gap-3">
-          <Badge tone="neutral" className="max-w-[68%] truncate">
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <div className="mb-3 flex flex-wrap items-start justify-between gap-2 sm:gap-3">
+          <Badge tone="neutral" className="max-w-full truncate sm:max-w-[68%]">
             {product.category?.name ?? "Digital product"}
           </Badge>
           <Rating value={product.averageRating} count={product.reviewCount} />
         </div>
 
         <Link href={`/products/${product.id}`} className="block">
-          <h3 className="line-clamp-2 min-h-[3rem] text-base font-semibold tracking-tight text-foreground transition-colors group-hover:text-brand">
+          <h3 className="line-clamp-2 text-base font-semibold tracking-tight text-foreground transition-colors group-hover:text-brand sm:min-h-[3rem]">
             {product.name}
           </h3>
         </Link>
-        <p className="mt-2 line-clamp-2 min-h-[2.75rem] text-sm leading-6 text-muted">
+        <p className="mt-2 line-clamp-2 text-sm leading-6 text-muted sm:min-h-[2.75rem]">
           {product.shortDescription}
         </p>
 
@@ -194,7 +194,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
             </div>
             <p className="mt-1.5 text-xs text-muted-2">
               <span className="font-medium text-muted">{product.fileType.split("/").pop()?.toUpperCase() || "Digital"} file</span>
-              {product.salesCount > 0 ? <span> • {product.salesCount} sold</span> : null}
+            {product.salesCount > 0 ? <span> · {product.salesCount} sold</span> : null}
             </p>
           </div>
         </div>
@@ -209,7 +209,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
               </span>
             ) : null}
           </p>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2">
             <Button
               variant="default"
               size="sm"
@@ -237,3 +237,4 @@ export function ProductCard({ product, className }: ProductCardProps) {
     </article>
   );
 }
+

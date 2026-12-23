@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bot, Copy, Loader2, Menu, MessageSquarePlus, Moon, PanelLeftClose, PanelLeftOpen, Pencil, Plus, Search, Send, Sparkles, Sun, Trash2, User, X } from "lucide-react";
 import { toast } from "sonner";
@@ -200,7 +201,9 @@ const SUGGESTIONS = [
   { title: "Shopping Assistant", desc: "Find PixelMart products.", prompt: "Help me find a modern website template on PixelMart for a small business." },
 ];
 
-export function AiChat() {
+type AiChatProps = { variant?: "page" | "panel"; onClose?: () => void; };
+
+export function AiChat({ variant = "page", onClose }: AiChatProps) {
   const router = useRouter();
   const { user, isPending, isAuthenticated } = useAuthSession();
   const [conversations, setConversations] = useState<AiConversationSummary[]>([]);
@@ -226,7 +229,9 @@ export function AiChat() {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const shouldStickToBottomRef = useRef(true);
 
-  useEffect(() => { if (!isPending && !isAuthenticated) router.replace("/login?next=/chat"); }, [isPending, isAuthenticated, router]);
+  useEffect(() => {
+    if (variant === "page" && !isPending && !isAuthenticated) router.replace("/login?next=/chat");
+  }, [variant, isPending, isAuthenticated, router]);
   useEffect(() => { try { localStorage.setItem("pixelmart-ai-theme", aiTheme); } catch {} }, [aiTheme]);
 
   async function refreshList(selectId?: string | null) {
@@ -323,8 +328,25 @@ export function AiChat() {
 
   const canSend = input.trim().length > 0 && !sending;
 
-  if (isPending) return <div className="container-shell py-8"><Skeleton className="h-8 w-56" /><Skeleton className="mt-3 h-[55vh] w-full" /></div>;
-  if (!isAuthenticated || !user) return null;
+  if (isPending) {
+    return <div className={variant === "panel" ? "p-6" : "container-shell py-8"}><Skeleton className="h-8 w-56" /><Skeleton className="mt-3 h-[40vh] w-full" /></div>;
+  }
+  if (!isAuthenticated || !user) {
+    if (variant === "page") return null;
+    return (
+      <div className="flex h-full min-h-[280px] flex-col items-center justify-center gap-4 p-6 text-center">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-soft text-brand"><Bot className="h-7 w-7" /></div>
+        <div>
+          <h2 className="text-lg font-semibold text-foreground">Sign in to use AI Assistant</h2>
+          <p className="mt-2 max-w-sm text-sm leading-6 text-muted">Log in to chat with PixelMart AI, get product recommendations, and access your conversation history.</p>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Button asChild><Link href="/login?next=/chat">Sign in</Link></Button>
+          {onClose ? <Button variant="outline" onClick={onClose}>Close</Button> : null}
+        </div>
+      </div>
+    );
+  }
 
   const sidebar = (
     <div className="flex h-full flex-col">
@@ -382,24 +404,29 @@ export function AiChat() {
     </div>
   );
 
+  const isPanel = variant === "panel";
+
   return (
-    <div className={aiTheme === "dark" ? "ai-theme-dark" : ""}>
-      <div className="bg-background text-foreground">
-        <div className="container-shell py-1.5 sm:py-2">
-          <div className="mb-1.5 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <button type="button" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-surface text-muted hover:text-foreground lg:hidden" onClick={() => setMobileSidebar(true)} aria-label="Open conversations"><Menu className="h-4 w-4" /></button>
-              <button type="button" className="hidden h-9 w-9 items-center justify-center rounded-md border border-border bg-surface text-muted hover:text-foreground lg:inline-flex" onClick={() => setSidebarOpen((v) => !v)} aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}>
+    <div className={aiTheme === "dark" ? "ai-theme-dark h-full" : "h-full"}>
+      <div className={isPanel ? "flex h-full min-h-0 flex-col bg-background text-foreground" : "bg-background text-foreground"}>
+        <div className={isPanel ? "flex h-full min-h-0 flex-col p-2.5 sm:p-3" : "container-shell py-1.5 sm:py-2"}>
+          <div className={isPanel ? "mb-2 flex items-center justify-between gap-2 border-b border-border pb-2.5" : "mb-1.5 flex items-center justify-between gap-2"}>
+            <div className="flex min-w-0 items-center gap-2">
+              <button type="button" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-muted hover:text-foreground lg:hidden" onClick={() => setMobileSidebar(true)} aria-label="Open conversations"><Menu className="h-4 w-4" /></button>
+              <button type="button" className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-muted hover:text-foreground lg:inline-flex" onClick={() => setSidebarOpen((v) => !v)} aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}>
                 {sidebarOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
               </button>
-              <div>
+              <div className="min-w-0">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand">PixelMart AI</p>
-                <h1 className="text-sm font-semibold tracking-tight text-foreground sm:text-base">Your intelligent assistant</h1>
+                <h1 className={isPanel ? "truncate text-sm font-semibold tracking-tight text-foreground" : "text-sm font-semibold tracking-tight text-foreground sm:text-base"}>Your intelligent assistant</h1>
               </div>
             </div>
-            <div className="hidden items-center gap-2 sm:flex">
-              {activeId ? <Button variant="outline" size="sm" onClick={() => void onRename()}><Pencil className="mr-2 h-4 w-4" />Rename</Button> : null}
-              <Button variant="outline" size="sm" onClick={newChat}><MessageSquarePlus className="mr-2 h-4 w-4" />New chat</Button>
+            <div className="flex items-center gap-2">
+              <div className="hidden items-center gap-2 sm:flex">
+                {activeId ? <Button variant="outline" size="sm" onClick={() => void onRename()}><Pencil className="mr-2 h-4 w-4" />Rename</Button> : null}
+                <Button variant="outline" size="sm" onClick={newChat}><MessageSquarePlus className="mr-2 h-4 w-4" />New chat</Button>
+              </div>
+              {onClose ? <button type="button" onClick={onClose} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30" aria-label="Close AI chat"><X className="h-4 w-4" /></button> : null}
             </div>
           </div>
 
@@ -413,7 +440,7 @@ export function AiChat() {
             </Alert>
           ) : null}
 
-          <div className="relative grid gap-2.5 lg:grid-cols-[270px_minmax(0,1fr)] lg:h-[calc(100dvh-8.25rem)] lg:min-h-[520px]">
+          <div className={isPanel ? "relative grid min-h-0 flex-1 gap-2.5 lg:grid-cols-[250px_minmax(0,1fr)]" : "relative grid gap-2.5 lg:grid-cols-[270px_minmax(0,1fr)] lg:h-[calc(100dvh-8.25rem)] lg:min-h-[520px]"}>
             {mobileSidebar ? (
               <div className="fixed inset-0 z-50 lg:hidden">
                 <div className="absolute inset-0 bg-black/40" onClick={() => setMobileSidebar(false)} />
@@ -425,7 +452,7 @@ export function AiChat() {
               {sidebar}
             </aside>
 
-            <main className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-sm h-[calc(100dvh-9.75rem)] min-h-[400px] lg:h-auto lg:min-h-0">
+            <main className={isPanel ? "flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-sm" : "flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-sm h-[calc(100dvh-9.75rem)] min-h-[400px] lg:h-auto lg:min-h-0"}>
               <div className="flex items-center justify-between gap-2 border-b border-border bg-surface/90 px-3 py-2">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-foreground">{title}</p>
@@ -565,6 +592,7 @@ export function AiChat() {
     </div>
   );
 }
+
 
 
 

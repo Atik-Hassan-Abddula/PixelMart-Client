@@ -77,11 +77,11 @@ export function WishlistPage() {
                       {hasDiscount ? <p className="text-xs text-muted-2 line-through">{formatPrice(item.regularPrice)}</p> : null}
                     </div>
                   </div>
-                  <div className="mt-5 flex items-center justify-between gap-3 border-t border-border pt-4">
+                  <div className="mt-5 flex flex-col gap-3 border-t border-border pt-4 min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between">
                     <Button
                       variant="outline"
                       size="sm"
-                      className="h-9"
+                      className="h-9 w-full min-[420px]:w-auto"
                       onClick={() => {
                         const result = addItem({
                           productId: item.productId,
@@ -106,7 +106,7 @@ export function WishlistPage() {
                     <button
                       type="button"
                       onClick={() => setPendingRemove({ productId: item.productId, name: item.name })}
-                      className="inline-flex items-center gap-2 rounded-md px-2 py-2 text-sm font-medium text-muted transition-colors hover:bg-surface-muted hover:text-danger"
+                      className="inline-flex items-center justify-center gap-2 rounded-md px-2 py-2 text-sm font-medium text-muted transition-colors hover:bg-surface-muted hover:text-danger min-[420px]:justify-start"
                       aria-label={`Remove ${item.name} from wishlist`}
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />

@@ -38,7 +38,7 @@ export function HeroSearch({ className, inputClassName, buttonClassName, iconCla
           aria-label="Search digital products"
         />
       </div>
-      <Button type="submit" size="lg" className={cn("h-12 sm:px-6", buttonClassName)}>
+      <Button type="submit" size="lg" className={cn("h-12 w-full sm:w-auto sm:px-6", buttonClassName)}>
         Search
       </Button>
     </form>

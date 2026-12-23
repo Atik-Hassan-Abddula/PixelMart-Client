@@ -87,7 +87,7 @@ function ProductDetailSkeleton() {
       <div className="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-10">
         <div className="space-y-4">
           <Skeleton className="aspect-[4/3] w-full rounded-xl" />
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-3 gap-3 min-[420px]:grid-cols-4 sm:grid-cols-5">
             {Array.from({ length: 4 }).map((_, i) => (
               <Skeleton key={i} className="aspect-[4/3] w-full rounded-lg" />
             ))}
@@ -471,7 +471,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
             </div>
 
             {gallery.length > 1 ? (
-              <div className="grid grid-cols-4 gap-3 sm:grid-cols-5">
+              <div className="grid grid-cols-3 gap-3 min-[420px]:grid-cols-4 sm:grid-cols-5">
                 {gallery.map((img, index) => {
                   const broken = !!brokenImages[index];
                   return (
@@ -510,7 +510,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
           {/* Details */}
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone="neutral">{product.category?.name ?? "Digital product"}</Badge>
+              <Badge tone="neutral">{product.category?.name ?? "—"}</Badge>
               {hasDiscount ? <Badge tone="success">Sale</Badge> : null}
             </div>
 
@@ -574,7 +574,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
               {isInCart ? (
                 <p className="mt-3 text-xs text-muted-2">This product is in your cart ({cartQty}/{MAX_ITEM_QUANTITY}). You can purchase up to {MAX_ITEM_QUANTITY} copies/licenses per checkout.</p>
               ) : !isAuthenticated ? (
-                <p className="mt-3 text-xs text-muted-2">You can add items as a guest. Youâ€™ll sign in before checkout when checkout is available.</p>
+                <p className="mt-3 text-xs text-muted-2">You can add items as a guest. You&apos;ll sign in before checkout when checkout is available.</p>
               ) : isBlockedRole ? (
                 <p className="mt-3 text-xs text-muted-2">Admin and seller accounts cannot purchase products.</p>
               ) : isOwnProduct ? (
@@ -587,7 +587,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-border bg-surface p-4">
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-2">Seller</p>
-                <div className="mt-2 flex items-center gap-2">
+                <div className="mt-2 flex flex-wrap items-center gap-2">
                   <p className="text-sm font-semibold text-foreground">{product.seller?.name ?? "PixelMart seller"}</p>
                   {product.seller?.isVerified === true ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400" title="Verified Seller">
@@ -693,7 +693,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
                   </div>
                 ) : !isAuthenticated ? (
                   <div className="mt-6 rounded-xl border border-border bg-surface-muted/30 p-4 text-sm text-muted">
-                    <Link href="/login" className="font-medium text-brand hover:text-brand-hover">Sign in</Link> to review products youâ€™ve purchased.
+                    <Link href="/login" className="font-medium text-brand hover:text-brand-hover">Sign in</Link> to review products you&apos;ve purchased.
                   </div>
                 ) : null}
 
@@ -762,7 +762,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
                   </div>
                   <div className="flex items-start justify-between gap-4">
                     <dt className="text-muted-2">Sales</dt>
-                    <dd className="text-right font-medium text-foreground">{product.salesCount > 0 ? product.salesCount : "â€”"}</dd>
+                    <dd className="text-right font-medium text-foreground">{product.salesCount > 0 ? product.salesCount : "—"}</dd>
                   </div>
                 </dl>
               </div>

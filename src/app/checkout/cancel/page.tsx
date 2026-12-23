@@ -24,11 +24,11 @@ export default function CheckoutCancelPage() {
           </CardHeader>
 
           <CardContent className="space-y-5">
-            <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4" aria-live="polite">
-              <XCircle className="mt-0.5 h-5 w-5 text-amber-700" aria-hidden="true" />
+            <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10" aria-live="polite">
+              <XCircle className="mt-0.5 h-5 w-5 text-amber-700 dark:text-amber-400" aria-hidden="true" />
               <div>
-                <p className="font-medium text-amber-900">No payment was completed.</p>
-                <p className="mt-1 text-sm leading-6 text-amber-800">
+                <p className="font-medium text-amber-900 dark:text-amber-200">No payment was completed.</p>
+                <p className="mt-1 text-sm leading-6 text-amber-800 dark:text-amber-300/90">
                   If you still want these items, you can return to your cart and try again when you&apos;re ready.
                 </p>
               </div>

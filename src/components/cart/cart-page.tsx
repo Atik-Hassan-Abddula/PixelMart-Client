@@ -284,7 +284,7 @@ export function CartPage() {
                             {displayName}
                           </Link>
                           <p className="mt-1 text-sm text-muted">By {displaySeller}</p>
-                          <p className="mt-2 text-xs text-muted-2">{formatFileType(product?.fileType ?? item.fileType)} • Digital product • Qty 1</p>
+                          <p className="mt-2 text-xs text-muted-2">{formatFileType(product?.fileType ?? item.fileType)} · Digital product · Qty {item.quantity || 1}</p>
                           {unavailable ? (
                             <p className="mt-3 text-sm font-medium text-danger">{line.message}</p>
                           ) : null}

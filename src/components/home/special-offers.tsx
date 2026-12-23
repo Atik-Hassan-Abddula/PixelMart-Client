@@ -43,7 +43,7 @@ export function SpecialOffers() {
       />
       <div className="mt-8">
         {loading ? (
-          <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="overflow-hidden rounded-xl border border-border bg-surface">
                 <Skeleton className="aspect-[4/3] w-full rounded-none" />
@@ -65,7 +65,7 @@ export function SpecialOffers() {
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">Discounted products will appear here when sellers add active offers.</p>
           </div>
         ) : (
-          <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {products.map((p) => <ProductCard key={p.id} product={p} />)}
           </div>
         )}

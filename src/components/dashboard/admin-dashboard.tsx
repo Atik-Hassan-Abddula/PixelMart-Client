@@ -370,17 +370,17 @@ export function AdminDashboard() {
         </DashboardSidebar>
 
         <DashboardSidebarInset>
-          <div className="container-shell py-6 sm:py-8">
-            <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div className="flex items-start gap-3">
-                <DashboardSidebarTrigger className="mt-1 shrink-0" />
-                <div>
-                  <p className="text-sm font-semibold uppercase tracking-wide text-brand">Admin</p>
-                  <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Dashboard</h1>
-                  <p className="mt-2 text-sm text-muted">Manage users, sellers, products, categories, orders, payments, and reviews.</p>
-                </div>
+          <div className="container-shell py-6 pb-24 sm:py-8 sm:pb-8">
+            <div className="mb-6 space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <DashboardSidebarTrigger className="shrink-0" />
+                <Button variant="outline" size="sm" className="shrink-0" onClick={() => void load(tab)} disabled={loading || !!actionPending}>Refresh</Button>
               </div>
-              <Button variant="outline" size="sm" onClick={() => void load(tab)} disabled={loading || !!actionPending}>Refresh</Button>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold uppercase tracking-wide text-brand">Admin</p>
+                <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Dashboard</h1>
+                <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Manage users, sellers, products, categories, orders, payments, and reviews.</p>
+              </div>
             </div>
 
       {error ? <Alert variant="destructive" className="mb-4"><AlertTitle>Error</AlertTitle><AlertDescription>{error}</AlertDescription></Alert> : null}
