@@ -260,14 +260,14 @@ export function HeroCarousel() {
           onTouchMove={onTouchMove}
           onTouchEnd={onTouchEnd}
         >
-          <div className="relative min-h-0 flex-1">
+          <div className="relative grid min-h-0 flex-1">
             {SLIDES.map((slide, i) => {
               const active = i === index;
               return (
                 <div
                   key={slide.id}
                   className={[
-                    "absolute inset-0 transition-opacity ease-out",
+                    "col-start-1 row-start-1 transition-opacity ease-out",
                     reducedMotion ? "duration-0" : "duration-500",
                     active ? "opacity-100" : "pointer-events-none opacity-0",
                   ].join(" ")}

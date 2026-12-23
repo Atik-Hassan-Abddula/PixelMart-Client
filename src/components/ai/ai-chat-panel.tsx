@@ -48,7 +48,7 @@ export function AiChatPanel() {
         role="dialog"
         aria-modal={isOpen}
         aria-label="PixelMart AI assistant"
-        className={`absolute inset-x-0 bottom-0 top-12 flex min-h-0 max-h-[calc(100dvh-3rem)] flex-col overflow-hidden rounded-t-2xl border border-border bg-surface shadow-2xl transition-all duration-200 ease-out pb-[env(safe-area-inset-bottom)] sm:inset-auto sm:bottom-[max(1.25rem,env(safe-area-inset-bottom))] sm:right-[max(1.25rem,env(safe-area-inset-right))] sm:top-auto sm:h-[min(720px,calc(100dvh-7.5rem))] sm:max-h-none sm:w-[min(920px,calc(100vw-2.5rem))] sm:rounded-2xl sm:pb-0 ${isOpen ? "translate-y-0 scale-100 opacity-100" : "translate-y-4 scale-[0.98] opacity-0 sm:translate-y-3"}`}
+        className={`absolute inset-x-0 bottom-0 top-16 flex min-h-0 max-h-[calc(100dvh-4rem)] flex-col overflow-hidden rounded-t-2xl border border-border bg-surface shadow-2xl transition-all duration-200 ease-out pb-[env(safe-area-inset-bottom)] sm:inset-auto sm:bottom-[max(1.25rem,env(safe-area-inset-bottom))] sm:right-[max(1.25rem,env(safe-area-inset-right))] sm:top-auto sm:h-[min(720px,calc(100dvh-7.5rem))] sm:max-h-none sm:w-[min(920px,calc(100vw-2.5rem))] sm:rounded-2xl sm:pb-0 ${isOpen ? "translate-y-0 scale-100 opacity-100" : "translate-y-4 scale-[0.98] opacity-0 sm:translate-y-3"}`}
       >
         <div className="min-h-0 flex-1 overflow-hidden">
           <AiChat variant="panel" onClose={closeChat} />

@@ -13,7 +13,7 @@ export function AiFloatingButton() {
     <button
       type="button"
       onClick={toggleChat}
-      className="group fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-40 inline-flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full bg-brand p-3 text-sm font-medium text-white shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-hover hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background active:translate-y-0 sm:bottom-[max(1.25rem,env(safe-area-inset-bottom))] sm:right-[max(1.25rem,env(safe-area-inset-right))] sm:px-4 sm:py-3"
+      className="group fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-40 hidden max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full bg-brand p-3 text-sm font-medium text-white shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-hover hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background active:translate-y-0 sm:bottom-[max(1.25rem,env(safe-area-inset-bottom))] sm:right-[max(1.25rem,env(safe-area-inset-right))] sm:inline-flex sm:px-4 sm:py-3"
       aria-label={isOpen ? "Close AI assistant" : "Open AI assistant"}
       aria-expanded={isOpen}
       aria-controls="pixelmart-ai-chat-panel"

@@ -851,9 +851,9 @@ export function BuyerDashboard() {
               {selectedOrder ? (
                 <Card>
                   <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
-                    <div>
+                    <div className="min-w-0">
                       <CardTitle>Purchase details</CardTitle>
-                      <CardDescription>
+                      <CardDescription className="break-all">
                         Order <span className="font-mono text-xs">{selectedOrder.id}</span>
                       </CardDescription>
                     </div>

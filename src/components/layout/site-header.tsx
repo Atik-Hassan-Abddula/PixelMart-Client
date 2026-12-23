@@ -125,7 +125,7 @@ export function SiteHeader() {
               <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-sm font-bold tracking-tight text-white shadow-xs">
                 PM
               </span>
-              <span className="text-lg font-semibold tracking-tight text-foreground">
+              <span className="hidden text-lg font-semibold tracking-tight text-foreground min-[360px]:inline">
                 PixelMart
               </span>
             </Link>

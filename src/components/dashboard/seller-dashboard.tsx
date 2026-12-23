@@ -1227,9 +1227,9 @@ export function SellerDashboard() {
               {(selectedOrderId || orderDetailLoading) && (
                 <Card>
                   <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
-                    <div>
+                    <div className="min-w-0">
                       <CardTitle>Customer order details</CardTitle>
-                      <CardDescription>{selectedOrderId ? `Order ${selectedOrderId}` : "Loading order..."}</CardDescription>
+                      <CardDescription className="break-all">{selectedOrderId ? `Order ${selectedOrderId}` : "Loading order..."}</CardDescription>
                     </div>
                     <Button size="sm" variant="outline" onClick={() => { setSelectedOrderId(null); setOrderDetail(null); }}>Close</Button>
                   </CardHeader>

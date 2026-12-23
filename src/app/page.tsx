@@ -11,6 +11,7 @@ import { SpecialOffers } from "@/components/home/special-offers";
 import { PromotionalBanners } from "@/components/home/promotional-banners";
 import { HomeFaq } from "@/components/home/home-faq";
 import { Reveal } from "@/components/ui/reveal";
+import { MobileAiChatTrigger } from "@/components/ai/ai-mobile-trigger";
 import { ShieldCheck, Download, Users, BadgeCheck, Search, ShoppingBag, CreditCard } from "lucide-react";
 
 const howItWorksSteps = [
@@ -107,6 +108,9 @@ export default function Home() {
       {/* Special Offers */}
       <section className="bg-surface py-14 sm:py-16">
         <div className="container-shell">
+          <div className="mb-6">
+            <MobileAiChatTrigger />
+          </div>
           <Reveal>
             <SpecialOffers />
           </Reveal>
