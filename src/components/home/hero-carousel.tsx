@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight, Bot, ChevronLeft, ChevronRight } from "lucide-react";
-import { useAiChatPanel } from "@/components/ai/ai-chat-provider";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { HeroSearch } from "@/components/home/hero-search";
 
 type SlideTheme = {
@@ -13,7 +12,6 @@ type SlideTheme = {
   heading: string;
   body: string;
   primaryCta: string;
-  secondaryCta: string;
   accentLine: string;
   imageFrame: string;
   imageOverlay: string;
@@ -28,10 +26,6 @@ type Slide = {
   description: string;
   image: string;
   imageAlt: string;
-  ctaText: string;
-  ctaHref: string;
-  secondaryCtaText?: string;
-  secondaryCtaHref?: string;
   theme: SlideTheme;
 };
 
@@ -45,10 +39,6 @@ const SLIDES: Slide[] = [
     image:
       "https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=1600&q=80",
     imageAlt: "Laptop, phone, and modern electronics arranged on a desk",
-    ctaText: "Shop Electronics",
-    ctaHref: "/products?search=electronics",
-    secondaryCtaText: "Browse categories",
-    secondaryCtaHref: "/#categories",
     theme: {
       panel: "bg-[#0b1220]",
       panelGlow: "bg-[radial-gradient(ellipse_at_top_left,_rgba(59,130,246,0.20),_transparent_55%)]",
@@ -56,7 +46,6 @@ const SLIDES: Slide[] = [
       heading: "text-white",
       body: "text-slate-300",
       primaryCta: "bg-brand text-white hover:bg-brand-hover shadow-sm",
-      secondaryCta: "border-white/25 bg-white/[0.08] text-white hover:bg-white/[0.14] hover:border-white/40",
       accentLine: "bg-blue-400/70",
       imageFrame: "border-white/10 bg-[#111827]",
       imageOverlay: "from-[#0b1220] via-[#0b1220]/10 to-transparent",
@@ -73,10 +62,6 @@ const SLIDES: Slide[] = [
     image:
       "https://images.unsplash.com/photo-1445205170230-053b83016050?auto=format&fit=crop&w=1600&q=80",
     imageAlt: "Fashion clothing collection displayed on a rack",
-    ctaText: "Shop Fashion",
-    ctaHref: "/products?search=fashion",
-    secondaryCtaText: "View all products",
-    secondaryCtaHref: "/products",
     theme: {
       panel: "bg-[#1a1917]",
       panelGlow: "bg-[radial-gradient(ellipse_at_top_right,_rgba(245,245,244,0.10),_transparent_50%)]",
@@ -84,7 +69,6 @@ const SLIDES: Slide[] = [
       heading: "text-stone-50",
       body: "text-stone-300",
       primaryCta: "bg-stone-100 text-stone-900 hover:bg-white shadow-sm",
-      secondaryCta: "border-white/25 bg-white/[0.08] text-stone-50 hover:bg-white/[0.14] hover:border-white/40",
       accentLine: "bg-stone-300/70",
       imageFrame: "border-white/10 bg-[#292524]",
       imageOverlay: "from-[#1a1917] via-[#1a1917]/10 to-transparent",
@@ -101,10 +85,6 @@ const SLIDES: Slide[] = [
     image:
       "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1600&q=80",
     imageAlt: "Premium headphones representing modern gadget products",
-    ctaText: "Shop Gadgets",
-    ctaHref: "/products?search=gadgets",
-    secondaryCtaText: "See new arrivals",
-    secondaryCtaHref: "/products?sort=newest",
     theme: {
       panel: "bg-[#160f24]",
       panelGlow: "bg-[radial-gradient(ellipse_at_bottom_left,_rgba(139,92,246,0.22),_transparent_55%)]",
@@ -112,7 +92,6 @@ const SLIDES: Slide[] = [
       heading: "text-white",
       body: "text-slate-300",
       primaryCta: "bg-violet-500 text-white hover:bg-violet-400 shadow-sm",
-      secondaryCta: "border-white/25 bg-white/[0.08] text-white hover:bg-white/[0.14] hover:border-white/40",
       accentLine: "bg-violet-400/70",
       imageFrame: "border-violet-200/10 bg-[#1f1631]",
       imageOverlay: "from-[#160f24] via-[#160f24]/10 to-transparent",
@@ -129,10 +108,6 @@ const SLIDES: Slide[] = [
     image:
       "https://images.unsplash.com/photo-1484101403633-562f891dc89a?auto=format&fit=crop&w=1600&q=80",
     imageAlt: "Bright modern living room with home decor and furniture",
-    ctaText: "Shop Home & Living",
-    ctaHref: "/products?search=home",
-    secondaryCtaText: "Browse categories",
-    secondaryCtaHref: "/#categories",
     theme: {
       panel: "bg-[#14211a]",
       panelGlow: "bg-[radial-gradient(ellipse_at_top_right,_rgba(74,222,128,0.12),_transparent_52%)]",
@@ -140,7 +115,6 @@ const SLIDES: Slide[] = [
       heading: "text-white",
       body: "text-slate-300",
       primaryCta: "bg-emerald-500 text-white hover:bg-emerald-400 shadow-sm",
-      secondaryCta: "border-white/25 bg-white/[0.08] text-white hover:bg-white/[0.14] hover:border-white/40",
       accentLine: "bg-emerald-400/70",
       imageFrame: "border-white/10 bg-[#1a2a22]",
       imageOverlay: "from-[#14211a] via-[#14211a]/10 to-transparent",
@@ -157,10 +131,6 @@ const SLIDES: Slide[] = [
     image:
       "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1600&q=80",
     imageAlt: "Minimal lifestyle product watch on a clean surface",
-    ctaText: "Shop Lifestyle",
-    ctaHref: "/products?search=lifestyle",
-    secondaryCtaText: "Explore marketplace",
-    secondaryCtaHref: "/products",
     theme: {
       panel: "bg-[#0f172a]",
       panelGlow: "bg-[radial-gradient(ellipse_at_top_right,_rgba(20,184,166,0.14),_transparent_52%)]",
@@ -168,7 +138,6 @@ const SLIDES: Slide[] = [
       heading: "text-white",
       body: "text-slate-300",
       primaryCta: "bg-white text-slate-900 hover:bg-slate-100 shadow-sm",
-      secondaryCta: "border-white/25 bg-white/[0.08] text-white hover:bg-white/[0.14] hover:border-white/40",
       accentLine: "bg-teal-400/70",
       imageFrame: "border-white/10 bg-[#111827]",
       imageOverlay: "from-[#0f172a] via-[#0f172a]/10 to-transparent",
@@ -179,7 +148,6 @@ const SLIDES: Slide[] = [
 ];
 
 export function HeroCarousel() {
-  const { openChat } = useAiChatPanel();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [isTabHidden, setIsTabHidden] = useState(false);
@@ -305,39 +273,19 @@ export function HeroCarousel() {
                           <HeroSearch
                             className="max-w-xl flex-col gap-2 min-[420px]:flex-row"
                             iconClassName="text-slate-300"
-                            inputClassName="h-10 border-white/15 bg-white/10 pl-9 text-sm text-white placeholder:text-slate-300/80 backdrop-blur-sm focus-visible:ring-white/30 sm:h-11 sm:pl-10"
-                            buttonClassName="h-10 w-full shrink-0 px-4 text-sm bg-white text-slate-900 hover:bg-slate-100 min-[420px]:w-auto sm:h-11 sm:px-5"
+                            inputClassName="h-11 border-white/15 bg-white/10 pl-9 text-sm text-white placeholder:text-slate-300/80 backdrop-blur-sm focus-visible:ring-white/30 sm:h-12 sm:pl-10"
+                            buttonClassName="h-11 w-full shrink-0 px-4 text-sm bg-white text-slate-900 hover:bg-slate-100 min-[420px]:w-auto sm:h-12 sm:px-5"
                           />
                         </div>
 
-                        <div className="mt-4 flex flex-col gap-3 pb-1 min-[420px]:flex-row min-[420px]:flex-wrap min-[420px]:items-center sm:mt-5 sm:gap-4">
+                        <div className="mt-4 flex flex-col gap-3 pb-1 min-[420px]:flex-row min-[420px]:items-center sm:mt-5 sm:gap-4">
                           <Link
-                            href={slide.ctaHref}
-                            className={`inline-flex h-11 w-full items-center justify-center rounded-md px-5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 min-[420px]:w-auto sm:px-6 ${slide.theme.primaryCta}`}
+                            href="/products"
+                            className={`inline-flex h-11 w-full items-center justify-center rounded-md px-5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 min-[420px]:w-auto sm:h-12 sm:px-6 ${slide.theme.primaryCta}`}
                           >
-                            {slide.ctaText}
+                            View All Products
                             <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
                           </Link>
-                          {slide.secondaryCtaText && slide.secondaryCtaHref ? (
-                            <Link
-                              href={slide.secondaryCtaHref}
-                              className={`inline-flex h-11 w-full items-center justify-center rounded-md border px-5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 min-[420px]:w-auto sm:px-6 ${slide.theme.secondaryCta}`}
-                            >
-                              {slide.secondaryCtaText}
-                            </Link>
-                          ) : null}
-                          <button
-                            type="button"
-                            onClick={openChat}
-                            className="group inline-flex h-11 w-full items-center justify-center gap-2 rounded-md border border-white/20 bg-white/[0.06] px-4 text-sm font-medium text-white/95 backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/[0.12] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 min-[420px]:w-auto sm:px-5"
-                            aria-label="Open PixelMart AI assistant"
-                            aria-haspopup="dialog"
-                          >
-                            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand/90 text-white shadow-sm ring-1 ring-white/20 transition-transform duration-200 group-hover:scale-105">
-                              <Bot className="h-3.5 w-3.5" aria-hidden="true" />
-                            </span>
-                            <span>Ask AI</span>
-                          </button>
                         </div>
                       </div>
                     </div>

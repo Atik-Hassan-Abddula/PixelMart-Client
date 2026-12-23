@@ -134,7 +134,7 @@ export function ComparePage() {
               Back to products
             </Link>
             <p className="mt-4 text-sm font-semibold uppercase tracking-wide text-brand">Product comparison</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">Compare products</h1>
+            <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Compare products</h1>
             <p className="mt-2 text-sm leading-6 text-muted">
               Compare up to 3 products side by side using real product details. {ids.length > 0 ? `${ids.length} selected.` : ""}
             </p>
@@ -185,13 +185,16 @@ export function ComparePage() {
             </CardContent>
           </Card>
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-border bg-surface shadow-xs">
-            <table className="min-w-[860px] w-full border-collapse text-left">
-              <thead>
-                <tr className="border-b border-border bg-surface-muted/40">
-                  <th className="w-48 px-4 py-4 text-xs font-semibold uppercase tracking-wide text-muted-2">Feature</th>
-                  {rows.map((row) => (
-                    <th key={row.productId} className="min-w-[240px] px-4 py-4 align-top">
+          <div>
+            <p className="mb-2 text-xs text-muted-2 sm:hidden">Swipe horizontally to compare products. The feature column stays visible.</p>
+            <div className="max-w-full overflow-x-auto overscroll-x-contain rounded-2xl border border-border bg-surface shadow-xs">
+              <table className="w-full border-collapse text-left">
+                <caption className="sr-only">Product comparison</caption>
+                <thead>
+                  <tr className="border-b border-border bg-surface-muted">
+                    <th className="sticky left-0 z-20 w-28 min-w-[7rem] border-r border-border/60 bg-surface-muted px-3 py-4 text-xs font-semibold uppercase tracking-wide text-muted-2 sm:w-36 sm:px-4 md:w-48">Feature</th>
+                    {rows.map((row) => (
+                      <th key={row.productId} className="min-w-[168px] px-3 py-4 align-top sm:min-w-[220px] sm:px-4 md:min-w-[240px]">
                       {row.status === "ready" ? (
                         <div className="space-y-3">
                           <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-border bg-surface-muted">
@@ -205,7 +208,7 @@ export function ComparePage() {
                             )}
                           </div>
                           <div>
-                            <Link href={`/products/${row.product.id}`} className="text-base font-semibold tracking-tight text-foreground hover:text-brand">
+                            <Link href={`/products/${row.product.id}`} className="text-sm font-semibold tracking-tight text-foreground hover:text-brand sm:text-base">
                               {row.product.name}
                             </Link>
                             <p className="mt-1 text-xs text-muted-2">{row.product.category?.name ?? "Digital product"}</p>
@@ -278,16 +281,16 @@ export function ComparePage() {
                   },
                 ].map((feature) => (
                   <tr key={feature.label} className="border-b border-border/80 align-top last:border-b-0">
-                    <th className="px-4 py-4 text-xs font-semibold uppercase tracking-wide text-muted-2">{feature.label}</th>
+                    <th className="sticky left-0 z-10 w-28 min-w-[7rem] border-r border-border/60 bg-surface px-3 py-4 text-xs font-semibold uppercase tracking-wide text-muted-2 sm:w-36 sm:px-4 md:w-48">{feature.label}</th>
                     {rows.map((row) => (
-                      <td key={`${feature.label}-${row.productId}`} className="px-4 py-4 text-foreground">{feature.render(row)}</td>
+                      <td key={`${feature.label}-${row.productId}`} className="px-3 py-3 text-foreground sm:px-4 sm:py-4">{feature.render(row)}</td>
                     ))}
                   </tr>
                 ))}
                 <tr className="align-top">
-                  <th className="px-4 py-4 text-xs font-semibold uppercase tracking-wide text-muted-2">Actions</th>
+                  <th className="sticky left-0 z-10 w-28 min-w-[7rem] border-r border-border/60 bg-surface px-3 py-4 text-xs font-semibold uppercase tracking-wide text-muted-2 sm:w-36 sm:px-4 md:w-48">Actions</th>
                   {rows.map((row) => (
-                    <td key={`actions-${row.productId}`} className="px-4 py-4">
+                    <td key={`actions-${row.productId}`} className="px-3 py-3 sm:px-4 sm:py-4">
                       <div className="flex flex-col gap-2">
                         {row.status === "ready" ? (
                           <>
@@ -315,7 +318,8 @@ export function ComparePage() {
                   ))}
                 </tr>
               </tbody>
-            </table>
+              </table>
+            </div>
           </div>
         )}
 
