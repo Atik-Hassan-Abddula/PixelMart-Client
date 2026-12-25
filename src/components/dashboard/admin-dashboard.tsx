@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BarChart3, Boxes, Clock3, CreditCard, DollarSign, LayoutDashboard, MessageSquare, Package, PackageCheck, ShoppingBag, Store, UserCheck, UserCircle2, Users } from "lucide-react";
+import { BarChart3, Boxes, Clock3, CreditCard, DollarSign, LayoutDashboard, MessageSquare, Package, PackageCheck, RotateCcw, ShoppingBag, Store, UserCheck, UserCircle2, Users } from "lucide-react";
 import { AdminChartCard, AdminKpiCard, GlassAreaChart, GlassBarChart, GlassDonutChart, GlassHorizontalBars, compactMoney } from "@/components/dashboard/admin-charts";
 import { cn } from "@/lib/utils";
 import { DashboardBrand, DashboardSidebar, DashboardSidebarContent, DashboardSidebarFooter, DashboardSidebarHeader, DashboardSidebarInset, DashboardSidebarGroupLabel, DashboardSidebarNav, DashboardSidebarProvider, DashboardSidebarTrigger, type DashboardNavItem } from "@/components/ui/dashboard-shell";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,9 +18,29 @@ import { getDashboardPathForRole } from "@/lib/auth-routes";
 import { API_BASE_URL } from "@/lib/public-api";
 import { toast } from "sonner";
 import { AdminSellerVerificationsPanel } from "@/components/dashboard/admin-seller-verifications-panel";
+import { AdminRefundsPanel } from "@/components/dashboard/admin-refunds-panel";
 import { ShieldCheck } from "lucide-react";
 
-type Tab = "overview" | "users" | "sellers" | "products" | "categories" | "orders" | "payments" | "reviews" | "analytics" | "verifications";
+type Tab = "overview" | "users" | "sellers" | "products" | "categories" | "orders" | "payments" | "refunds" | "reviews" | "analytics" | "verifications";
+
+function pickAdminTab(value: string | null): Tab {
+  if (
+    value === "overview" ||
+    value === "users" ||
+    value === "sellers" ||
+    value === "products" ||
+    value === "categories" ||
+    value === "orders" ||
+    value === "payments" ||
+    value === "refunds" ||
+    value === "reviews" ||
+    value === "analytics" ||
+    value === "verifications"
+  ) {
+    return value;
+  }
+  return "overview";
+}
 
 type AdminUser = { id: string; name: string; email: string; role: string; status: string; createdAt?: string | null };
 type SellerApp = { id: string; storeName: string; storeDescription?: string; status: string; applicantId?: string; applicant?: { name?: string; email?: string } | null; createdAt?: string | null };
@@ -86,8 +106,9 @@ function Pager({ page, totalPages, onPage, disabled }: { page: number; totalPage
 
 export function AdminDashboard() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user, isPending, isAuthenticated, refetch: refetchSession } = useAuthSession();
-  const [tab, setTab] = useState<Tab>("overview");
+  const tab = pickAdminTab(searchParams.get("tab"));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -206,8 +227,16 @@ export function AdminDashboard() {
     if (user?.role !== "ADMIN") { router.replace(getDashboardPathForRole(user?.role)); }
   }, [isPending, isAuthenticated, user?.role, router]);
 
+  function goTab(next: Tab) {
+    setError(null);
+    setNotice(null);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("tab", next);
+    router.replace(`/dashboard/admin?${params.toString()}`, { scroll: false });
+  }
+
   async function load(current: Tab, overrides?: Record<string, string | number>) {
-    if (current === "verifications") {
+    if (current === "verifications" || current === "refunds") {
       setLoading(false);
       setError(null);
       return;
@@ -405,6 +434,7 @@ export function AdminDashboard() {
     { id: "categories", label: "Categories", icon: Boxes },
     { id: "orders", label: "Orders", icon: ShoppingBag },
     { id: "payments", label: "Payments", icon: CreditCard },
+    { id: "refunds", label: "Refunds", icon: RotateCcw },
     { id: "reviews", label: "Reviews", icon: MessageSquare },
     { id: "analytics", label: "Analytics", icon: BarChart3 },
     { id: "profile", label: "My Profile", icon: UserCircle2 },
@@ -419,7 +449,7 @@ export function AdminDashboard() {
           </DashboardSidebarHeader>
           <DashboardSidebarContent>
             <DashboardSidebarGroupLabel>Management</DashboardSidebarGroupLabel>
-            <DashboardSidebarNav items={navItems} activeId={tab} onSelect={(id) => { if (id === "profile") { router.push("/dashboard/profile"); return; } setTab(id as Tab); }} />
+            <DashboardSidebarNav items={navItems} activeId={tab} onSelect={(id) => { if (id === "profile") { router.push("/dashboard/profile"); return; } goTab(id as Tab); }} />
           </DashboardSidebarContent>
           <DashboardSidebarFooter>
             <p className="text-xs text-muted">Administration</p>
@@ -436,7 +466,7 @@ export function AdminDashboard() {
               <div className="min-w-0">
                 <p className="text-sm font-semibold uppercase tracking-wide text-brand">Admin</p>
                 <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Dashboard</h1>
-                <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Manage users, sellers, products, categories, orders, payments, and reviews.</p>
+                <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Manage users, sellers, products, categories, orders, payments, refunds, and reviews.</p>
               </div>
             </div>
 
@@ -488,7 +518,7 @@ export function AdminDashboard() {
                         <span className="text-xl font-semibold tabular-nums text-foreground">{item.value}</span>
                       </div>
                       <p className="text-sm font-medium text-foreground">{item.label}</p>
-                      <Button size="sm" variant="outline" className="mt-auto self-start" onClick={() => setTab(item.tab)}>{item.cta}</Button>
+                      <Button size="sm" variant="outline" className="mt-auto self-start" onClick={() => goTab(item.tab)}>{item.cta}</Button>
                     </div>
                   );
                 })}
@@ -524,7 +554,7 @@ export function AdminDashboard() {
             <CardContent className="max-w-full overflow-x-auto overscroll-x-contain">
               <table className="w-full min-w-[680px] text-sm"><thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Total</th><th className="py-2 pr-3">Created</th><th className="py-2">Actions</th></tr></thead>
                 <tbody>
-                  {(overview.recentOrders ?? []).map((o) => <tr key={o.id} className="border-b align-top last:border-0"><td className="py-2 pr-3 font-mono text-xs"><span className="break-all" title={o.id}>{shortId(o.id)}</span></td><td className="py-2 pr-3"><Badge tone={o.paymentStatus === "PAID" ? "success" : o.paymentStatus === "PENDING_PAYMENT" ? "warning" : o.paymentStatus === "FAILED" || o.paymentStatus === "CANCELLED" ? "danger" : "neutral"}>{o.paymentStatus}</Badge></td><td className="py-2 pr-3 whitespace-nowrap tabular-nums">{fmtMoney(o.total, o.currency || "USD")}</td><td className="py-2 pr-3">{fmtDate(o.createdAt)}</td><td className="py-2"><Button size="sm" variant="outline" onClick={() => { setOrderSearch(o.id); setOrderPage(1); setTab("orders"); }}>View</Button></td></tr>)}
+                  {(overview.recentOrders ?? []).map((o) => <tr key={o.id} className="border-b align-top last:border-0"><td className="py-2 pr-3 font-mono text-xs"><span className="break-all" title={o.id}>{shortId(o.id)}</span></td><td className="py-2 pr-3"><Badge tone={o.paymentStatus === "PAID" ? "success" : o.paymentStatus === "PENDING_PAYMENT" ? "warning" : o.paymentStatus === "FAILED" || o.paymentStatus === "CANCELLED" ? "danger" : "neutral"}>{o.paymentStatus}</Badge></td><td className="py-2 pr-3 whitespace-nowrap tabular-nums">{fmtMoney(o.total, o.currency || "USD")}</td><td className="py-2 pr-3">{fmtDate(o.createdAt)}</td><td className="py-2"><Button size="sm" variant="outline" onClick={() => { setOrderSearch(o.id); setOrderPage(1); goTab("orders"); }}>View</Button></td></tr>)}
                   {(overview.recentOrders ?? []).length === 0 && <tr><td className="py-3 text-muted" colSpan={5}>No orders yet.</td></tr>}
                 </tbody>
               </table>
@@ -617,6 +647,9 @@ export function AdminDashboard() {
 
       {!loading && tab === "verifications" && (
         <AdminSellerVerificationsPanel />
+      )}
+      {!loading && tab === "refunds" && (
+        <AdminRefundsPanel />
       )}
 
       {!loading && tab === "sellers" && (

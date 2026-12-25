@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { Star } from "lucide-react";
+import { Loader2, RotateCcw, Star } from "lucide-react";
 import { DashboardBrand, DashboardSidebar, DashboardSidebarContent, DashboardSidebarFooter, DashboardSidebarGroupLabel, DashboardSidebarHeader, DashboardSidebarInset, DashboardSidebarNav, DashboardSidebarProvider, DashboardSidebarTrigger } from "@/components/ui/dashboard-shell";
 import { authClient } from "@/lib/auth-client";
 import {
@@ -25,7 +25,13 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuthSession } from "@/hooks/use-auth-session";
 import { getDashboardPathForRole } from "@/lib/auth-routes";
-import { API_BASE_URL } from "@/lib/public-api";
+import {
+  API_BASE_URL,
+  ApiError as PublicApiError,
+  createRefundRequest,
+  getMyRefunds,
+  type RefundRequest,
+} from "@/lib/public-api";
 import { EmptyStateCard, StatCard } from "@/components/dashboard/dashboard-ui";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PackageCheck, Wallet } from "lucide-react";
@@ -189,11 +195,26 @@ function pickTab(value: string | null): Tab {
   return "overview";
 }
 
+function refundStatusTone(status: RefundRequest["status"]): "neutral" | "brand" | "success" | "warning" | "danger" {
+  switch (status) {
+    case "PENDING":
+      return "warning";
+    case "APPROVED":
+      return "brand";
+    case "REJECTED":
+      return "danger";
+    case "PROCESSED":
+      return "success";
+    default:
+      return "neutral";
+  }
+}
+
 export function BuyerDashboard() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, isPending, isAuthenticated, refetch: refetchSession } = useAuthSession();
-  const [tab, setTab] = useState<Tab>(() => pickTab(searchParams.get("tab")));
+  const tab = pickTab(searchParams.get("tab"));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -203,6 +224,13 @@ export function BuyerDashboard() {
   const [ordersPage, setOrdersPage] = useState(1);
   const [orderStatus, setOrderStatus] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<BuyerOrder | null>(null);
+
+  const [refunds, setRefunds] = useState<RefundRequest[]>([]);
+  const [refundsError, setRefundsError] = useState<string | null>(null);
+  const [refundFormOrderId, setRefundFormOrderId] = useState<string | null>(null);
+  const [refundReason, setRefundReason] = useState("");
+  const [refundReasonError, setRefundReasonError] = useState<string | null>(null);
+  const [refundSubmittingFor, setRefundSubmittingFor] = useState<string | null>(null);
 
   const [downloadOrders, setDownloadOrders] = useState<BuyerOrder[]>([]);
   const [downloadPage, setDownloadPage] = useState(1);
@@ -237,6 +265,19 @@ export function BuyerDashboard() {
 
   const isActiveBuyer = isAuthenticated && user?.role === "BUYER" && user?.status === "ACTIVE";
 
+  const { latestRefundByOrder, openRefundByOrder } = useMemo(() => {
+    const latest = new Map<string, RefundRequest>();
+    const open = new Map<string, RefundRequest>();
+    for (const refund of refunds) {
+      const prev = latest.get(refund.orderId);
+      const prevTime = prev?.createdAt ? new Date(prev.createdAt).getTime() : 0;
+      const nextTime = refund.createdAt ? new Date(refund.createdAt).getTime() : 0;
+      if (!prev || !(nextTime < prevTime)) latest.set(refund.orderId, refund);
+      if (refund.status === "PENDING" || refund.status === "APPROVED") open.set(refund.orderId, refund);
+    }
+    return { latestRefundByOrder: latest, openRefundByOrder: open };
+  }, [refunds]);
+
   useEffect(() => {
     if (isPending) return;
     if (!isAuthenticated) {
@@ -264,7 +305,23 @@ export function BuyerDashboard() {
         params.set("page", String(page));
         params.set("limit", "10");
         if (status) params.set("paymentStatus", status);
-        setOrders(await api<OrdersResponse>(`/api/buyer/orders?${params.toString()}`));
+        const [ordersResult, refundsResult] = await Promise.allSettled([
+          api<OrdersResponse>(`/api/buyer/orders?${params.toString()}`),
+          getMyRefunds({ page: 1, limit: 50 }),
+        ]);
+        if (refundsResult.status === "fulfilled") {
+          setRefunds(Array.isArray(refundsResult.value?.refunds) ? refundsResult.value.refunds : []);
+          setRefundsError(null);
+        } else {
+          const refundsMsg = refundsResult.reason instanceof Error && refundsResult.reason.message
+            ? refundsResult.reason.message
+            : "Failed to load refund requests.";
+          setRefundsError(refundsMsg);
+        }
+        if (ordersResult.status === "rejected") throw ordersResult.reason;
+        setOrders(ordersResult.value);
+        // Keep the open purchase-details panel in sync with refreshed order/payment status.
+        setSelectedOrder((prev) => (prev ? (ordersResult.value.orders ?? []).find((o) => o.id === prev.id) ?? prev : null));
       }
       if (current === "downloads") {
         setDownloadError(null);
@@ -335,7 +392,49 @@ export function BuyerDashboard() {
     setNotice(null);
     setError(null);
     setDownloadError(null);
-    setTab(next);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("tab", next);
+    router.replace(`/dashboard/buyer?${params.toString()}`, { scroll: false });
+  }
+
+  async function submitRefundRequest(e: React.FormEvent, order: BuyerOrder) {
+    e.preventDefault();
+    if (refundSubmittingFor) return;
+    const reason = refundReason.trim();
+    if (!reason) {
+      setRefundReasonError("Refund reason is required.");
+      return;
+    }
+    if (reason.length > 500) {
+      setRefundReasonError("Refund reason cannot exceed 500 characters.");
+      return;
+    }
+    setRefundReasonError(null);
+    setRefundSubmittingFor(order.id);
+    try {
+      const created = await createRefundRequest({ orderId: order.id, reason });
+      setRefunds((prev) => [created, ...prev.filter((r) => r.id !== created.id)]);
+      setRefundsError(null);
+      setRefundFormOrderId(null);
+      setRefundReason("");
+      toast.success("Refund request submitted. An admin will review it soon.");
+    } catch (err: unknown) {
+      const msg = err instanceof Error && err.message ? err.message : "Failed to submit refund request.";
+      setRefundReasonError(msg);
+      toast.error(msg);
+      if (err instanceof PublicApiError && (err.status === 409 || err.status === 404)) {
+        // Refresh refunds so the UI reflects an existing open request or order state change.
+        try {
+          const latest = await getMyRefunds({ page: 1, limit: 50 });
+          setRefunds(Array.isArray(latest?.refunds) ? latest.refunds : []);
+          setRefundsError(null);
+        } catch {
+          // ignore secondary refresh failure
+        }
+      }
+    } finally {
+      setRefundSubmittingFor(null);
+    }
   }
 
   function validateApplication() {
@@ -805,35 +904,66 @@ export function BuyerDashboard() {
                     <Button variant="ghost" onClick={() => { setOrderStatus(""); setOrdersPage(1); void load("orders", { ordersPage: 1, orderStatus: "" }); }}>Clear</Button>
                   </div>
 
+                  {refundsError ? (
+                    <Alert variant="destructive">
+                      <AlertTitle>Refund requests unavailable</AlertTitle>
+                      <AlertDescription>{refundsError}</AlertDescription>
+                    </Alert>
+                  ) : null}
+
                   <div className="max-w-full overflow-x-auto overscroll-x-contain">
-                    <table className="w-full min-w-[680px] text-sm">
-                      <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Date</th><th className="py-2 pr-3">Items</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Total</th><th className="py-2">Action</th></tr></thead>
+                    <table className="w-full min-w-[820px] text-sm">
+                      <thead><tr className="border-b text-left text-muted"><th className="py-2 pr-3">Order</th><th className="py-2 pr-3">Date</th><th className="py-2 pr-3">Items</th><th className="py-2 pr-3">Status</th><th className="py-2 pr-3">Refund</th><th className="py-2 pr-3">Total</th><th className="py-2">Action</th></tr></thead>
                       <tbody>
-                        {(orders?.orders ?? []).map((o) => (
-                          <tr key={o.id} className="border-b align-top last:border-0">
-                            <td className="py-2 pr-3">
-                              <div className="font-mono text-xs text-foreground" title={o.id}>{shortId(o.id)}</div>
-                            </td>
-                            <td className="py-2 pr-3 whitespace-nowrap">{fmtDate(o.paidAt ?? o.createdAt)}</td>
-                            <td className="py-2 pr-3">
-                              <div className="space-y-1">
-                                {o.items.slice(0, 2).map((it, idx) => (
-                                  <div key={`${o.id}-${it.productId}-${idx}`} className="text-xs">
-                                    <span className="font-medium text-foreground">{it.productNameSnapshot}</span>
-                                    <span className="text-muted-2"> × {it.quantity}</span>
+                        {(orders?.orders ?? []).map((o) => {
+                          const refund = latestRefundByOrder.get(o.id) ?? null;
+                          return (
+                            <tr key={o.id} className="border-b align-top last:border-0">
+                              <td className="py-2 pr-3">
+                                <div className="font-mono text-xs text-foreground" title={o.id}>{shortId(o.id)}</div>
+                              </td>
+                              <td className="py-2 pr-3 whitespace-nowrap">{fmtDate(o.paidAt ?? o.createdAt)}</td>
+                              <td className="py-2 pr-3">
+                                <div className="space-y-1">
+                                  {o.items.slice(0, 2).map((it, idx) => (
+                                    <div key={`${o.id}-${it.productId}-${idx}`} className="text-xs">
+                                      <span className="font-medium text-foreground">{it.productNameSnapshot}</span>
+                                      <span className="text-muted-2"> × {it.quantity}</span>
+                                    </div>
+                                  ))}
+                                  {o.items.length > 2 ? <div className="text-xs text-muted-2">+{o.items.length - 2} more</div> : null}
+                                </div>
+                              </td>
+                              <td className="py-2 pr-3"><Badge tone={statusTone(o.paymentStatus)}>{o.paymentStatus}</Badge></td>
+                              <td className="py-2 pr-3">
+                                {refund ? (
+                                  <div className="space-y-1">
+                                    <Badge tone={refundStatusTone(refund.status)}>{refund.status}</Badge>
+                                    <p className="max-w-[160px] truncate text-xs text-muted-2" title={refund.reason}>{refund.reason}</p>
                                   </div>
-                                ))}
-                                {o.items.length > 2 ? <div className="text-xs text-muted-2">+{o.items.length - 2} more</div> : null}
-                              </div>
-                            </td>
-                            <td className="py-2 pr-3"><Badge tone={statusTone(o.paymentStatus)}>{o.paymentStatus}</Badge></td>
-                            <td className="py-2 pr-3 font-medium">{fmtMoney(o.total, o.currency)}</td>
-                            <td className="py-2">
-                              <Button size="sm" variant="outline" onClick={() => setSelectedOrder(o)}>View details</Button>
-                            </td>
-                          </tr>
-                        ))}
-                        {(orders?.orders ?? []).length === 0 && <tr><td className="py-4 text-muted" colSpan={6}>No orders found for the selected filter.</td></tr>}
+                                ) : (
+                                  <span className="text-xs text-muted-2">-</span>
+                                )}
+                              </td>
+                              <td className="py-2 pr-3 font-medium">{fmtMoney(o.total, o.currency)}</td>
+                              <td className="py-2">
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => {
+                                    setSelectedOrder(o);
+                                    setRefundFormOrderId(null);
+                                    setRefundReason("");
+                                    setRefundReasonError(null);
+                                  }}
+                                >
+                                  View details
+                                </Button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                        {(orders?.orders ?? []).length === 0 && <tr><td className="py-4 text-muted" colSpan={7}>No orders found for the selected filter.</td></tr>}
                       </tbody>
                     </table>
                   </div>
@@ -857,7 +987,18 @@ export function BuyerDashboard() {
                         Order <span className="font-mono text-xs">{selectedOrder.id}</span>
                       </CardDescription>
                     </div>
-                    <Button size="sm" variant="outline" onClick={() => setSelectedOrder(null)}>Close</Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setSelectedOrder(null);
+                        setRefundFormOrderId(null);
+                        setRefundReason("");
+                        setRefundReasonError(null);
+                      }}
+                    >
+                      Close
+                    </Button>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
@@ -899,6 +1040,154 @@ export function BuyerDashboard() {
                       <div className="flex justify-between gap-4 border-t border-border pt-2"><span className="text-muted">Final total</span><span className="font-semibold text-foreground">{fmtMoney(selectedOrder.total, selectedOrder.currency)}</span></div>
                     </div>
                     <p className="text-xs text-muted-2">Prices shown are the immutable order snapshot captured at purchase time.</p>
+
+                    {(() => {
+                      const latestRefund = latestRefundByOrder.get(selectedOrder.id) ?? null;
+                      const openRefund = openRefundByOrder.get(selectedOrder.id) ?? null;
+                      const eligible = selectedOrder.paymentStatus === "PAID" && !openRefund && latestRefund?.status !== "PROCESSED";
+                      const formOpen = refundFormOrderId === selectedOrder.id;
+                      const submitting = refundSubmittingFor === selectedOrder.id;
+                      return (
+                        <div className="rounded-xl border border-border/80 p-4 sm:p-5">
+                          <div>
+                            <p className="text-sm font-semibold text-foreground">Refund request</p>
+                            <p className="mt-1 text-xs leading-5 text-muted-2">
+                              Paid orders can be submitted for admin review. An admin processes approved refunds and updates your order and payment records.
+                            </p>
+                          </div>
+
+                          {latestRefund ? (
+                            <div className="mt-4 space-y-3 rounded-lg border border-border/70 bg-surface-muted/10 p-3 text-sm">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-muted">Latest request</span>
+                                <Badge tone={refundStatusTone(latestRefund.status)}>{latestRefund.status}</Badge>
+                              </div>
+                              <div className="grid gap-2 text-xs sm:grid-cols-2">
+                                <div>
+                                  <span className="text-muted-2">Amount: </span>
+                                  <span className="font-medium text-foreground">{fmtMoney(latestRefund.amount, latestRefund.currency)}</span>
+                                </div>
+                                <div>
+                                  <span className="text-muted-2">Requested: </span>
+                                  <span className="font-medium text-foreground">{fmtDate(latestRefund.createdAt)}</span>
+                                </div>
+                                {latestRefund.reviewedAt ? (
+                                  <div>
+                                    <span className="text-muted-2">Reviewed: </span>
+                                    <span className="font-medium text-foreground">{fmtDate(latestRefund.reviewedAt)}</span>
+                                  </div>
+                                ) : null}
+                                {latestRefund.processedAt ? (
+                                  <div>
+                                    <span className="text-muted-2">Processed: </span>
+                                    <span className="font-medium text-foreground">{fmtDate(latestRefund.processedAt)}</span>
+                                  </div>
+                                ) : null}
+                              </div>
+                              <div className="text-xs">
+                                <p className="text-muted-2">Reason</p>
+                                <p className="mt-1 break-words text-foreground">{latestRefund.reason}</p>
+                              </div>
+                              {latestRefund.status === "REJECTED" && latestRefund.rejectionReason ? (
+                                <div className="rounded-md border border-danger/30 bg-danger-soft/40 p-2.5 text-xs">
+                                  <p className="font-medium text-danger">Rejection reason</p>
+                                  <p className="mt-1 break-words text-foreground">{latestRefund.rejectionReason}</p>
+                                </div>
+                              ) : null}
+                              {latestRefund.status === "PENDING" ? (
+                                <p className="text-xs text-muted-2">Waiting for admin review.</p>
+                              ) : null}
+                              {latestRefund.status === "APPROVED" ? (
+                                <p className="text-xs text-muted-2">Approved. Waiting for the admin to process the refund.</p>
+                              ) : null}
+                              {latestRefund.status === "PROCESSED" ? (
+                                <p className="text-xs text-muted-2">Refund processed. This order and its payment are now marked as refunded.</p>
+                              ) : null}
+                            </div>
+                          ) : (
+                            <p className="mt-3 text-xs text-muted-2">No refund requests for this order.</p>
+                          )}
+
+                          {eligible && !formOpen ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="mt-4"
+                              onClick={() => {
+                                setRefundFormOrderId(selectedOrder.id);
+                                setRefundReason("");
+                                setRefundReasonError(null);
+                              }}
+                            >
+                              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                              {latestRefund ? "Request another refund" : "Request refund"}
+                            </Button>
+                          ) : null}
+
+                          {eligible && formOpen ? (
+                            <form className="mt-4 space-y-3" onSubmit={(e) => void submitRefundRequest(e, selectedOrder)} noValidate>
+                              <div className="space-y-1.5">
+                                <Label htmlFor={`refund-reason-${selectedOrder.id}`}>Why are you requesting a refund?</Label>
+                                <textarea
+                                  id={`refund-reason-${selectedOrder.id}`}
+                                  className="min-h-[96px] w-full rounded-md border border-input bg-surface px-3 py-2 text-sm text-foreground shadow-xs outline-none transition focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+                                  value={refundReason}
+                                  onChange={(e) => {
+                                    setRefundReason(e.target.value);
+                                    if (refundReasonError) setRefundReasonError(null);
+                                  }}
+                                  maxLength={500}
+                                  placeholder="Describe the issue with your order (required)."
+                                  disabled={submitting}
+                                  aria-invalid={refundReasonError ? true : undefined}
+                                  aria-describedby={refundReasonError ? `refund-reason-error-${selectedOrder.id}` : undefined}
+                                  required
+                                />
+                                <div className="flex items-center justify-between gap-2 text-xs text-muted-2">
+                                  <span>
+                                    {refundReasonError ? (
+                                      <span id={`refund-reason-error-${selectedOrder.id}`} className="text-danger" role="alert">
+                                        {refundReasonError}
+                                      </span>
+                                    ) : (
+                                      "Up to 500 characters."
+                                    )}
+                                  </span>
+                                  <span className="shrink-0">{refundReason.length}/500</span>
+                                </div>
+                              </div>
+                              <div className="flex flex-wrap gap-2">
+                                <Button type="submit" size="sm" disabled={submitting}>
+                                  {submitting ? (
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                                  ) : (
+                                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                                  )}
+                                  {submitting ? "Submitting..." : "Submit refund request"}
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="ghost"
+                                  disabled={submitting}
+                                  onClick={() => {
+                                    setRefundFormOrderId(null);
+                                    setRefundReason("");
+                                    setRefundReasonError(null);
+                                  }}
+                                >
+                                  Cancel
+                                </Button>
+                              </div>
+                            </form>
+                          ) : null}
+
+                          {selectedOrder.paymentStatus === "REFUNDED" && latestRefund?.status !== "PROCESSED" ? (
+                            <p className="mt-3 text-xs text-muted-2">This order has already been refunded.</p>
+                          ) : null}
+                        </div>
+                      );
+                    })()}
                   </CardContent>
                 </Card>
               ) : null}

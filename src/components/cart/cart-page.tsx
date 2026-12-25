@@ -172,6 +172,8 @@ export function CartPage() {
         throw new ApiError("Checkout session URL was invalid.", 500);
       }
 
+      // Server confirmed the session and the URL passed validation; payment is still pending until Stripe completes.
+      toast.success("Redirecting to secure checkout...");
       // Do not clear the cart here. It is cleared only after backend-verified payment.
       window.location.assign(result.checkoutUrl);
     } catch (error) {

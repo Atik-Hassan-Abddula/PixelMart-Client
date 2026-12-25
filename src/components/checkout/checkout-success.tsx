@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, CircleAlert, Clock3, Loader2, ShoppingBag } from "lucide-react";
+import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -45,6 +46,9 @@ export function CheckoutSuccess() {
   const sessionId = (searchParams.get("session_id") || "").trim();
   const { clearCart } = useCart();
   const [state, setState] = useState<VerificationState>({ status: "loading" });
+  // Tracks the checkout session that already showed its payment-confirmed toast so
+  // re-renders or repeated verification polls never duplicate the toast.
+  const paidToastSessionRef = useRef<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -107,6 +111,10 @@ export function CheckoutSuccess() {
 
         const data = payload?.data;
         if (data?.paid) {
+          if (paidToastSessionRef.current !== sessionId) {
+            paidToastSessionRef.current = sessionId;
+            toast.success("Payment confirmed. Your order is now marked as paid.");
+          }
           // Clear cart only after backend-confirmed successful verification.
           clearCart();
           setState({

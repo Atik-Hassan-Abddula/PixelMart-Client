@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { DashboardBrand, DashboardSidebar, DashboardSidebarContent, DashboardSidebarFooter, DashboardSidebarGroupLabel, DashboardSidebarHeader, DashboardSidebarInset, DashboardSidebarNav, DashboardSidebarProvider, DashboardSidebarTrigger } from "@/components/ui/dashboard-shell";
 import {
@@ -53,6 +53,24 @@ type Tab =
   | "verification"
   | "profile"
   | "settings";
+
+function pickSellerTab(value: string | null): Tab {
+  if (
+    value === "overview" ||
+    value === "products" ||
+    value === "add-product" ||
+    value === "orders" ||
+    value === "earnings" ||
+    value === "analytics" ||
+    value === "reviews" ||
+    value === "verification" ||
+    value === "profile" ||
+    value === "settings"
+  ) {
+    return value;
+  }
+  return "overview";
+}
 
 type SellerCategory = { id: string; name: string; slug: string; isActive: boolean };
 
@@ -402,8 +420,9 @@ function formFromProduct(p: SellerProduct): ProductFormState {
 
 export function SellerDashboard() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user, isPending, isAuthenticated } = useAuthSession();
-  const [tab, setTab] = useState<Tab>("overview");
+  const tab = pickSellerTab(searchParams.get("tab"));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -586,6 +605,12 @@ export function SellerDashboard() {
     }
   }
 
+  function replaceTabInUrl(next: Tab) {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("tab", next);
+    router.replace(`/dashboard/seller?${params.toString()}`, { scroll: false });
+  }
+
   function goTab(next: Tab) {
     setNotice(null);
     setError(null);
@@ -593,10 +618,7 @@ export function SellerDashboard() {
       setSelectedOrderId(null);
       setOrderDetail(null);
     }
-    setTab(next);
-    if (next !== "add-product") {
-      // keep editing state if user navigates away? reset for clarity
-    }
+    replaceTabInUrl(next);
   }
 
   async function act(fn: () => Promise<void>, success: string): Promise<boolean> {
@@ -625,7 +647,7 @@ export function SellerDashboard() {
     setDetailProduct(null);
     setNotice(null);
     setError(null);
-    setTab("add-product");
+    replaceTabInUrl("add-product");
   }
 
   function resetForm() {
@@ -764,8 +786,8 @@ export function SellerDashboard() {
         setNotice("Product created and submitted for review.");
       }
       resetForm();
-      setTab("products");
-      await load("products");
+      // Switching the URL tab triggers the tab effect, which reloads the products list.
+      replaceTabInUrl("products");
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "Failed to save product.";
       setError(msg);

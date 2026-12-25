@@ -439,13 +439,26 @@ export async function deleteAiConversation(conversationId: string): Promise<{ id
 }
 
 
+export type NotificationEntityType =
+  | "ORDER"
+  | "PRODUCT"
+  | "REVIEW"
+  | "SELLER_VERIFICATION"
+  | "SELLER_APPLICATION"
+  | "USER"
+  | "REFUND"
+  | "SYSTEM";
+
 export type AppNotification = {
   id: string;
-  type: "PRODUCT_UPDATED";
+  type: string;
   title: string;
   message: string;
-  productId: string;
-  productName: string;
+  productId: string | null;
+  productName: string | null;
+  entityType?: NotificationEntityType | string | null;
+  entityId?: string | null;
+  actionUrl?: string | null;
   isRead: boolean;
   readAt: string | null;
   createdAt: string | null;
@@ -477,4 +490,91 @@ export async function markNotificationRead(id: string): Promise<AppNotification>
 
 export async function markAllNotificationsRead(): Promise<{ modifiedCount: number }> {
   return fetchJsonAuth<{ modifiedCount: number }>("/api/notifications/read-all", { method: "PATCH" });
+}
+
+export async function deleteNotification(id: string): Promise<{ id: string; deleted: boolean }> {
+  return fetchJsonAuth<{ id: string; deleted: boolean }>(`/api/notifications/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Refunds
+// ---------------------------------------------------------------------------
+
+export type RefundStatus = "PENDING" | "APPROVED" | "REJECTED" | "PROCESSED";
+
+export type RefundRequest = {
+  id: string;
+  orderId: string;
+  buyerId: string;
+  paymentId: string;
+  amount: number;
+  currency: string;
+  reason: string;
+  status: RefundStatus;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  rejectionReason: string | null;
+  processedBy: string | null;
+  processedAt: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+};
+
+export type AdminRefundRequest = RefundRequest & {
+  buyer: { id: string; name: string; email: string } | null;
+};
+
+export type PaginatedRefunds<T = RefundRequest> = {
+  refunds: T[];
+  total: number;
+  currentPage: number;
+  totalPages: number;
+  pageSize: number;
+};
+
+export async function createRefundRequest(input: { orderId: string; reason: string }): Promise<RefundRequest> {
+  return fetchJsonAuth<RefundRequest>("/api/refunds", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function getMyRefunds(params: { page?: number; limit?: number } = {}): Promise<PaginatedRefunds<RefundRequest>> {
+  const sp = new URLSearchParams();
+  if (params.page) sp.set("page", String(params.page));
+  if (params.limit) sp.set("limit", String(params.limit));
+  const qs = sp.toString();
+  return fetchJsonAuth<PaginatedRefunds<RefundRequest>>(`/api/refunds/me${qs ? `?${qs}` : ""}`);
+}
+
+export async function getAdminRefunds(
+  params: { status?: RefundStatus | ""; page?: number; limit?: number } = {},
+): Promise<PaginatedRefunds<AdminRefundRequest>> {
+  const sp = new URLSearchParams();
+  if (params.status) sp.set("status", params.status);
+  if (params.page) sp.set("page", String(params.page));
+  if (params.limit) sp.set("limit", String(params.limit));
+  const qs = sp.toString();
+  return fetchJsonAuth<PaginatedRefunds<AdminRefundRequest>>(`/api/admin/refunds${qs ? `?${qs}` : ""}`);
+}
+
+export async function approveRefund(id: string): Promise<AdminRefundRequest> {
+  return fetchJsonAuth<AdminRefundRequest>(`/api/admin/refunds/${encodeURIComponent(id)}/approve`, {
+    method: "PATCH",
+  });
+}
+
+export async function rejectRefund(id: string, reason: string): Promise<AdminRefundRequest> {
+  return fetchJsonAuth<AdminRefundRequest>(`/api/admin/refunds/${encodeURIComponent(id)}/reject`, {
+    method: "PATCH",
+    body: JSON.stringify({ reason }),
+  });
+}
+
+export async function processRefund(id: string): Promise<AdminRefundRequest> {
+  return fetchJsonAuth<AdminRefundRequest>(`/api/admin/refunds/${encodeURIComponent(id)}/process`, {
+    method: "PATCH",
+  });
 }
